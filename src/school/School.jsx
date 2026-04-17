@@ -9,6 +9,16 @@ import CssBaseline from '@mui/material/CssBaseline';
 import Typography from '@mui/material/Typography';
 import Divider from '@mui/material/Divider';
 import IconButton from '@mui/material/IconButton';
+import Tooltip from '@mui/material/Tooltip';
+import TextField from '@mui/material/TextField';
+import Chip from '@mui/material/Chip';
+import Stack from '@mui/material/Stack';
+import Dialog from '@mui/material/Dialog';
+import DialogTitle from '@mui/material/DialogTitle';
+import DialogContent from '@mui/material/DialogContent';
+import DialogActions from '@mui/material/DialogActions';
+import Button from '@mui/material/Button';
+import { alpha } from '@mui/material/styles';
 import MenuIcon from '@mui/icons-material/Menu';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
@@ -17,7 +27,7 @@ import ListItemButton from '@mui/material/ListItemButton';
 import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 
-import { Outlet, useNavigate } from "react-router-dom";
+import { Outlet, useLocation, useNavigate } from "react-router-dom";
 
 // ICONS
 import DashboardIcon from '@mui/icons-material/Dashboard';
@@ -32,6 +42,9 @@ import RecentActorsIcon from '@mui/icons-material/RecentActors';
 import ExplicitIcon from '@mui/icons-material/Explicit';
 import CircleNotificationsIcon from '@mui/icons-material/CircleNotifications';
 import LogoutIcon from '@mui/icons-material/Logout';
+import SearchIcon from '@mui/icons-material/Search';
+import { APP_NAME, LOGO_URL } from "../branding";
+import { AuthContext } from "../context/AuthContext";
 
 const drawerWidth = 240;
 
@@ -115,7 +128,12 @@ const Drawer = styled(MuiDrawer, { shouldForwardProp: (prop) => prop !== 'open' 
 
 export default function School() {
     const theme = useTheme();
+    const { user } = React.useContext(AuthContext);
     const [open, setOpen] = React.useState(false);
+    const [query, setQuery] = React.useState("");
+    const [confirmLogout, setConfirmLogout] = React.useState(false);
+    const location = useLocation();
+    const schoolDisplayName = user?.school_name || APP_NAME;
 
     const navArr = [
         {link:"/", component:"Home", icon:HomeIcon},
@@ -132,7 +150,11 @@ export default function School() {
     ]
     const navigate = useNavigate();
     const handleNavigation = (link) => {
-        navigate(link)
+        if (link === "/logout") {
+            setConfirmLogout(true);
+            return;
+        }
+        navigate(link);
     }
     const handleDrawerOpen = () => {
         setOpen(true);
@@ -140,6 +162,18 @@ export default function School() {
 
     const handleDrawerClose = () => {
         setOpen(false);
+    };
+
+    const filteredNav = React.useMemo(() => {
+        const q = query.trim().toLowerCase();
+        if (!q) return navArr;
+        return navArr.filter((n) => (n.component || "").toLowerCase().includes(q));
+    }, [navArr, query]);
+
+    const isActive = (link) => {
+        if (!link || link === "/logout") return false;
+        if (link === "/school") return location.pathname === "/school";
+        return location.pathname.startsWith(link);
     };
 
     return (
@@ -162,70 +196,127 @@ export default function School() {
                         <MenuIcon />
                     </IconButton>
                     <Typography variant="h6" noWrap component="div">
-                        School Management System
+                        {schoolDisplayName}
                     </Typography>
                 </Toolbar>
             </AppBar>
             <Drawer variant="permanent" open={open}>
-                <DrawerHeader >
+                <DrawerHeader sx={{ justifyContent: 'space-between', px: 1 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, pl: 1 }}>
+                        <Box
+                            component="img"
+                            src={LOGO_URL}
+                            alt={`${APP_NAME} logo`}
+                            sx={{
+                                width: 34,
+                                height: 34,
+                                borderRadius: 2,
+                                display: open ? 'block' : 'none',
+                            }}
+                        />
+                        {open ? (
+                            <Box>
+                                <Typography sx={{ fontWeight: 900, letterSpacing: '-0.02em', lineHeight: 1.1 }}>
+                                    {APP_NAME}
+                                </Typography>
+                                <Chip
+                                    size="small"
+                                    label="School Admin"
+                                    sx={{
+                                        height: 20,
+                                        fontWeight: 800,
+                                        fontSize: '0.7rem',
+                                        bgcolor: alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.24 : 0.12),
+                                        color: theme.palette.primary.main,
+                                        mt: 0.35,
+                                    }}
+                                />
+                            </Box>
+                        ) : null}
+                    </Box>
+
                     <IconButton onClick={handleDrawerClose}>
                         {theme.direction === 'rtl' ? <ChevronRightIcon /> : <ChevronLeftIcon />}
                     </IconButton>
                 </DrawerHeader>
                 <Divider />
-                <List sx={{height:"100%"}}>
-                    {navArr && navArr.map((navItem, index) => (
-                        <ListItem key={index} disablePadding sx={{ display: 'block' }}>
-                            <ListItemButton
-                                sx={[
-                                    {
-                                        minHeight: 48,
-                                        px: 2.5,
-                                    },
-                                    open
-                                        ? {
-                                            justifyContent: 'initial',
-                                        }
-                                        : {
-                                            justifyContent: 'center',
-                                        },
-                                ]}
+                <Box sx={{ px: open ? 1.5 : 1, py: 1 }}>
+                    <TextField
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                        size="small"
+                        placeholder="Search menu..."
+                        fullWidth
+                        sx={{
+                            display: open ? 'block' : 'none',
+                            '& .MuiInputBase-root': { borderRadius: 2 },
+                        }}
+                        InputProps={{
+                            startAdornment: (
+                                <Box sx={{ display: 'flex', alignItems: 'center', pr: 1, color: 'text.secondary' }}>
+                                    <SearchIcon fontSize="small" />
+                                </Box>
+                            ),
+                        }}
+                    />
+                </Box>
 
-                                className='text-beautify2'
+                <List sx={{ height: "100%", px: open ? 1 : 0.5 }}>
+                    {filteredNav && filteredNav.map((navItem, index) => {
+                        const active = isActive(navItem.link);
+                        const isLogout = navItem.link === "/logout";
+
+                        const button = (
+                            <ListItemButton
+                                selected={active}
+                                sx={{
+                                    minHeight: 44,
+                                    px: open ? 1.5 : 1.25,
+                                    mb: 0.5,
+                                    borderRadius: 2,
+                                    justifyContent: open ? 'initial' : 'center',
+                                    color: isLogout ? 'error.main' : 'text.primary',
+                                    '&.Mui-selected': {
+                                        bgcolor: alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.24 : 0.12),
+                                        color: theme.palette.primary.main,
+                                        '& .MuiListItemIcon-root': { color: theme.palette.primary.main },
+                                    },
+                                    '&:hover': {
+                                        bgcolor: alpha(
+                                            isLogout ? theme.palette.error.main : theme.palette.primary.main,
+                                            theme.palette.mode === 'dark' ? 0.18 : 0.10
+                                        ),
+                                    },
+                                }}
                                 onClick={() => { handleNavigation(navItem.link) }}
                             >
                                 <ListItemIcon
-                                    sx={[
-                                        {
-                                            minWidth: 0,
-                                            justifyContent: 'center',
-                                        },
-                                        open
-                                            ? {
-                                                mr: 3,
-                                            }
-                                            : {
-                                                mr: 'auto',
-                                            },
-                                    ]}
+                                    sx={{
+                                        minWidth: 0,
+                                        mr: open ? 1.5 : 'auto',
+                                        justifyContent: 'center',
+                                        color: isLogout ? 'error.main' : 'text.secondary',
+                                    }}
                                 >
-                                    <navItem.icon  />
+                                    <navItem.icon />
                                 </ListItemIcon>
                                 <ListItemText
                                     primary={navItem.component}
-                                    sx={[
-                                        open
-                                            ? {
-                                                opacity: 1,
-                                            }
-                                            : {
-                                                opacity: 0,
-                                            },
-                                    ]}
+                                    sx={{ opacity: open ? 1 : 0 }}
                                 />
                             </ListItemButton>
-                        </ListItem>
-                    ))}
+                        );
+
+                        return (
+                            <ListItem key={index} disablePadding sx={{ display: 'block' }}>
+                                {open ? button : (
+                                    <Tooltip title={navItem.component} placement="right" arrow>
+                                        {button}
+                                    </Tooltip>
+                                )}
+                            </ListItem>
+                        );
+                    })}
                 </List>
                 <Divider />
 
@@ -234,6 +325,31 @@ export default function School() {
                 <DrawerHeader />
                 <Outlet />
             </Box>
+
+            <Dialog open={confirmLogout} onClose={() => setConfirmLogout(false)} maxWidth="xs" fullWidth>
+                <DialogTitle sx={{ fontWeight: 900 }}>Confirm logout</DialogTitle>
+                <DialogContent>
+                    <Typography variant="body2" color="text.secondary">
+                        You will be signed out from your account.
+                    </Typography>
+                </DialogContent>
+                <DialogActions sx={{ p: 2 }}>
+                    <Button onClick={() => setConfirmLogout(false)} variant="outlined" sx={{ borderRadius: 2, textTransform: 'none', fontWeight: 800 }}>
+                        Cancel
+                    </Button>
+                    <Button
+                        onClick={() => {
+                            setConfirmLogout(false);
+                            navigate("/logout");
+                        }}
+                        variant="contained"
+                        color="error"
+                        sx={{ borderRadius: 2, textTransform: 'none', fontWeight: 900, boxShadow: 'none' }}
+                    >
+                        Logout
+                    </Button>
+                </DialogActions>
+            </Dialog>
         </Box>
     );
 }

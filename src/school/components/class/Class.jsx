@@ -1,33 +1,31 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 import {
   Box,
-  FormControl,
-  InputLabel,
-  MenuItem,
-  Select,
   Button,
-  CardMedia,
   Paper,
   TextField,
   Typography,
-  TableBody,
-  TableCell,
-  TableRow,
-  TableHead,
-  Table,
-  TableContainer,
   IconButton,
+  Container,
+  Stack,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Alert,
+  Divider,
+  Tooltip,
 } from "@mui/material";
-import dayjs from "dayjs";
 import { useFormik } from "formik";
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { baseUrl } from "../../../environment";
 import CustomizedSnackbars from "../../../basic utility components/CustomizedSnackbars";
-import { studentSchema } from "../../../yupSchema/studentSchema";
-import StudentCardAdmin from "../../utility components/student card/StudentCard";
 import { classSchema } from "../../../yupSchema/classSchema";
-import { Link } from "react-router-dom";
+import PageHeader from "../../ui/PageHeader";
+import SectionCard from "../../ui/SectionCard";
+import EmptyState from "../../ui/EmptyState";
+import LoadingBlock from "../../ui/LoadingBlock";
 
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -36,26 +34,32 @@ export default function Class() {
   const [studentClass, setStudentClass] = useState([]);
   const [isEdit, setEdit] = useState(false);
   const [editId, setEditId] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [query, setQuery] = useState("");
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
 
 
  
 
   
 
-  const handleDelete = (id) => {
-    if (confirm("Are you sure you want to delete?")) {
-      axios
-        .delete(`${baseUrl}/class/delete/${id}`)
-        .then((resp) => {
-          setMessage(resp.data.message);
-          setType("success");
-        })
-        .catch((e) => {
-          setMessage(e.response.data.message);
-          setType("error");
-          console.log("Error, deleting", e);
-        });
-    }
+  const requestDelete = (id) => setConfirmDeleteId(id);
+  const handleDelete = () => {
+    const id = confirmDeleteId;
+    if (!id) return;
+    axios
+      .delete(`${baseUrl}/class/delete/${id}`)
+      .then((resp) => {
+        setMessage(resp.data.message);
+        setType("success");
+      })
+      .catch((e) => {
+        setMessage(e.response?.data?.message || "Failed to delete class.");
+        setType("error");
+        console.log("Error, deleting", e);
+      })
+      .finally(() => setConfirmDeleteId(null));
   };
   const handleEdit = (id) => {
     console.log("Handle  Edit is called", id);
@@ -146,20 +150,30 @@ export default function Class() {
   };
 
   const fetchstudentsClass = () => {
+    setLoading(true);
+    setLoadError("");
     axios
       .get(`${baseUrl}/class/fetch-all`)
       .then((resp) => {
-        console.log("Fetching data in  Casting Calls  admin.", resp);
-        setStudentClass(resp.data.data);
+        setStudentClass(resp.data.data || []);
       })
       .catch((e) => {
-        console.log("Error in fetching casting calls admin data", e);
-      });
+        console.log("Error in fetching class data", e);
+        setLoadError("Unable to load classes right now.");
+        setStudentClass([]);
+      })
+      .finally(() => setLoading(false));
   };
   useEffect(() => {
     fetchstudentsClass();
     fetchStudentClass();
   }, [message]);
+  const filtered = (studentClass || []).filter((c) => {
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    return `${c.class_text || ""} ${c.class_num || ""}`.toLowerCase().includes(q);
+  });
+
   return (
     <>
       {message && (
@@ -169,137 +183,157 @@ export default function Class() {
           message={message}
         />
       )}
-      <Box
-        sx={{ padding: "40px 10px 20px 10px" }}
-      >
-        <Box
-          sx={{
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-          }}
-          component={"div"}
-        >
-          <Typography className="text-beautify2 hero-text" variant="h2">Class</Typography>
-        </Box>
-
-        <Box component={"div"} sx={{ padding: "40px" }}>
-          <Paper
-            sx={{ padding: "20px", margin: "10px" }}
-          >
-            {isEdit ? (
-              <Typography
-                variant="h4"
-                sx={{ fontWeight: "800", textAlign: "center" }}
-              >
-                Edit Class
-              </Typography>
-            ) : (
-              <Typography
-                variant="h4"
-                sx={{ fontWeight: "800", textAlign: "center" }}
-              >
-                Add New  Class
-              </Typography>
-            )}{" "}
-            <Box
-              component="form"
-              noValidate
-              autoComplete="off"
-              onSubmit={Formik.handleSubmit}
+      <Container maxWidth="lg" sx={{ py: 3 }}>
+        <PageHeader
+          title="Classes"
+          subtitle="Create and manage classes for your school."
+          breadcrumbs={[{ label: "School", to: "/school" }, { label: "Classes" }]}
+          actions={
+            <Button
+              variant="contained"
+              onClick={() => {
+                cancelEdit();
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+              sx={{ borderRadius: 2, textTransform: "none", fontWeight: 900, boxShadow: "none" }}
             >
-              
+              Add class
+            </Button>
+          }
+        />
 
+        <SectionCard sx={{ mb: 2.25 }}>
+          <Typography variant="h6" sx={{ fontWeight: 900 }}>
+            {isEdit ? "Edit class" : "Add new class"}
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+            Provide class label and class number.
+          </Typography>
+          <Divider sx={{ my: 2 }} />
+
+          <Box component="form" noValidate autoComplete="off" onSubmit={Formik.handleSubmit}>
+            <Stack spacing={1.5}>
               <TextField
                 fullWidth
-                sx={{ marginTop: "10px" }}
-                id="filled-basic"
-                label="Class Text "
+                label="Class name"
                 variant="outlined"
                 name="class_text"
                 value={Formik.values.class_text}
                 onChange={Formik.handleChange}
                 onBlur={Formik.handleBlur}
+                error={Boolean(Formik.touched.class_text && Formik.errors.class_text)}
+                helperText={Formik.touched.class_text && Formik.errors.class_text ? Formik.errors.class_text : "e.g. Class 1"}
               />
-              {Formik.touched.class_text && Formik.errors.class_text && (
-                <p style={{ color: "red", textTransform: "capitalize" }}>
-                  {Formik.errors.class_text}
-                </p>
-              )}
-
 
               <TextField
                 fullWidth
-                sx={{ marginTop: "10px" }}
-                id="filled-basic"
-                label="Class Number "
+                label="Class number"
                 variant="outlined"
                 name="class_num"
                 value={Formik.values.class_num}
                 onChange={Formik.handleChange}
                 onBlur={Formik.handleBlur}
+                error={Boolean(Formik.touched.class_num && Formik.errors.class_num)}
+                helperText={Formik.touched.class_num && Formik.errors.class_num ? Formik.errors.class_num : "e.g. 1"}
               />
-              {Formik.touched.class_num && Formik.errors.class_num && (
-                <p style={{ color: "red", textTransform: "capitalize" }}>
-                  {Formik.errors.class_num}
-                </p>
-              )}
 
-           
-         
-
-
-
-
-
-              <Box sx={{ marginTop: "10px" }} component={"div"}>
-                <Button
-                  type="submit"
-                  sx={{ marginRight: "10px" }}
-                  variant="contained"
-                >
-                  Submit
+              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                <Button type="submit" variant="contained" sx={{ borderRadius: 2, textTransform: "none", fontWeight: 900, boxShadow: "none" }}>
+                  {isEdit ? "Save changes" : "Create class"}
                 </Button>
-                {isEdit && (
-                  <Button
-                    sx={{ marginRight: "10px" }}
-                    variant="outlined"
-                    onClick={cancelEdit}
-                  >
-                    Cancel Edit
+                {isEdit ? (
+                  <Button onClick={cancelEdit} variant="outlined" sx={{ borderRadius: 2, textTransform: "none", fontWeight: 800 }}>
+                    Cancel
                   </Button>
-                )}
-              </Box>
+                ) : null}
+              </Stack>
+            </Stack>
+          </Box>
+        </SectionCard>
+
+        <SectionCard>
+          <Stack direction={{ xs: "column", sm: "row" }} spacing={1.25} alignItems={{ xs: "stretch", sm: "center" }} justifyContent="space-between">
+            <Box>
+              <Typography variant="h6" sx={{ fontWeight: 900 }}>
+                All classes
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                {loading ? "Loading..." : `${filtered.length} class${filtered.length === 1 ? "" : "es"}`}
+              </Typography>
             </Box>
-          </Paper>
-        </Box>
+            <TextField
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              size="small"
+              placeholder="Search classes..."
+              sx={{ width: { xs: "100%", sm: 280 } }}
+            />
+          </Stack>
 
-      
+          {loadError ? <Alert severity="warning" sx={{ mt: 2 }}>{loadError}</Alert> : null}
+          <Divider sx={{ my: 2 }} />
 
-        <Box>
-     
-          {studentClass.map((value,i) => (
+          {loading ? (
+            <LoadingBlock rows={6} />
+          ) : filtered.length === 0 ? (
+            <EmptyState title="No classes yet" subtitle="Create your first class to start managing students and schedules." actionLabel="Clear search" onAction={() => setQuery("")} />
+          ) : (
+            <Stack spacing={1}>
+              {filtered.map((value) => (
+                <Paper
+                  key={value._id}
+                  elevation={0}
+                  sx={{
+                    p: 1.75,
+                    borderRadius: 2.5,
+                    border: "1px solid",
+                    borderColor: "divider",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 1,
+                  }}
+                >
+                  <Box>
+                    <Typography sx={{ fontWeight: 900 }}>
+                      {value.class_text} <Typography component="span" color="text.secondary" sx={{ fontWeight: 800 }}>[{value.class_num}]</Typography>
+                    </Typography>
+                  </Box>
+                  <Stack direction="row" spacing={0.5}>
+                    <Tooltip title="Edit">
+                      <IconButton onClick={() => handleEdit(value._id)} color="primary">
+                        <EditIcon />
+                      </IconButton>
+                    </Tooltip>
+                    <Tooltip title="Delete">
+                      <IconButton onClick={() => requestDelete(value._id)} color="error">
+                        <DeleteIcon />
+                      </IconButton>
+                    </Tooltip>
+                  </Stack>
+                </Paper>
+              ))}
+            </Stack>
+          )}
+        </SectionCard>
+      </Container>
 
-<Paper key={value._id} sx={{ p: 2, m: 2, display: "inline-block",}}>
-<Box>
-  <Typography variant="h4">Class :{value.class_text} [{value.class_num}]</Typography>
-  <Typography variant="h4">{value.message}</Typography>
-
-</Box>
-<Box component={'div'} sx={{width:'80%', margin:"auto"}}>
-  <IconButton onClick={() => handleEdit(value._id)} color="primary">
-    <EditIcon />
-  </IconButton>
-  <IconButton onClick={() => handleDelete(value._id)} color="secondary">
-    <DeleteIcon />
-  </IconButton>
-</Box>
-</Paper>
-          ))}
-     
-
-        </Box>
-      </Box>
+      <Dialog open={Boolean(confirmDeleteId)} onClose={() => setConfirmDeleteId(null)} maxWidth="xs" fullWidth>
+        <DialogTitle sx={{ fontWeight: 900 }}>Delete class?</DialogTitle>
+        <DialogContent>
+          <Typography variant="body2" color="text.secondary">
+            This action cannot be undone.
+          </Typography>
+        </DialogContent>
+        <DialogActions sx={{ p: 2 }}>
+          <Button onClick={() => setConfirmDeleteId(null)} variant="outlined" sx={{ borderRadius: 2, textTransform: "none", fontWeight: 800 }}>
+            Cancel
+          </Button>
+          <Button onClick={handleDelete} variant="contained" color="error" sx={{ borderRadius: 2, textTransform: "none", fontWeight: 900, boxShadow: "none" }}>
+            Delete
+          </Button>
+        </DialogActions>
+      </Dialog>
     </>
   );
 }

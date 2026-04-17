@@ -57,6 +57,15 @@ export default function StudentDetails(){
 
                       <TableRow>
                         <TableCell className="table-cell" align="left"   >
+                          Roll Number
+                        </TableCell>
+                        <TableCell className="table-cell" align="left" >
+                            {student.roll_number || "N/A"}
+                         </TableCell>
+                      </TableRow>
+
+                      <TableRow>
+                        <TableCell className="table-cell" align="left"   >
                         Class
                         </TableCell>
                         <TableCell className="table-cell" align="left">

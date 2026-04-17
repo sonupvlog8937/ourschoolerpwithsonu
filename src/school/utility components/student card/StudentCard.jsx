@@ -46,39 +46,43 @@ export default function StudentCardAdmin({
   }, []);
   return (
     <>
-      <Card sx={{ maxWidth: 545 , margin:'5px'}}>
+      <Card sx={{ width: "100%", maxWidth: 380, margin: "6px" }}>
         <CardMedia
           component="img"
           alt="green iguana"
-          height="360"
+          height="220"
           image={getImageSrc(student.student_image)}
         />
-        <CardContent>
+        <CardContent sx={{ p: 1.5 }}>
           <Typography
             component={"div"}
             sx={{ typography: "text.secondary" }}
-            variant="h5"
+            variant="body1"
           >
             <b>Name :</b>
             <span>{student.name}</span>
           </Typography>
-          <Typography component={"div"} variant="h5">
+          <Typography component={"div"} variant="body1">
+            <b>Roll Number :</b>
+            <span>{student.roll_number || "N/A"}</span>
+          </Typography>
+          <Typography component={"div"} variant="body1">
             <b>Student Class :</b>
             {student.student_class && student.student_class.class_text}
           </Typography>
-          <Typography component={"div"} variant="h5">
+          <Typography component={"div"} variant="body1">
             <b>Age :</b>
             {student.age}
           </Typography>
-          <Typography component={"div"} variant="h5">
+          <Typography component={"div"} variant="body1">
             <b>Gender :</b>
             {student.gender}
           </Typography>
-          <Typography component={"div"} variant="h5">
+          <Typography component={"div"} variant="body1">
             <b>Guardian :</b>
             {student.guardian}
           </Typography>
-          <Typography component={"div"} variant="h5">
+          <Typography component={"div"} variant="body1">
             <b>Guardian Phone :</b>
             {student.guardian_phone}
           </Typography>

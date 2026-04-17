@@ -1,31 +1,27 @@
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import Navbar from "./utility components/app bar/Navbar";
 import Footer from "./utility components/footer/Footer";
-import { Box, Typography } from "@mui/material";
+import { Box } from "@mui/material";
 import { useTheme } from "@emotion/react";
 
 export default function Client() {
 
 const theme = useTheme();
+const location = useLocation();
+const isLanding = location.pathname === "/" || location.pathname === "/home";
   return (
     <>
-      <Navbar />
+      {!isLanding && <Navbar />}
       <Box
-        // className="container-hero"
+        component="main"
         sx={{
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-          minHeight: "90vh",
+          minHeight: "calc(100vh - 70px)",
           backgroundColor: theme.palette.background.paper,
-       
         }}
-        component={"div"}
       >
         <Outlet />
       </Box>
-
-      <Footer />
+      {!isLanding && <Footer />}
     </>
   );
 }

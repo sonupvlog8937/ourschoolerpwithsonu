@@ -1,192 +1,237 @@
-/* eslint-disable react/prop-types */
-import React, { useState, useEffect } from 'react';
-import { Calendar, momentLocalizer } from 'react-big-calendar';
-import moment from 'moment';
-import 'react-big-calendar/lib/css/react-big-calendar.css';
-import axios from 'axios';
-import { baseUrl } from '../../../environment';
+import React, { useMemo, useState, useEffect } from "react";
+import axios from "axios";
 import {
+  Box,
+  Button,
+  Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
   FormControl,
   InputLabel,
   MenuItem,
   Paper,
   Select,
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  TextField,
-  Container,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
   Typography,
-} from '@mui/material';
-import AssignPeriod2 from '../../../school/components/assign period/AssignPeriod2';
+} from "@mui/material";
+import AddIcon from "@mui/icons-material/Add";
+import EditIcon from "@mui/icons-material/Edit";
+import { baseUrl } from "../../../environment";
+import AssignPeriod2 from "../../../school/components/assign period/AssignPeriod2";
+import PageHeader from "../../../school/ui/PageHeader";
+import SectionCard from "../../../school/ui/SectionCard";
 
-const localizer = momentLocalizer(moment);
-const eventStyleGetter = (event, start, end, isSelected) => {
-  const style = {
-    backgroundColor: event.bgColor || '#3174ad',
-    color: 'white',
-    borderRadius: '4px',
-    padding: '5px',
-    border: 'none',
-  };
-  return {
-    style,
-  };
-};
-
-
-const periods = [
-  { id: 1, label: 'Period 1 (10:00 AM - 11:00 AM)', startTime: '10:00', endTime: '11:00' },
-  { id: 2, label: 'Period 2 (11:00 AM - 12:00 PM)', startTime: '11:00', endTime: '12:00' },
-  { id: 3, label: 'Period 3 (12:00 PM - 1:00 PM)', startTime: '12:00', endTime: '13:00' },
-  { id: 4, label: 'Lunch Break (1:00 PM - 2:00 PM)', startTime: '13:00', endTime: '14:00' }, // break
-  { id: 5, label: 'Period 4 (2:00 PM - 3:00 PM)', startTime: '14:00', endTime: '15:00' },
-  { id: 6, label: 'Period 5 (3:00 PM - 4:00 PM)', startTime: '15:00', endTime: '16:00' },
+const PERIOD_SLOTS = [
+  { id: 1, label: "1st Period", startHour: 10, endHour: 11 },
+  { id: 2, label: "2nd Period", startHour: 11, endHour: 12 },
+  { id: 3, label: "3rd Period", startHour: 12, endHour: 13 },
+  { id: 4, label: "4th Period", startHour: 13, endHour: 14 },
+  { id: 5, label: "5th Period", startHour: 14, endHour: 15 },
+  { id: 6, label: "6th Period", startHour: 15, endHour: 16 },
 ];
+
+const getSlotIdFromDate = (dateValue) => {
+  const hour = new Date(dateValue).getHours();
+  return PERIOD_SLOTS.find((slot) => slot.startHour === hour)?.id || null;
+};
 
 const Schedule = () => {
   const [events, setEvents] = useState([]);
   const [allClasses, setAllClasses] = useState([]);
-  const [allTeachers, setAllTeachers] = useState([]);
-  const [selectedClass, setSelectedClass] = useState(null);
-  const [selectedEvent, setSelectedEvent] = useState(null);
-  const [openDialog, setOpenDialog] = useState(false);
+  const [selectedEventId, setSelectedEventId] = useState(null);
+  const [openEditDialog, setOpenEditDialog] = useState(false);
   const [openAddDialog, setOpenAddDialog] = useState(false);
+  const [selectedClassForAdd, setSelectedClassForAdd] = useState("");
 
-  // Fetch all classes
-  const fetchAllClasses = () => {
-    axios
-      .get(`${baseUrl}/class/fetch-all`)
-      .then((resp) => {
-        setAllClasses(resp.data.data);
-        setSelectedClass(resp.data.data[0]._id);
-      })
-      .catch((e) => {
-        console.error('Error in fetching all Classes');
-      });
+  const fetchData = async () => {
+    try {
+      const [classesResp, periodsResp] = await Promise.all([
+        axios.get(`${baseUrl}/class/fetch-all`),
+        axios.get(`${baseUrl}/period/all`),
+      ]);
+
+      const sortedClasses = [...(classesResp.data.data || [])].sort(
+        (a, b) => (a.class_num || 0) - (b.class_num || 0)
+      );
+      setAllClasses(sortedClasses);
+      if (!selectedClassForAdd && sortedClasses.length > 0) {
+        setSelectedClassForAdd(sortedClasses[0]._id);
+      }
+      setEvents(periodsResp.data.periods || []);
+    } catch (error) {
+      console.error("Error fetching schedule data", error);
+    }
   };
 
-  
-
   useEffect(() => {
-    fetchAllClasses();
-    // fetchAllTeachers();
+    fetchData();
   }, []);
 
-  // Fetch periods for the selected class
-  useEffect(() => {
-    const fetchClassPeriods = async () => {
-      if (!selectedClass) return;
-      try {
-        const response = await axios.get(`${baseUrl}/period/class/${selectedClass}`);
-        const periods = response.data.periods;
-        console.log(periods)
-        const eventsData = periods.map((period) => ({
-          id: period._id,
-          title:`${period.subject?period.subject.subject_name:""}, By ${period.teacher?period.teacher.name:""}`,
-          start: new Date(period.startTime),
-          end: new Date(period.endTime)
-        }));
-        setEvents(eventsData);
-      } catch (error) {
-        console.error('Error fetching periods:', error);
-      }
-    };
+  const periodMap = useMemo(() => {
+    const map = new Map();
+    (events || []).forEach((period) => {
+      const slotId = getSlotIdFromDate(period.startTime);
+      const classId = period.class?._id || period.class;
+      if (!slotId || !classId) return;
+      map.set(`${slotId}-${classId}`, period);
+    });
+    return map;
+  }, [events]);
 
-    fetchClassPeriods();
-  }, [selectedClass,openDialog,openAddDialog]);
-
-  const handleClassChange = (e) => {
-    setSelectedClass(e.target.value);
+  const handleCellClick = (period) => {
+    if (!period?._id) return;
+    setSelectedEventId(period._id);
+    setOpenEditDialog(true);
   };
 
-  const handleSelectEvent = (event) => {
-    setSelectedEvent(event.id);
-    setOpenDialog(true);
+  const closeEditDialog = () => {
+    setOpenEditDialog(false);
+    setSelectedEventId(null);
+    fetchData();
   };
 
-  const handleCloseDialog = () => {
-    setOpenDialog(false);
-    setSelectedEvent(null);
-  };
-
-  const handleOpenAddDialog = () => {
-    
-    setOpenAddDialog(true);
-  };
-
-  const handleCloseAddDialog = () => {
+  const closeAddDialog = () => {
     setOpenAddDialog(false);
+    fetchData();
   };
-
 
   return (
-    <Container>
-       <Typography className="hero-text" variant="h2" sx={{textAlign:"center"}}>Weekly Schedule</Typography>
-
-      <Paper sx={{ margin: '10px', padding: '10px' }}>
-        <FormControl sx={{ minWidth: '220px', marginTop: '10px' }}>
-          <Typography >Change Class</Typography>
-          <Select  value={selectedClass} onChange={handleClassChange} onBlur={handleClassChange}>
-            {allClasses &&
-              allClasses.map((value) => (
-                <MenuItem key={value._id} value={value._id}>
-                  {value.class_text}
-                </MenuItem>
-              ))}
-          </Select>
-        </FormControl>
-      </Paper>
-
-      <Button variant="contained" color="primary" onClick={handleOpenAddDialog} style={{ marginBottom: '10px' }}>
-        Add New Period
-      </Button>
-
-      <Calendar
-        localizer={localizer}
-        events={events}
-        defaultView="week"
-        views={['week']}
-        step={30}
-        timeslots={1}
-        min={new Date(1970, 1, 1, 10, 0, 0)}
- startAccessor="start"
-      endAccessor="end"
-      onSelectEvent={handleSelectEvent}
-        max={new Date(1970, 1, 1, 17, 0, 0)}
-        defaultDate={new Date()}
-        showMultiDayTimes
-      
-        style={{ height: '100%', width: '100%'}}
-        formats={{ timeGutterFormat: 'hh:mm A' }}
+    <Box sx={{ px: { xs: 1.25, md: 2 }, py: 2 }}>
+      <PageHeader
+        title="Class Schedule"
+        subtitle="Horizontal: classes, Vertical: periods (1st to 6th)."
+        actions={
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            onClick={() => setOpenAddDialog(true)}
+            sx={{ textTransform: "none", borderRadius: 2, boxShadow: "none", fontWeight: 700 }}
+          >
+            Add Period
+          </Button>
+        }
       />
 
-      {/* Modal for Editing Events */}
-      <Dialog open={openDialog} onClose={handleCloseDialog}>
+      <SectionCard>
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+          Tap any filled slot to edit that assigned period.
+        </Typography>
+        <TableContainer component={Paper} sx={{ borderRadius: 2 }}>
+          <Table>
+            <TableHead>
+              <TableRow>
+                <TableCell sx={{ minWidth: 170, fontWeight: 900 }}>Period</TableCell>
+                {allClasses.map((classItem) => (
+                  <TableCell key={classItem._id} align="center" sx={{ fontWeight: 900, minWidth: 170 }}>
+                    {classItem.class_text}
+                  </TableCell>
+                ))}
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {PERIOD_SLOTS.map((slot) => (
+                <TableRow key={slot.id}>
+                  <TableCell sx={{ fontWeight: 800 }}>
+                    <Stack spacing={0.25}>
+                      <Typography sx={{ fontWeight: 800 }}>{slot.label}</Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {slot.startHour}:00 - {slot.endHour}:00
+                      </Typography>
+                    </Stack>
+                  </TableCell>
+                  {allClasses.map((classItem) => {
+                    const period = periodMap.get(`${slot.id}-${classItem._id}`);
+                    return (
+                      <TableCell key={`${slot.id}-${classItem._id}`} align="center">
+                        {period ? (
+                          <Button
+                            variant="outlined"
+                            onClick={() => handleCellClick(period)}
+                            startIcon={<EditIcon fontSize="small" />}
+                            sx={{ textTransform: "none", borderRadius: 2 }}
+                          >
+                            <Stack alignItems="flex-start" spacing={0.25} sx={{ textAlign: "left" }}>
+                              <Typography sx={{ fontWeight: 700, lineHeight: 1.2 }}>
+                                {period.subject?.subject_name || "Subject"}
+                              </Typography>
+                              <Typography variant="caption" color="text.secondary">
+                                {period.teacher?.name || "Teacher"}
+                              </Typography>
+                            </Stack>
+                          </Button>
+                        ) : (
+                          <Chip
+                            size="small"
+                            label="Free"
+                            variant="outlined"
+                            color="default"
+                            sx={{ borderStyle: "dashed" }}
+                          />
+                        )}
+                      </TableCell>
+                    );
+                  })}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      </SectionCard>
+
+      <Dialog open={openEditDialog} onClose={closeEditDialog} maxWidth="sm" fullWidth>
         <DialogTitle>Edit Period</DialogTitle>
-        <DialogContent>
-          <AssignPeriod2 classId={selectedClass} isEdit={true} periodId={selectedEvent} close={handleCloseDialog} />
+        <DialogContent dividers>
+          {selectedEventId ? (
+            <AssignPeriod2
+              isEdit={true}
+              periodId={selectedEventId}
+              close={closeEditDialog}
+            />
+          ) : null}
         </DialogContent>
         <DialogActions>
-         
-          <Button onClick={handleCloseDialog}>Cancel</Button>
+          <Button onClick={closeEditDialog}>Close</Button>
         </DialogActions>
       </Dialog>
 
-      {/* Modal for Adding New Period */}
-      <Dialog open={openAddDialog} onClose={handleCloseAddDialog}>
+      <Dialog open={openAddDialog} onClose={closeAddDialog} maxWidth="sm" fullWidth>
         <DialogTitle>Add New Period</DialogTitle>
-       <AssignPeriod2 classId={selectedClass} close={handleCloseAddDialog} />
+        <DialogContent dividers>
+          <Stack spacing={2}>
+            <FormControl fullWidth>
+              <InputLabel id="schedule-class-select-label">Class</InputLabel>
+              <Select
+                labelId="schedule-class-select-label"
+                label="Class"
+                value={selectedClassForAdd}
+                onChange={(e) => setSelectedClassForAdd(e.target.value)}
+              >
+                {allClasses.map((classItem) => (
+                  <MenuItem key={classItem._id} value={classItem._id}>
+                    {classItem.class_text}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+            {selectedClassForAdd ? (
+              <AssignPeriod2 classId={selectedClassForAdd} close={closeAddDialog} />
+            ) : null}
+          </Stack>
+        </DialogContent>
         <DialogActions>
-          
-          <Button onClick={handleCloseAddDialog}>Cancel</Button>
+          <Button onClick={closeAddDialog}>Close</Button>
         </DialogActions>
       </Dialog>
-    </Container>
+    </Box>
   );
 };
-
 
 export default Schedule;

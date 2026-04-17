@@ -93,6 +93,7 @@ export default function Students() {
         Formik.setValues({
           email: data.email,
           name: data.name,
+          roll_number: data.roll_number || "",
           student_class: data.student_class._id,
           gender: data.gender,
           age: data.age,
@@ -117,6 +118,7 @@ export default function Students() {
 
   const initialValues = {
     name: "",
+    roll_number: "",
     email: "",
     student_class: "",
     gender: "",
@@ -296,6 +298,7 @@ export default function Students() {
                   {Formik.errors.email}
                 </p>
               )}
+              
 
               <TextField
                 fullWidth
@@ -311,6 +314,23 @@ export default function Students() {
               {Formik.touched.name && Formik.errors.name && (
                 <p style={{ color: "red", textTransform: "capitalize" }}>
                   {Formik.errors.name}
+                </p>
+              )}
+
+              <TextField
+                fullWidth
+                sx={{ marginTop: "10px" }}
+                id="filled-basic"
+                label="Roll Number"
+                variant="outlined"
+                name="roll_number"
+                value={Formik.values.roll_number}
+                onChange={Formik.handleChange}
+                onBlur={Formik.handleBlur}
+              />
+              {Formik.touched.roll_number && Formik.errors.roll_number && (
+                <p style={{ color: "red", textTransform: "capitalize" }}>
+                  {Formik.errors.roll_number}
                 </p>
               )}
 

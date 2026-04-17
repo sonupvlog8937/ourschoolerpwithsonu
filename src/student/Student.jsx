@@ -30,6 +30,7 @@ import HomeIcon from '@mui/icons-material/Home';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import ExplicitIcon from '@mui/icons-material/Explicit';
 import LogoutIcon from '@mui/icons-material/Logout';
+import { APP_NAME } from "../branding";
 const drawerWidth = 240;
 
 const openedMixin = (theme) => ({
@@ -157,7 +158,7 @@ export default function Student() {
                         <MenuIcon />
                     </IconButton>
                     <Typography variant="h6" noWrap component="div">
-                        School Management System Student
+                        {APP_NAME}
                     </Typography>
                 </Toolbar>
             </AppBar>

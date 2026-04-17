@@ -10,7 +10,12 @@ const AttendanceStudent = () => {
   Chart.register(ArcElement);
 
   const [attendanceData, setAttendanceData] = useState([]);
-  const [chartData,  setChartData] = useState([0,0]);
+  const [summary, setSummary] = useState({
+    presentCount: 0,
+    absentCount: 0,
+    totalRecords: 0,
+    attendancePercentage: 0,
+  });
   const [loading, setLoading] = useState(true);
   const [studentId, setStudentId] = useState(null);
   const [classDetails, setClassDetails] = useState(null);
@@ -21,29 +26,28 @@ const AttendanceStudent = () => {
     return dateData.getDate()+"-"+ (+dateData.getMonth()+1) + "-" + dateData.getFullYear();
  }
 
-
-  const chartDataFunc=(data)=>{
-     
-    data.forEach(data=>{
-       
-        if(data.status==='Present'){
-          setChartData(x=>[x[0]+1,x[1]])
-        }else if(data.status==='Absent'){
-            setChartData(x=>[x[0],x[1]+1])
-        }
-    
-    })
-  }
-
-  
   // Fetch attendance data for the specific student
   useEffect(() => {
     const fetchAttendanceData = async () => {
       try {
         const response = await axios.get(`${baseUrl}/attendance/${studentId}`);
         console.log(response,"attendance data")
-        setAttendanceData(response.data);
-        chartDataFunc(response.data)
+        const records = response.data.data || response.data || [];
+        setAttendanceData(records);
+        if (response.data.summary) {
+          setSummary(response.data.summary);
+        } else {
+          const presentCount = records.filter((record) => record.status === "Present").length;
+          const absentCount = records.filter((record) => record.status === "Absent").length;
+          const totalRecords = presentCount + absentCount;
+          setSummary({
+            presentCount,
+            absentCount,
+            totalRecords,
+            attendancePercentage:
+              totalRecords > 0 ? Number(((presentCount / totalRecords) * 100).toFixed(2)) : 0,
+          });
+        }
         setLoading(false);
       } catch (error) {
         console.error("Error fetching attendance data:", error);
@@ -71,7 +75,7 @@ const AttendanceStudent = () => {
   const data = {
     datasets: [
       {
-        data:chartData, // 1 for Present, 0 for Absent
+        data:[summary.presentCount, summary.absentCount],
         backgroundColor: [
             'rgb(54, 162, 235)',
             'rgb(255, 205, 86)'
@@ -113,6 +117,9 @@ getStudentDetails();
         <Box >
           <Typography variant="h6">Attendance Summary</Typography>
           <Pie style={{padding:"20px"}}  data={data} />
+          <Typography variant="body2">Present: {summary.presentCount}</Typography>
+          <Typography variant="body2">Absent: {summary.absentCount}</Typography>
+          <Typography variant="body2">Overall: {summary.attendancePercentage}%</Typography>
         </Box>
 
         {/* Attendance List */}

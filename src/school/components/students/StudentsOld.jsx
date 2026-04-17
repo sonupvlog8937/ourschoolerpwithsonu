@@ -118,6 +118,7 @@ export default function Students() {
 
   const initialValues = {
     name: "",
+    roll_number: "",
     email: "",
     student_class: "",
     gender:"",

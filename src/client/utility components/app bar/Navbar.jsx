@@ -1,205 +1,175 @@
-import * as React from 'react';
-import AppBar from '@mui/material/AppBar';
-import Box from '@mui/material/Box';
-import Toolbar from '@mui/material/Toolbar';
-import IconButton from '@mui/material/IconButton';
-import Typography from '@mui/material/Typography';
-import Menu from '@mui/material/Menu';
+import React, { useState, useContext } from 'react';
+import { 
+  AppBar, Box, Toolbar, IconButton, Typography, Menu, Container, 
+  Avatar, Button, Tooltip, MenuItem, useTheme 
+} from '@mui/material';
 import MenuIcon from '@mui/icons-material/Menu';
-import Container from '@mui/material/Container';
-import Avatar from '@mui/material/Avatar';
-import Button from '@mui/material/Button';
-import Tooltip from '@mui/material/Tooltip';
-import MenuItem from '@mui/material/MenuItem';
-import AdbIcon from '@mui/icons-material/Adb';
-import { Link } from 'react-router-dom';
-
-// ICONS
 import LoginIcon from '@mui/icons-material/Login';
-import { useSelector } from 'react-redux';
-import { useTheme } from '@emotion/react';
+import AppRegistrationIcon from '@mui/icons-material/AppRegistration';
+import DashboardIcon from '@mui/icons-material/Dashboard';
+import LogoutIcon from '@mui/icons-material/Logout';
+import { Link, useLocation } from 'react-router-dom';
 import { AuthContext } from '../../../context/AuthContext';
+import { APP_NAME, LOGO_URL } from '../../../branding';
 
-
-import("./Navbar.css")
-
+import "./Navbar.css";
 
 function Navbar() {
-  const [anchorElNav, setAnchorElNav] = React.useState(null);
-  const [anchorElUser, setAnchorElUser] = React.useState(null);
-  const { authenticated, user } = React.useContext(AuthContext);
-  const  [dashboardLink, setDashboardLink] = React.useState('/')
-  const handleOpenNavMenu = (event) => {
-    setAnchorElNav(event.currentTarget);
-  };
-  const handleOpenUserMenu = (event) => {
-    setAnchorElUser(event.currentTarget);
-  };
-
-  const handleCloseNavMenu = () => {
-    setAnchorElNav(null);
-  };
-
-  const handleCloseUserMenu = () => {
-    setAnchorElUser(null);
-  };
+  const [anchorElNav, setAnchorElNav] = useState(null);
+  const [anchorElUser, setAnchorElUser] = useState(null);
+  const { authenticated, user } = useContext(AuthContext);
+  const location = useLocation();
   const theme = useTheme();
 
+  const handleOpenNavMenu = (event) => setAnchorElNav(event.currentTarget);
+  const handleOpenUserMenu = (event) => setAnchorElUser(event.currentTarget);
+  const handleCloseNavMenu = () => setAnchorElNav(null);
+  const handleCloseUserMenu = () => setAnchorElUser(null);
+
   return (
-    <AppBar style={{
-      backgroundColor: theme.palette.background.paper,
-      color: theme.palette.text.primary,
-      padding: '20px 0',
-      textAlign: 'center',
-      marginTop: 'auto',
-    }}
-     position="static">
+    <AppBar 
+      position="sticky" 
+      elevation={0}
+      sx={{
+        backgroundColor: 'rgba(255, 255, 255, 0.8)',
+        backdropFilter: 'blur(10px)',
+        borderBottom: '1px solid rgba(0, 0, 0, 0.08)',
+        color: theme.palette.text.primary,
+        zIndex: 1100,
+      }}
+    >
       <Container maxWidth="xl">
-        <Toolbar disableGutters>
-          <Link className="nav-list" style={{textDecoration:"none"}} to={'/'}>
+        <Toolbar disableGutters sx={{ minHeight: '70px' }}>
+          
+          {/* DESKTOP LOGO */}
+          <Box component={Link} to="/" sx={{ display: { xs: 'none', md: 'flex' }, alignItems: 'center', textDecoration: 'none', mr: 2 }}>
+            <img 
+              src={LOGO_URL}
+              alt={`${APP_NAME} logo`}
+              style={{ height: '45px', width: '45px', marginRight: '10px', borderRadius: '8px' }} 
+            />
             <Typography
               variant="h6"
+              noWrap
               sx={{
-                mr: 2,
-                display: { xs: 'none', md: 'flex' },
-                fontFamily: 'monospace',
+                fontFamily: 'Inter, sans-serif',
                 fontWeight: 700,
-                letterSpacing: '.3rem',
-                color: 'inherit',
-                alignItems:"center"
+                letterSpacing: '.05rem',
+                color: theme.palette.primary.main,
               }}
-              className='text-beautify'
             >
-              <img src='./images/static/school_management_system.png' height={"90px"} width={'90px'} />
-            MULTIPLE SCHOOL MANAGEMENT SYSTEM
+              {APP_NAME}
             </Typography>
-          </Link>
+          </Box>
 
-
+          {/* MOBILE MENU ICON */}
           <Box sx={{ flexGrow: 1, display: { xs: 'flex', md: 'none' } }}>
-            <IconButton
-              size="large"
-              aria-label="account of current user"
-              aria-controls="menu-appbar"
-              aria-haspopup="true"
-              onClick={handleOpenNavMenu}
-              color="inherit"
-            >
+            <IconButton size="large" onClick={handleOpenNavMenu} color="inherit">
               <MenuIcon />
             </IconButton>
             <Menu
-              id="menu-appbar"
               anchorEl={anchorElNav}
-              anchorOrigin={{
-                vertical: 'bottom',
-                horizontal: 'left',
-              }}
-              keepMountedH
-              transformOrigin={{
-                vertical: 'top',
-                horizontal: 'left',
-              }}
               open={Boolean(anchorElNav)}
               onClose={handleCloseNavMenu}
               sx={{ display: { xs: 'block', md: 'none' } }}
             >
-           
-
-            
-
-             {!authenticated && <><MenuItem onClick={handleCloseNavMenu}>
-                <Button className='button-beautify button-beautify-one' onClick={handleCloseNavMenu} sx={{ my: 2, color: 'white', }} >
-                  <Box sx={{ display: 'flex', flexDirection: 'row' }} className="button-box">
-                    Register
-                  </Box>
-                </Button>
-              </MenuItem>
-              
-              <MenuItem onClick={handleCloseNavMenu}>
-              <Button className='button-beautify button-beautify-one' onClick={handleCloseNavMenu} sx={{ my: 2, color: 'white', }} >
-                <Box sx={{ display: 'flex', flexDirection: 'row' }} className="button-box">
-                <LoginIcon sx={{ marginRight: "5px" }} />
-                 Login
-                </Box>
-              </Button>
-            </MenuItem>
-            </>
-              }
-             
-
-             
-
+              {!authenticated ? [
+                <MenuItem key="register" onClick={handleCloseNavMenu} component={Link} to="/register">
+                  <AppRegistrationIcon sx={{ mr: 1, fontSize: '20px' }} /> Register
+                </MenuItem>,
+                <MenuItem key="login" onClick={handleCloseNavMenu} component={Link} to="/login">
+                  <LoginIcon sx={{ mr: 1, fontSize: '20px' }} /> Login
+                </MenuItem>
+              ] : [
+                <MenuItem key="dashboard" onClick={handleCloseNavMenu} component={Link} to={`/${user?.role?.toLowerCase()}`}>
+                  <DashboardIcon sx={{ mr: 1, fontSize: '20px' }} /> Dashboard
+                </MenuItem>,
+                <MenuItem key="logout" onClick={handleCloseNavMenu} component={Link} to="/logout">
+                  <LogoutIcon sx={{ mr: 1, fontSize: '20px', color: 'error.main' }} /> 
+                  <Typography color="error">Logout</Typography>
+                </MenuItem>
+              ]}
             </Menu>
           </Box>
 
-          <Link className="nav-list" to={'/'}>
+          {/* MOBILE LOGO */}
+          <Box component={Link} to="/" sx={{ display: { xs: 'flex', md: 'none' }, flexGrow: 1, alignItems: 'center', textDecoration: 'none' }}>
+            <img 
+              src={LOGO_URL}
+              alt={`${APP_NAME} logo`}
+              style={{ height: '35px', width: '35px', marginRight: '8px' }} 
+            />
             <Typography
-              variant="h5"
+              variant="h6"
               noWrap
-              component="a"
               sx={{
-                mr: 2,
-                display: { xs: 'flex', md: 'none' },
-                flexGrow: 1,
-                fontFamily: 'monospace',
+                fontFamily: 'Inter, sans-serif',
                 fontWeight: 700,
-                letterSpacing: '.3rem',
-                color: 'inherit',
-                textDecoration: 'none',
+                letterSpacing: '.1rem',
+                color: theme.palette.primary.main,
               }}
-              className='text-beautify'
             >
-              SMS
-            </Typography></Link>
+              {APP_NAME}
+            </Typography>
+          </Box>
 
-
-      
-          <Box sx={{ flexGrow: 1, display: { xs: 'none', md: 'flex' }, justifyContent: "flex-end" }}>
-          {!authenticated && 
-          <>
-         
-            <Link className="nav-list" to={'/login'}>
-              <Button className='button-beautify button-beautify-one' onClick={handleCloseNavMenu} sx={{ my: 2, color: 'white', }} >
-                <Box sx={{ display: 'flex', flexDirection: 'row' }} className="button-box">
-                  <LoginIcon sx={{ marginRight: "5px" }} />
+          {/* DESKTOP MENU ITEMS */}
+          <Box sx={{ flexGrow: 1, display: { xs: 'none', md: 'flex' }, justifyContent: "flex-end", gap: 2, alignItems: 'center' }}>
+            {!authenticated ? (
+              <>
+                <Button 
+                  component={Link} 
+                  to="/login"
+                  variant={location.pathname === '/login' ? "contained" : "text"}
+                  startIcon={<LoginIcon />}
+                  sx={{ borderRadius: '8px', fontWeight: 600, textTransform: 'none' }}
+                >
                   Login
-                </Box>
-              </Button>
-            </Link>
-          
-            <Link className="nav-list" to={'/register'}>
-              <Button className='button-beautify button-beautify-one' onClick={handleCloseNavMenu} sx={{ my: 2, color: 'white', }} >
-                <Box sx={{ display: 'flex', flexDirection: 'row' }} className="button-box">
+                </Button>
+                <Button 
+                  component={Link} 
+                  to="/register"
+                  variant="contained" 
+                  sx={{ borderRadius: '8px', fontWeight: 600, textTransform: 'none', boxShadow: 'none' }}
+                >
                   Register
-                </Box>
-              </Button>
-            </Link>
-          </>}
-          
-
-
-           {authenticated && 
-           <Link className="nav-list" to={'/logout'}>
-           <Button className='button-beautify button-beautify-danger' onClick={handleCloseNavMenu} sx={{ my: 2, color: 'white',  }} >
-               <Box sx={{display: 'flex', flexDirection: 'row'}} className="button-box">
-               Log Out
-               </Box>
-             </Button>
-           </Link>
-           }
-            
-            {authenticated && <Link className="nav-list" to={`${user.role.toLowerCase()}`}>
-              <Button className='button-beautify button-beautify-one' onClick={handleCloseNavMenu} sx={{ my: 2, color: 'white'}} >
-              <Box sx={{display: 'flex', flexDirection: 'row',color:"#fff",zIndex:999}} className="button-box">
-                Dashboard
-                </Box>
-              </Button>
-            </Link>}
-            
+                </Button>
+              </>
+            ) : (
+              <Box sx={{ flexGrow: 0 }}>
+                <Tooltip title="Open settings">
+                  <IconButton onClick={handleOpenUserMenu} sx={{ p: 0, border: `2px solid ${theme.palette.primary.main}` }}>
+                    {/* User initial as avatar if image is missing */}
+                    <Avatar alt={user?.name || 'User'} src={user?.avatar}>
+                      {user?.name ? user.name.charAt(0).toUpperCase() : 'U'}
+                    </Avatar>
+                  </IconButton>
+                </Tooltip>
+                <Menu
+                  sx={{ mt: '45px' }}
+                  anchorEl={anchorElUser}
+                  anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+                  keepMounted
+                  transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+                  open={Boolean(anchorElUser)}
+                  onClose={handleCloseUserMenu}
+                >
+                  <MenuItem component={Link} to={`/${user?.role?.toLowerCase()}`} onClick={handleCloseUserMenu}>
+                    <DashboardIcon sx={{ mr: 1.5, color: 'text.secondary' }} />
+                    <Typography textAlign="center">Dashboard</Typography>
+                  </MenuItem>
+                  <MenuItem component={Link} to="/logout" onClick={handleCloseUserMenu}>
+                    <LogoutIcon sx={{ mr: 1.5, color: 'error.main' }} />
+                    <Typography textAlign="center" color="error.main">Logout</Typography>
+                  </MenuItem>
+                </Menu>
+              </Box>
+            )}
           </Box>
         </Toolbar>
       </Container>
     </AppBar>
   );
 }
+
 export default Navbar;
