@@ -195,6 +195,39 @@ const PresentAbsentToggle = ({ value, onChange, disabled = false, compact = fals
 };
 
 /* ─── main ─── */
+/** Same calendar day + class → remember submit (Vercel refresh / private mode safe). Next day = new date in key. */
+const attendanceSubmittedStorageKey = (classId, dateStr) =>
+  classId && dateStr ? `teacher_attendance_submitted_${String(classId)}_${dateStr}` : null;
+
+const readAttendanceSubmittedFlag = (key) => {
+  if (!key) return false;
+  try {
+    if (typeof localStorage !== 'undefined' && localStorage.getItem(key) === '1') return true;
+    if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem(key) === '1') return true;
+  } catch {
+    /* quota / private mode */
+  }
+  return false;
+};
+
+const writeAttendanceSubmittedFlag = (key) => {
+  if (!key) return;
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(key, '1');
+    if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(key, '1');
+  } catch {
+    /* ignore */
+  }
+};
+
+/** Server summary: everyone has today's Present/Absent → treat as locked (works after refresh on Vercel). */
+const isFullyMarkedFromSummary = (summary) => {
+  if (!summary) return false;
+  const total = Number(summary.totalStudents) || 0;
+  const marked = Number(summary.markedCount) || 0;
+  return total > 0 && marked >= total;
+};
+
 const AttendanceTeacher = () => {
   const theme = useTheme();
   const isSmDown = useMediaQuery(theme.breakpoints.down('sm'));
@@ -238,35 +271,75 @@ const AttendanceTeacher = () => {
       setAttendanceTaken(false); setOverview(null); setPeriods([]);
       return;
     }
+    const persistKey = attendanceSubmittedStorageKey(selectedClass.id, todayDate);
+    let cancelled = false;
     setLoading(true);
-    Promise.all([
-      axios.get(`${baseUrl}/attendance/check/${selectedClass.id}`, { params: { date: todayDate } }),
-      axios.get(`${baseUrl}/attendance/class/${selectedClass.id}/overview`, { params: { date: todayDate } }),
-    ]).then(async ([attRes, overRes]) => {
-      const isTaken = Boolean(attRes.data?.attendanceTaken);
-      const studentsData = overRes.data?.data || [];
-      setAttendanceTaken(isTaken);
-      setStudents(studentsData);
-      setOverview(overRes.data?.summary || null);
 
-      if (teacherId) {
-        try {
-          const pr = await axios.get(`${baseUrl}/period/teacher/${teacherId}`);
-          const filtered = (pr.data?.periods || []).filter((p) =>
-            String(p.class?._id || p.class) === String(selectedClass.id)
-          );
-          setPeriods(filtered);
-        } catch { setPeriods([]); }
+    (async () => {
+      try {
+        const [checkSettled, overviewSettled] = await Promise.allSettled([
+          axios.get(`${baseUrl}/attendance/check/${selectedClass.id}`, { params: { date: todayDate } }),
+          axios.get(`${baseUrl}/attendance/class/${selectedClass.id}/overview`, { params: { date: todayDate } }),
+        ]);
+
+        let fromCheck = false;
+        if (checkSettled.status === 'fulfilled') {
+          fromCheck = Boolean(checkSettled.value.data?.attendanceTaken);
+        } else {
+          console.error(checkSettled.reason);
+        }
+
+        let summary = null;
+        let studentsData = [];
+        if (overviewSettled.status === 'fulfilled') {
+          summary = overviewSettled.value.data?.summary || null;
+          studentsData = overviewSettled.value.data?.data || [];
+        } else {
+          console.error(overviewSettled.reason);
+        }
+
+        const fullyMarked = isFullyMarkedFromSummary(summary);
+        if (fullyMarked && persistKey) writeAttendanceSubmittedFlag(persistKey);
+
+        const persisted = readAttendanceSubmittedFlag(persistKey);
+        const isTaken = fromCheck || persisted || fullyMarked;
+
+        if (cancelled) return;
+        setAttendanceTaken(isTaken);
+        setStudents(studentsData);
+        setOverview(summary);
+
+        const init = {};
+        studentsData.forEach((s) => {
+          init[s._id] = (s.todayStatus === 'Present' || s.todayStatus === 'Absent')
+            ? s.todayStatus : 'Present';
+        });
+        setAttendanceStatus(init);
+
+        if (teacherId) {
+          try {
+            const pr = await axios.get(`${baseUrl}/period/teacher/${teacherId}`);
+            if (cancelled) return;
+            const filtered = (pr.data?.periods || []).filter((p) =>
+              String(p.class?._id || p.class) === String(selectedClass.id)
+            );
+            setPeriods(filtered);
+          } catch {
+            if (!cancelled) setPeriods([]);
+          }
+        } else if (!cancelled) {
+          setPeriods([]);
+        }
+      } catch (e) {
+        console.error(e);
+      } finally {
+        if (!cancelled) setLoading(false);
       }
+    })();
 
-      const init = {};
-      studentsData.forEach((s) => {
-        init[s._id] = (s.todayStatus === 'Present' || s.todayStatus === 'Absent')
-          ? s.todayStatus : 'Present';
-      });
-      setAttendanceStatus(init);
-    }).catch((e) => console.error(e))
-      .finally(() => setLoading(false));
+    return () => {
+      cancelled = true;
+    };
   }, [todayDate, selectedClass, teacherId]);
 
   /* ─── handlers ─── */
@@ -302,11 +375,15 @@ const AttendanceTeacher = () => {
           })
         )
       );
+      const persistKey = attendanceSubmittedStorageKey(selectedClass.id, todayDate);
+      if (persistKey) writeAttendanceSubmittedFlag(persistKey);
       setAttendanceTaken(true);
       setSnackbar({ open: true, message: 'Attendance submitted successfully!', severity: 'success' });
       const overRes = await axios.get(`${baseUrl}/attendance/class/${selectedClass.id}/overview`, { params: { date: todayDate } });
-      setOverview(overRes.data?.summary || null);
+      const summ = overRes.data?.summary || null;
+      setOverview(summ);
       setStudents(overRes.data?.data || []);
+      if (isFullyMarkedFromSummary(summ) && persistKey) writeAttendanceSubmittedFlag(persistKey);
     } catch {
       setSnackbar({ open: true, message: 'Failed to submit attendance. Try again.', severity: 'error' });
     } finally { setSubmitting(false); }
@@ -1163,7 +1240,7 @@ const AttendanceTeacher = () => {
 
       {/* ── Confirm Submit Dialog ── */}
       <Dialog
-        open={confirmDialog}
+        open={confirmDialog && !attendanceTaken}
         onClose={() => setConfirmDialog(false)}
         maxWidth="xs"
         fullWidth
