@@ -2,18 +2,21 @@
 
 
 // Carousel.js
-import React, { useMemo, useState } from 'react';
-import SwipeableViews from 'react-swipeable-views';
+import React, { useMemo, useRef, useState } from 'react';
 import { Typography, Box, IconButton } from '@mui/material';
 import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
 import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
+import { Swiper, SwiperSlide } from 'swiper/react';
+import { A11y } from 'swiper/modules';
+import 'swiper/css';
 
 const Carousel = () => {
   const [activeIndex, setActiveIndex] = useState(0);
+  const swiperRef = useRef(null);
   const carouselItems = useMemo(
     () => [
       {
-        image: 'https://cdn.pixabay.com/photo/2020/12/10/20/40/color-5821297_1280.jpg',
+        image: 'https://res.cloudinary.com/dn7ko6gut/image/upload/v1776552858/ChatGPT_Image_Apr_19_2026_04_23_54_AM_sxofft.png',
         title: 'Explore Our Classrooms',
         description: 'Engaging and inspiring environments for every student.',
       },
@@ -32,66 +35,74 @@ const Carousel = () => {
   );
 
   const handleNext = () => {
-    setActiveIndex((prevIndex) => (prevIndex + 1) % carouselItems.length);
+    swiperRef.current?.slideNext();
   };
 
   const handleBack = () => {
-    setActiveIndex((prevIndex) =>
-      prevIndex === 0 ? carouselItems.length - 1 : prevIndex - 1
-    );
+    swiperRef.current?.slidePrev();
   };
 
   return (
     <Box sx={{ position: 'relative', width: '100%', borderBottom: '1px solid rgba(15,23,42,0.08)' }}>
-      <SwipeableViews index={activeIndex} onChangeIndex={(index) => setActiveIndex(index)}>
+      <Swiper
+        modules={[A11y]}
+        loop
+        speed={420}
+        onSwiper={(swiper) => {
+          swiperRef.current = swiper;
+          setActiveIndex(swiper.realIndex);
+        }}
+        onSlideChange={(swiper) => setActiveIndex(swiper.realIndex)}
+      >
         {carouselItems.map((item, index) => (
-          <Box
-            key={index}
-            sx={{
-              position: 'relative',
-              textAlign: 'center',
-              color: 'white',
-            }}
-          >
-            <img
-              src={item.image}
-              alt={item.title}
-              style={{ width: '100%', height: '72vh', minHeight: '420px', objectFit: 'cover', display: 'block' }}
-            />
+          <SwiperSlide key={index}>
             <Box
               sx={{
-                position: 'absolute',
-                inset: 0,
-                background:
-                  'linear-gradient(180deg, rgba(15,23,42,0.65) 0%, rgba(15,23,42,0.10) 45%, rgba(15,23,42,0.75) 100%)',
-              }}
-            />
-            <Box
-              sx={{
-                position: 'absolute',
-                left: '50%',
-                bottom: { xs: 22, md: 34 },
-                transform: 'translateX(-50%)',
-                width: { xs: 'calc(100% - 32px)', md: 760 },
-                maxWidth: '100%',
-                bgcolor: 'rgba(2,6,23,0.55)',
-                backdropFilter: 'blur(10px)',
-                border: '1px solid rgba(255,255,255,0.18)',
-                px: { xs: 2, md: 3 },
-                py: { xs: 1.6, md: 2.2 },
-                borderRadius: 3,
+                position: 'relative',
+                textAlign: 'center',
+                color: 'white',
               }}
             >
-              <Typography variant="h4" sx={{ fontWeight: 800, letterSpacing: '-0.02em', fontSize: { xs: '1.35rem', md: '2rem' } }}>
-                {item.title}
-              </Typography>
-              <Typography variant="body1" sx={{ opacity: 0.9, mt: 0.6, fontSize: { xs: '0.95rem', md: '1.05rem' } }}>
-                {item.description}
-              </Typography>
+              <img
+                src={item.image}
+                alt={item.title}
+                style={{ width: '100%', height: '72vh', minHeight: '420px', objectFit: 'cover', display: 'block' }}
+              />
+              <Box
+                sx={{
+                  position: 'absolute',
+                  inset: 0,
+                  background:
+                    'linear-gradient(180deg, rgba(15,23,42,0.65) 0%, rgba(15,23,42,0.10) 45%, rgba(15,23,42,0.75) 100%)',
+                }}
+              />
+              <Box
+                sx={{
+                  position: 'absolute',
+                  left: '50%',
+                  bottom: { xs: 22, md: 34 },
+                  transform: 'translateX(-50%)',
+                  width: { xs: 'calc(100% - 32px)', md: 760 },
+                  maxWidth: '100%',
+                  bgcolor: 'rgba(2,6,23,0.55)',
+                  backdropFilter: 'blur(10px)',
+                  border: '1px solid rgba(255,255,255,0.18)',
+                  px: { xs: 2, md: 3 },
+                  py: { xs: 1.6, md: 2.2 },
+                  borderRadius: 3,
+                }}
+              >
+                <Typography variant="h4" sx={{ fontWeight: 800, letterSpacing: '-0.02em', fontSize: { xs: '1.35rem', md: '2rem' } }}>
+                  {item.title}
+                </Typography>
+                <Typography variant="body1" sx={{ opacity: 0.9, mt: 0.6, fontSize: { xs: '0.95rem', md: '1.05rem' } }}>
+                  {item.description}
+                </Typography>
+              </Box>
             </Box>
-          </Box>
+          </SwiperSlide>
         ))}
-      </SwipeableViews>
+      </Swiper>
 
       {/* Navigation Buttons */}
       <IconButton
@@ -146,7 +157,7 @@ const Carousel = () => {
         {carouselItems.map((_, i) => (
           <Box
             key={i}
-            onClick={() => setActiveIndex(i)}
+            onClick={() => swiperRef.current?.slideToLoop(i)}
             role="button"
             aria-label={`go to slide ${i + 1}`}
             tabIndex={0}
