@@ -61,7 +61,7 @@ import TwitterIcon from '@mui/icons-material/Twitter';
 import LinkedInIcon from '@mui/icons-material/LinkedIn';
 import YouTubeIcon from '@mui/icons-material/YouTube';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
-import { APP_NAME } from '../../../branding';
+import { APP_NAME, LOGO_URL } from '../../../branding';
 
 // ─── Animated Counter ────────────────────────────────────────────────
 const AnimatedCounter = ({ target, suffix = '' }) => {
@@ -436,7 +436,12 @@ const Home = () => {
         <Container maxWidth="lg">
           <Toolbar sx={{ justifyContent: 'space-between', px: { xs: 0 } }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <SchoolIcon sx={{ color: 'primary.main', fontSize: 32 }} />
+              <Box
+                component="img"
+                src={LOGO_URL}
+                alt={`${APP_NAME} logo`}
+                sx={{ width: 34, height: 34, borderRadius: 1.5, objectFit: 'cover' }}
+              />
               <Typography variant="h5" sx={{ fontWeight: 800, color: headingColor, letterSpacing: '-0.02em' }}>
                 {APP_NAME}
               </Typography>
@@ -1002,7 +1007,12 @@ const Home = () => {
           <Grid2 container spacing={4}>
             <Grid2 size={{ xs: 12, md: 4 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-                <SchoolIcon sx={{ color: 'primary.light', fontSize: 32 }} />
+                <Box
+                  component="img"
+                  src={LOGO_URL}
+                  alt={`${APP_NAME} logo`}
+                  sx={{ width: 34, height: 34, borderRadius: 1.5, objectFit: 'cover' }}
+                />
                 <Typography variant="h5" sx={{ fontWeight: 800, color: theme.palette.mode === 'dark' ? 'text.primary' : '#ffffff' }}>
                   {APP_NAME}
                 </Typography>
