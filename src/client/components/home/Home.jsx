@@ -55,6 +55,7 @@ import TrendingUpIcon from '@mui/icons-material/TrendingUp';
 import VerifiedIcon from '@mui/icons-material/Verified';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ChatIcon from '@mui/icons-material/Chat';
+import LoginIcon from '@mui/icons-material/Login';
 import FacebookIcon from '@mui/icons-material/Facebook';
 import TwitterIcon from '@mui/icons-material/Twitter';
 import LinkedInIcon from '@mui/icons-material/LinkedIn';
@@ -474,15 +475,40 @@ const Home = () => {
                 Login
               </Button>
             </Box>
-            <IconButton
-              color="inherit"
-              aria-label="open drawer"
-              edge="start"
-              onClick={handleDrawerToggle}
-              sx={{ display: { md: 'none' } }}
-            >
-              <MenuIcon />
-            </IconButton>
+            {/* Mobile actions: Login (left) + Menu (right) */}
+            <Box sx={{ display: { xs: 'flex', md: 'none' }, alignItems: 'center', gap: 1 }}>
+              <Button
+                component={RouterLink}
+                to="/login"
+                variant="contained"
+                size="small"
+                startIcon={<LoginIcon />}
+                sx={{
+                  borderRadius: 999,
+                  fontWeight: 800,
+                  textTransform: 'none',
+                  px: 1.6,
+                  boxShadow: 'none',
+                  minHeight: 36,
+                  '&:hover': { boxShadow: 'none' },
+                }}
+              >
+                Login
+              </Button>
+              <IconButton
+                color="inherit"
+                aria-label="open drawer"
+                edge="end"
+                onClick={handleDrawerToggle}
+                sx={{
+                  borderRadius: 2,
+                  border: `1px solid ${dividerColor}`,
+                  bgcolor: alpha(theme.palette.background.paper, theme.palette.mode === 'dark' ? 0.35 : 0.6),
+                }}
+              >
+                <MenuIcon />
+              </IconButton>
+            </Box>
           </Toolbar>
         </Container>
       </AppBar>
