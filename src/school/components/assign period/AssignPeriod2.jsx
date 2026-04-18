@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { Container, Button, Select, MenuItem, InputLabel, FormControl, TextField, Typography } from '@mui/material';
 import axios from 'axios';
 import { baseUrl } from '../../../environment';
+import { buildLocalPeriodIso, getSlotIdFromDate } from '../../../utils/scheduleSlots';
 
 const periods = [
   { id: 1, label: 'Period 1 (10:00 AM - 11:00 AM)', startTime: '10:00', endTime: '11:00' },
@@ -46,12 +47,18 @@ const AssignPeriod2 = ({classId,isEdit, periodId, close}) => {
     }
 
     try {
+      const startIso = buildLocalPeriodIso(date, selectedPeriod.startTime);
+      const endIso = buildLocalPeriodIso(date, selectedPeriod.endTime);
+      if (!startIso || !endIso) {
+        alert('Invalid date or time for this period.');
+        return;
+      }
       await axios.post(`${baseUrl}/period/create`, {
         teacher,
         subject,
         classId,
-        startTime:date+" "+selectedPeriod.startTime,
-        endTime:date+" "+ selectedPeriod.endTime,
+        startTime: startIso,
+        endTime: endIso,
       });
       alert('Period assigned successfully');
       setMessage("Perid assigned Successfully.");
@@ -64,12 +71,18 @@ const AssignPeriod2 = ({classId,isEdit, periodId, close}) => {
 
   const handleUpdateEvent = async () => {
     try {
+      const startIso = buildLocalPeriodIso(date, selectedPeriod.startTime);
+      const endIso = buildLocalPeriodIso(date, selectedPeriod.endTime);
+      if (!startIso || !endIso) {
+        alert('Invalid date or time for this period.');
+        return;
+      }
       await axios.put(`${baseUrl}/period/update/${periodId}`, {
         teacher,
         subject,
         classId,
-        startTime:date+" "+selectedPeriod.startTime,
-        endTime:date+" "+ selectedPeriod.endTime,
+        startTime: startIso,
+        endTime: endIso,
       });
       alert('Period updated successfully');
       setMessage('Period updated successfully');
@@ -93,17 +106,16 @@ const AssignPeriod2 = ({classId,isEdit, periodId, close}) => {
   };
 
   // Fetch the period details if editing
-  const fetchPeriodsWithId = async (periodId) => {
+  const fetchPeriodsWithId = async (periodIdParam) => {
     try {
-      const response = await axios.get(`${baseUrl}/period/${periodId}`);
+      const response = await axios.get(`${baseUrl}/period/${periodIdParam}`);
       const periodData = response.data.period;
-      const startTime  = new Date(periodData.startTime).getHours();
-      const slotTime = `${String(startTime).padStart(2, "0")}:00`;
-    //   console.log(new Date(periodData.startTime),"periodic data")
+      const slotId = getSlotIdFromDate(periodData.startTime);
       setTeacher(periodData.teacher._id);
       setSubject(periodData.subject._id);
-      setSelectedPeriod(periods.find(p => p.startTime === slotTime)); // match by startTime
-      setDate(periodData.startTime.substring(0, 10)); // date part of startTime
+      setSelectedPeriod(slotId ? periods.find((p) => p.id === slotId) : null);
+      const raw = periodData.startTime;
+      setDate(typeof raw === 'string' ? raw.substring(0, 10) : new Date(raw).toISOString().slice(0, 10));
     } catch (error) {
       console.error('Error fetching period details:', error);
     }
@@ -113,8 +125,7 @@ const AssignPeriod2 = ({classId,isEdit, periodId, close}) => {
     if (isEdit && periodId) {
       fetchPeriodsWithId(periodId);
     }
-
-  }, [isEdit, periodId,message]);
+  }, [isEdit, periodId]);
 
 
 

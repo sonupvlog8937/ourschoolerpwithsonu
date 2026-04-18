@@ -16,7 +16,7 @@ const isLanding = location.pathname === "/" || location.pathname === "/home";
         component="main"
         sx={{
           minHeight: "calc(100vh - 70px)",
-          backgroundColor: theme.palette.background.paper,
+          backgroundColor: theme.palette.background.default,
         }}
       >
         <Outlet />

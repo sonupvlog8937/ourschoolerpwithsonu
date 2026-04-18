@@ -1,4 +1,5 @@
-import React, { useEffect, useRef, useState, useMemo } from 'react';
+import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
 import {
   Typography,
   Grid2,
@@ -26,6 +27,8 @@ import {
   Zoom,
   Link,
   alpha,
+  Snackbar,
+  Alert,
 } from '@mui/material';
 import { motion, useScroll, useTransform, AnimatePresence } from 'framer-motion';
 import Carousel from './carousel/Carousel';
@@ -56,6 +59,8 @@ import FacebookIcon from '@mui/icons-material/Facebook';
 import TwitterIcon from '@mui/icons-material/Twitter';
 import LinkedInIcon from '@mui/icons-material/LinkedIn';
 import YouTubeIcon from '@mui/icons-material/YouTube';
+import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
+import { APP_NAME } from '../../../branding';
 
 // ─── Animated Counter ────────────────────────────────────────────────
 const AnimatedCounter = ({ target, suffix = '' }) => {
@@ -93,58 +98,61 @@ const AnimatedCounter = ({ target, suffix = '' }) => {
 };
 
 // ─── Section Heading ─────────────────────────────────────────────────
-const SectionHeading = ({ badge, title, subtitle, align = 'center' }) => (
-  <motion.div
-    initial={{ opacity: 0, y: 24 }}
-    whileInView={{ opacity: 1, y: 0 }}
-    viewport={{ once: true, margin: '-60px' }}
-    transition={{ duration: 0.6 }}
-  >
-    {badge && (
-      <Box sx={{ display: 'flex', justifyContent: align === 'center' ? 'center' : 'flex-start', mb: 2 }}>
-        <Chip
-          label={badge}
-          size="small"
-          sx={{
-            bgcolor: 'primary.50',
-            color: 'primary.700',
-            fontWeight: 700,
-            fontSize: '0.72rem',
-            letterSpacing: '0.08em',
-            textTransform: 'uppercase',
-            border: '1px solid',
-            borderColor: 'primary.200',
-            px: 1,
-          }}
-        />
-      </Box>
-    )}
-    <Typography
-      variant="h2"
-      textAlign={align}
-      sx={{
-        fontWeight: 800,
-        color: '#0f172a',
-        fontSize: { xs: '1.75rem', md: '2.4rem' },
-        lineHeight: 1.2,
-        letterSpacing: '-0.02em',
-        mb: subtitle ? 2 : 0,
-      }}
+const SectionHeading = ({ badge, title, subtitle, align = 'center' }) => {
+  const theme = useTheme();
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 24 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '-60px' }}
+      transition={{ duration: 0.6 }}
     >
-      {title}
-    </Typography>
-    {subtitle && (
+      {badge && (
+        <Box sx={{ display: 'flex', justifyContent: align === 'center' ? 'center' : 'flex-start', mb: 2 }}>
+          <Chip
+            label={badge}
+            size="small"
+            sx={{
+              bgcolor: alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.2 : 0.12),
+              color: theme.palette.primary.main,
+              fontWeight: 700,
+              fontSize: '0.72rem',
+              letterSpacing: '0.08em',
+              textTransform: 'uppercase',
+              border: '1px solid',
+              borderColor: alpha(theme.palette.primary.main, 0.35),
+              px: 1,
+            }}
+          />
+        </Box>
+      )}
       <Typography
-        variant="body1"
+        variant="h2"
         textAlign={align}
-        color="text.secondary"
-        sx={{ maxWidth: 580, mx: align === 'center' ? 'auto' : 0, lineHeight: 1.7, fontSize: '1.05rem' }}
+        sx={{
+          fontWeight: 800,
+          color: 'text.primary',
+          fontSize: { xs: '1.75rem', md: '2.4rem' },
+          lineHeight: 1.2,
+          letterSpacing: '-0.02em',
+          mb: subtitle ? 2 : 0,
+        }}
       >
-        {subtitle}
+        {title}
       </Typography>
-    )}
-  </motion.div>
-);
+      {subtitle && (
+        <Typography
+          variant="body1"
+          textAlign={align}
+          color="text.secondary"
+          sx={{ maxWidth: 580, mx: align === 'center' ? 'auto' : 0, lineHeight: 1.7, fontSize: '1.05rem' }}
+        >
+          {subtitle}
+        </Typography>
+      )}
+    </motion.div>
+  );
+};
 
 // ─── Main Component ───────────────────────────────────────────────────
 const Home = () => {
@@ -156,9 +164,13 @@ const Home = () => {
   const navBg = alpha(theme.palette.background.paper, theme.palette.mode === 'dark' ? 0.72 : 0.9);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [showFab, setShowFab] = useState(false);
+  const [newsletterOpen, setNewsletterOpen] = useState(false);
 
   const handleDrawerToggle = () => setMobileOpen((prev) => !prev);
   const handleScroll = () => setShowFab(window.scrollY > 400);
+  const scrollToTop = useCallback(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
 
   useEffect(() => {
     window.addEventListener('scroll', handleScroll);
@@ -366,13 +378,14 @@ const Home = () => {
     { label: 'Pricing', href: '#pricing' },
     { label: 'Gallery', href: '#gallery' },
     { label: 'FAQ', href: '#faq' },
+    { label: 'Contact', to: '/contact', isRoute: true },
   ];
 
   const drawer = (
-    <Box sx={{ textAlign: 'center', py: 2 }}>
+    <Box sx={{ textAlign: 'center', py: 2, bgcolor: 'background.paper' }}>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 2 }}>
-        <Typography variant="h6" sx={{ fontWeight: 800, color: '#0f172a' }}>
-          EduSmart
+        <Typography variant="h6" sx={{ fontWeight: 800, color: 'text.primary' }}>
+          {APP_NAME}
         </Typography>
         <IconButton onClick={handleDrawerToggle} aria-label="close menu">
           <CloseIcon />
@@ -381,10 +394,11 @@ const Home = () => {
       <Divider sx={{ my: 2 }} />
       <List>
         {navItems.map((item) => (
-          <ListItem key={item.href} disablePadding>
+          <ListItem key={item.isRoute ? item.to : item.href} disablePadding>
             <ListItemButton
-              component="a"
-              href={item.href}
+              component={item.isRoute ? RouterLink : 'a'}
+              href={item.isRoute ? undefined : item.href}
+              to={item.isRoute ? item.to : undefined}
               onClick={() => setMobileOpen(false)}
               sx={{ textAlign: 'center' }}
             >
@@ -393,7 +407,11 @@ const Home = () => {
           </ListItem>
         ))}
         <ListItem disablePadding>
-          <ListItemButton component="a" href="/login" sx={{ textAlign: 'center', color: 'primary.main', fontWeight: 700 }}>
+          <ListItemButton
+            component={RouterLink}
+            to="/login"
+            sx={{ textAlign: 'center', color: 'primary.main', fontWeight: 700 }}
+          >
             Login
           </ListItemButton>
         </ListItem>
@@ -417,23 +435,42 @@ const Home = () => {
         <Container maxWidth="lg">
           <Toolbar sx={{ justifyContent: 'space-between', px: { xs: 0 } }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <SchoolIcon sx={{ color: '#3b82f6', fontSize: 32 }} />
+              <SchoolIcon sx={{ color: 'primary.main', fontSize: 32 }} />
               <Typography variant="h5" sx={{ fontWeight: 800, color: headingColor, letterSpacing: '-0.02em' }}>
-                EduSmart
+                {APP_NAME}
               </Typography>
             </Box>
-            <Box sx={{ display: { xs: 'none', md: 'flex' }, gap: 4, alignItems: 'center' }}>
-              {navItems.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  underline="none"
-                  sx={{ fontWeight: 600, color: 'text.secondary', '&:hover': { color: 'primary.main' } }}
-                >
-                  {item.label}
-                </Link>
-              ))}
-              <Button component="a" href="/login" variant="contained" size="small" sx={{ borderRadius: 2, fontWeight: 700, px: 3 }}>
+            <Box sx={{ display: { xs: 'none', md: 'flex' }, gap: 3, alignItems: 'center' }}>
+              {navItems.map((item) =>
+                item.isRoute ? (
+                  <Link
+                    key={item.to}
+                    component={RouterLink}
+                    to={item.to}
+                    underline="none"
+                    sx={{ fontWeight: 600, color: 'text.secondary', '&:hover': { color: 'primary.main' } }}
+                  >
+                    {item.label}
+                  </Link>
+                ) : (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    underline="none"
+                    sx={{ fontWeight: 600, color: 'text.secondary', '&:hover': { color: 'primary.main' } }}
+                  >
+                    {item.label}
+                  </Link>
+                )
+              )}
+              <Button
+                component={RouterLink}
+                to="/login"
+                variant="contained"
+                size="small"
+                color="primary"
+                sx={{ borderRadius: 2, fontWeight: 700, px: 3 }}
+              >
                 Login
               </Button>
             </Box>
@@ -464,19 +501,19 @@ const Home = () => {
         <Carousel />
         <Box sx={{
           position: 'absolute', bottom: { xs: -18, md: -22 }, left: '50%', transform: 'translateX(-50%)',
-          bgcolor: '#fff', borderRadius: 100, px: 3, py: 1.2,
-          boxShadow: '0 4px 24px rgba(0,0,0,0.10)',
+          bgcolor: paperBg, borderRadius: 100, px: 3, py: 1.2,
+          boxShadow: `0 8px 32px ${alpha(theme.palette.common.black, theme.palette.mode === 'dark' ? 0.45 : 0.12)}`,
           display: 'flex', alignItems: 'center', gap: 1.5,
-          border: '1px solid #e2e8f0', zIndex: 10, whiteSpace: 'nowrap',
+          border: `1px solid ${dividerColor}`, zIndex: 10, whiteSpace: 'nowrap',
         }}>
           <Box sx={{ display: 'flex' }}>
             {['#ef4444','#f59e0b','#10b981'].map((c, i) => (
-              <Avatar key={i} sx={{ width: 28, height: 28, bgcolor: c, fontSize: 11, ml: i > 0 ? -0.8 : 0, border: '2px solid #fff', fontWeight: 700 }}>
+              <Avatar key={i} sx={{ width: 28, height: 28, bgcolor: c, fontSize: 11, ml: i > 0 ? -0.8 : 0, border: `2px solid ${paperBg}`, fontWeight: 700 }}>
                 {['R','P','S'][i]}
               </Avatar>
             ))}
           </Box>
-          <Typography variant="caption" sx={{ fontWeight: 700, color: '#0f172a', fontSize: '0.78rem' }}>
+          <Typography variant="caption" sx={{ fontWeight: 700, color: headingColor, fontSize: '0.78rem' }}>
             Trusted by 500+ schools across India
           </Typography>
           <Box sx={{ display: 'flex', gap: 0.2 }}>
@@ -493,18 +530,18 @@ const Home = () => {
               <Grid2 size={{ xs: 6, md: 3 }} key={i}>
                 <motion.div variants={itemUp}>
                   <Box sx={{
-                    p: { xs: 2.5, md: 3.5 }, borderRadius: 3, bgcolor: '#fff',
-                    border: '1px solid #e2e8f0',
+                    p: { xs: 2.5, md: 3.5 }, borderRadius: 3, bgcolor: paperBg,
+                    border: `1px solid ${dividerColor}`,
                     transition: 'all 0.3s ease',
-                    '&:hover': { transform: 'translateY(-6px)', boxShadow: '0 20px 40px rgba(0,0,0,0.08)', borderColor: stat.color },
+                    '&:hover': { transform: 'translateY(-6px)', boxShadow: `0 20px 40px ${alpha(theme.palette.common.black, theme.palette.mode === 'dark' ? 0.35 : 0.08)}`, borderColor: stat.color },
                   }}>
                     <Box sx={{ width: 52, height: 52, borderRadius: 2, bgcolor: stat.bg, display: 'flex', alignItems: 'center', justifyContent: 'center', color: stat.color, mb: 2 }}>
                       {stat.icon}
                     </Box>
-                    <Typography variant="h4" sx={{ fontWeight: 800, color: '#0f172a', fontSize: { xs: '1.6rem', md: '2rem' }, lineHeight: 1 }}>
+                    <Typography variant="h4" sx={{ fontWeight: 800, color: headingColor, fontSize: { xs: '1.6rem', md: '2rem' }, lineHeight: 1 }}>
                       <AnimatedCounter target={stat.value} suffix={stat.suffix} />
                     </Typography>
-                    <Typography variant="body2" sx={{ color: '#475569', fontWeight: 600, mt: 0.5, mb: 1 }}>{stat.label}</Typography>
+                    <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600, mt: 0.5, mb: 1 }}>{stat.label}</Typography>
                     <Typography variant="caption" sx={{ color: stat.color, fontWeight: 700, fontSize: '0.72rem', bgcolor: stat.bg, px: 1, py: 0.4, borderRadius: 1 }}>
                       {stat.growth}
                     </Typography>
@@ -517,12 +554,22 @@ const Home = () => {
       </Container>
 
       {/* ── 3. Trust Bar ── */}
-      <Box sx={{ bgcolor: '#0f172a', py: 2.5, overflow: 'hidden' }}>
+      <Box
+        sx={{
+          py: 2.5,
+          overflow: 'hidden',
+          background:
+            theme.palette.mode === 'dark'
+              ? `linear-gradient(90deg, ${alpha(theme.palette.primary.dark, 0.45)} 0%, ${alpha(theme.palette.background.paper, 0.95)} 50%, ${alpha(theme.palette.secondary.dark, 0.35)} 100%)`
+              : 'linear-gradient(90deg, #0f172a 0%, #1e3a5f 50%, #0f172a 100%)',
+          borderBlock: `1px solid ${alpha(theme.palette.primary.main, 0.25)}`,
+        }}
+      >
         <Box sx={{ display: 'flex', gap: 6, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' }}>
           {TRUST_LOGOS.map((logo, i) => (
             <Box key={i} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <VerifiedIcon sx={{ fontSize: 16, color: '#60a5fa' }} />
-              <Typography variant="caption" sx={{ color: '#94a3b8', fontWeight: 600, letterSpacing: '0.05em', textTransform: 'uppercase', fontSize: '0.7rem' }}>
+              <VerifiedIcon sx={{ fontSize: 16, color: theme.palette.mode === 'dark' ? 'primary.light' : '#93c5fd' }} />
+              <Typography variant="caption" sx={{ color: theme.palette.mode === 'dark' ? 'text.secondary' : alpha('#e2e8f0', 0.92), fontWeight: 600, letterSpacing: '0.05em', textTransform: 'uppercase', fontSize: '0.7rem' }}>
                 {logo}
               </Typography>
             </Box>
@@ -564,7 +611,7 @@ const Home = () => {
                         {f.highlights.map((h, j) => (
                           <Box key={j} sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                             <CheckCircleIcon sx={{ fontSize: 14, color: f.color }} />
-                            <Typography variant="caption" sx={{ fontWeight: 600, color: '#475569', fontSize: '0.72rem' }}>{h}</Typography>
+                            <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', fontSize: '0.72rem' }}>{h}</Typography>
                           </Box>
                         ))}
                       </Box>
@@ -580,16 +627,16 @@ const Home = () => {
       {/* ── 5. Platform Highlight Banner ── */}
       <Box sx={{
         py: { xs: 6, md: 8 },
-        bgcolor: '#eff6ff',
-        borderTop: '1px solid #bfdbfe',
-        borderBottom: '1px solid #bfdbfe',
+        bgcolor: alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.12 : 0.08),
+        borderTop: `1px solid ${alpha(theme.palette.primary.main, 0.22)}`,
+        borderBottom: `1px solid ${alpha(theme.palette.primary.main, 0.22)}`,
       }}>
         <Container maxWidth="lg">
           <Grid2 container spacing={4} alignItems="center">
             <Grid2 size={{ xs: 12, md: 6 }}>
               <motion.div initial={{ opacity: 0, x: -30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }}>
-                <Chip label="Cross-Platform" size="small" sx={{ bgcolor: '#dbeafe', color: '#1d4ed8', fontWeight: 700, mb: 2, fontSize: '0.7rem' }} />
-                <Typography variant="h4" sx={{ fontWeight: 800, color: '#0f172a', mb: 2, lineHeight: 1.25 }}>
+                <Chip label="Cross-Platform" size="small" sx={{ bgcolor: alpha(theme.palette.primary.main, 0.18), color: 'primary.main', fontWeight: 700, mb: 2, fontSize: '0.7rem' }} />
+                <Typography variant="h4" sx={{ fontWeight: 800, color: headingColor, mb: 2, lineHeight: 1.25 }}>
                   Works on every device, anytime, anywhere
                 </Typography>
                 <Typography variant="body1" color="text.secondary" sx={{ lineHeight: 1.7, mb: 3 }}>
@@ -599,7 +646,7 @@ const Home = () => {
                   {['Android App', 'iOS App', 'Web Dashboard', 'Admin Panel'].map((item) => (
                     <Box key={item} sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
                       <CheckCircleIcon sx={{ fontSize: 16, color: '#3b82f6' }} />
-                      <Typography variant="body2" sx={{ fontWeight: 600, color: '#0f172a' }}>{item}</Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 600, color: headingColor }}>{item}</Typography>
                     </Box>
                   ))}
                 </Box>
@@ -608,9 +655,9 @@ const Home = () => {
             <Grid2 size={{ xs: 12, md: 6 }}>
               <motion.div initial={{ opacity: 0, x: 30 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ duration: 0.6 }}>
                 <Box sx={{
-                  bgcolor: '#fff', borderRadius: 4, p: 4,
-                  boxShadow: '0 8px 32px rgba(59,130,246,0.12)',
-                  border: '1px solid #bfdbfe',
+                  bgcolor: paperBg, borderRadius: 4, p: 4,
+                  boxShadow: `0 8px 32px ${alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0.2 : 0.12)}`,
+                  border: `1px solid ${alpha(theme.palette.primary.main, 0.28)}`,
                   display: 'flex', flexDirection: 'column', gap: 2
                 }}>
                   {[
@@ -619,12 +666,12 @@ const Home = () => {
                     { label: 'Data Migration', value: 'Free & Assisted', icon: <DevicesIcon sx={{ fontSize: 20, color: '#f59e0b' }} /> },
                     { label: 'Dedicated Support', value: '24 × 7 × 365', icon: <SupportAgentIcon sx={{ fontSize: 20, color: '#8b5cf6' }} /> },
                   ].map((item, i) => (
-                    <Box key={i} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, bgcolor: '#f8fafc', borderRadius: 2 }}>
+                    <Box key={i} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', p: 2, bgcolor: theme.palette.mode === 'dark' ? alpha('#ffffff', 0.06) : '#f1f5f9', borderRadius: 2 }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                         {item.icon}
-                        <Typography variant="body2" sx={{ color: '#475569', fontWeight: 600 }}>{item.label}</Typography>
+                        <Typography variant="body2" sx={{ color: 'text.secondary', fontWeight: 600 }}>{item.label}</Typography>
                       </Box>
-                      <Typography variant="body2" sx={{ fontWeight: 800, color: '#0f172a' }}>{item.value}</Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 800, color: headingColor }}>{item.value}</Typography>
                     </Box>
                   ))}
                 </Box>
@@ -657,7 +704,7 @@ const Home = () => {
                   transition={{ delay: idx * 0.1 }}
                 >
                   <Box sx={{ textAlign: 'center', p: 3 }}>
-                    <Typography variant="h1" sx={{ fontWeight: 800, color: alpha('#3b82f6', 0.2), fontSize: '5rem', lineHeight: 1 }}>
+                    <Typography variant="h1" sx={{ fontWeight: 800, color: alpha(theme.palette.primary.main, 0.22), fontSize: '5rem', lineHeight: 1 }}>
                       {item.step}
                     </Typography>
                     <Typography variant="h5" sx={{ fontWeight: 700, mt: -2, mb: 1 }}>
@@ -679,7 +726,7 @@ const Home = () => {
         <Container maxWidth="lg">
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', mb: 6, flexWrap: 'wrap', gap: 2 }}>
             <Box>
-              <Chip label="Our Network" size="small" sx={{ bgcolor: '#ecfdf5', color: '#059669', fontWeight: 700, mb: 1.5, fontSize: '0.7rem' }} />
+              <Chip label="Our Network" size="small" sx={{ bgcolor: alpha(theme.palette.success.main, 0.16), color: 'success.main', fontWeight: 700, mb: 1.5, fontSize: '0.7rem' }} />
               <Typography variant="h4" sx={{ fontWeight: 800, color: headingColor, lineHeight: 1.2 }}>Registered Schools</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>Growing network of digitally empowered institutions</Typography>
             </Box>
@@ -706,7 +753,7 @@ const Home = () => {
       </Box>
 
       {/* ── 8. Testimonials ── */}
-      <Box sx={{ py: { xs: 8, md: 12 }, bgcolor: '#fff' }}>
+      <Box sx={{ py: { xs: 8, md: 12 }, bgcolor: paperBg }}>
         <Container maxWidth="lg">
           <SectionHeading
             badge="Testimonials"
@@ -916,86 +963,167 @@ const Home = () => {
       </Box>
 
       {/* ─── Footer ───────────────────────────────────────────────────── */}
-      <Box sx={{ bgcolor: '#0f172a', color: '#94a3b8', py: 6 }}>
+      <Box
+        sx={{
+          py: 6,
+          color: 'text.secondary',
+          background: theme.palette.mode === 'dark'
+            ? `linear-gradient(180deg, ${alpha(theme.palette.background.paper, 0.98)} 0%, ${alpha(theme.palette.primary.dark, 0.35)} 100%)`
+            : 'linear-gradient(180deg, #0f172a 0%, #111827 100%)',
+        }}
+      >
         <Container maxWidth="lg">
           <Grid2 container spacing={4}>
             <Grid2 size={{ xs: 12, md: 4 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-                <SchoolIcon sx={{ color: '#3b82f6', fontSize: 32 }} />
-                <Typography variant="h5" sx={{ fontWeight: 800, color: 'white' }}>
-                  EduSmart
+                <SchoolIcon sx={{ color: 'primary.light', fontSize: 32 }} />
+                <Typography variant="h5" sx={{ fontWeight: 800, color: theme.palette.mode === 'dark' ? 'text.primary' : '#ffffff' }}>
+                  {APP_NAME}
                 </Typography>
               </Box>
-              <Typography variant="body2" sx={{ mb: 2, maxWidth: 300 }}>
+              <Typography variant="body2" sx={{ mb: 2, maxWidth: 300, color: theme.palette.mode === 'dark' ? 'text.secondary' : alpha('#e2e8f0', 0.9) }}>
                 Empowering schools with cutting‑edge digital solutions. Trusted by 500+ institutions across India.
               </Typography>
               <Box sx={{ display: 'flex', gap: 1 }}>
                 {[FacebookIcon, TwitterIcon, LinkedInIcon, YouTubeIcon].map((Icon, i) => (
-                  <IconButton key={i} sx={{ color: '#94a3b8', '&:hover': { color: 'white' } }}>
+                  <IconButton
+                    key={i}
+                    aria-label="social link"
+                    sx={{
+                      color: theme.palette.mode === 'dark' ? 'text.secondary' : alpha('#e2e8f0', 0.85),
+                      '&:hover': { color: theme.palette.mode === 'dark' ? 'primary.light' : '#ffffff' },
+                    }}
+                  >
                     <Icon fontSize="small" />
                   </IconButton>
                 ))}
               </Box>
             </Grid2>
             <Grid2 size={{ xs: 6, md: 2 }}>
-              <Typography variant="subtitle2" sx={{ color: 'white', fontWeight: 700, mb: 2 }}>Product</Typography>
-              {['Features', 'Pricing', 'Security', 'Updates'].map((text) => (
-                <Link key={text} href="#" underline="none" sx={{ display: 'block', color: '#94a3b8', fontSize: '0.9rem', mb: 1, '&:hover': { color: 'white' } }}>
-                  {text}
+              <Typography variant="subtitle2" sx={{ color: theme.palette.mode === 'dark' ? 'text.primary' : '#ffffff', fontWeight: 700, mb: 2 }}>Product</Typography>
+              {[
+                { label: 'Features', href: '#features' },
+                { label: 'Pricing', href: '#pricing' },
+                { label: 'Contact', to: '/contact', route: true },
+              ].map((item) => (
+                <Link
+                  key={item.label}
+                  component={item.route ? RouterLink : 'a'}
+                  href={item.route ? undefined : item.href}
+                  to={item.route ? item.to : undefined}
+                  underline="none"
+                  sx={{
+                    display: 'block',
+                    color: theme.palette.mode === 'dark' ? 'text.secondary' : alpha('#e2e8f0', 0.85),
+                    fontSize: '0.9rem',
+                    mb: 1,
+                    '&:hover': { color: theme.palette.mode === 'dark' ? 'primary.light' : '#ffffff' },
+                  }}
+                >
+                  {item.label}
                 </Link>
               ))}
             </Grid2>
             <Grid2 size={{ xs: 6, md: 2 }}>
-              <Typography variant="subtitle2" sx={{ color: 'white', fontWeight: 700, mb: 2 }}>Company</Typography>
+              <Typography variant="subtitle2" sx={{ color: theme.palette.mode === 'dark' ? 'text.primary' : '#ffffff', fontWeight: 700, mb: 2 }}>Company</Typography>
               {['About', 'Blog', 'Careers', 'Press'].map((text) => (
-                <Link key={text} href="#" underline="none" sx={{ display: 'block', color: '#94a3b8', fontSize: '0.9rem', mb: 1, '&:hover': { color: 'white' } }}>
+                <Link key={text} href="#" underline="none" sx={{ display: 'block', color: theme.palette.mode === 'dark' ? 'text.secondary' : alpha('#e2e8f0', 0.85), fontSize: '0.9rem', mb: 1, '&:hover': { color: theme.palette.mode === 'dark' ? 'primary.light' : '#ffffff' } }}>
                   {text}
                 </Link>
               ))}
             </Grid2>
             <Grid2 size={{ xs: 12, md: 4 }}>
-              <Typography variant="subtitle2" sx={{ color: 'white', fontWeight: 700, mb: 2 }}>Subscribe to our newsletter</Typography>
-              <Box component="form" sx={{ display: 'flex', gap: 1 }}>
+              <Typography variant="subtitle2" sx={{ color: theme.palette.mode === 'dark' ? 'text.primary' : '#ffffff', fontWeight: 700, mb: 2 }}>Subscribe to our newsletter</Typography>
+              <Box
+                component="form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setNewsletterOpen(true);
+                }}
+                sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}
+              >
                 <input
                   type="email"
+                  name="email"
+                  required
                   placeholder="Your email"
                   style={{
                     flex: 1,
+                    minWidth: 200,
                     padding: '12px 16px',
-                    borderRadius: 8,
-                    border: '1px solid #334155',
-                    backgroundColor: '#1e293b',
-                    color: 'white',
+                    borderRadius: 10,
+                    border: `1px solid ${theme.palette.mode === 'dark' ? alpha('#fff', 0.2) : '#334155'}`,
+                    backgroundColor: theme.palette.mode === 'dark' ? alpha('#000', 0.25) : '#1e293b',
+                    color: theme.palette.mode === 'dark' ? theme.palette.text.primary : '#ffffff',
                     fontSize: '0.9rem',
                   }}
                 />
-                <Button variant="contained" sx={{ bgcolor: '#3b82f6', '&:hover': { bgcolor: '#2563eb' } }}>
+                <Button type="submit" variant="contained" color="primary">
                   Subscribe
                 </Button>
               </Box>
             </Grid2>
           </Grid2>
-          <Divider sx={{ borderColor: '#1e293b', my: 4 }} />
+          <Divider sx={{ borderColor: theme.palette.mode === 'dark' ? 'divider' : '#1e293b', my: 4 }} />
           <Box sx={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2 }}>
-            <Typography variant="caption">© 2025 EduSmart. All rights reserved.</Typography>
+            <Typography variant="caption" sx={{ color: theme.palette.mode === 'dark' ? 'text.secondary' : alpha('#e2e8f0', 0.75) }}>
+              © {new Date().getFullYear()} {APP_NAME}. All rights reserved.
+            </Typography>
             <Box sx={{ display: 'flex', gap: 3 }}>
-              <Link href="#" underline="hover" sx={{ color: '#94a3b8', fontSize: '0.8rem' }}>Privacy Policy</Link>
-              <Link href="#" underline="hover" sx={{ color: '#94a3b8', fontSize: '0.8rem' }}>Terms of Service</Link>
+              <Link href="#" underline="hover" sx={{ color: theme.palette.mode === 'dark' ? 'text.secondary' : alpha('#e2e8f0', 0.75), fontSize: '0.8rem' }}>Privacy Policy</Link>
+              <Link href="#" underline="hover" sx={{ color: theme.palette.mode === 'dark' ? 'text.secondary' : alpha('#e2e8f0', 0.75), fontSize: '0.8rem' }}>Terms of Service</Link>
             </Box>
           </Box>
         </Container>
       </Box>
 
-      {/* ─── Floating Chat Button ─────────────────────────────────────── */}
+      {/* ─── Scroll to top & chat ─────────────────────────────────────── */}
+      <Zoom in={showFab}>
+        <Fab
+          size="medium"
+          aria-label="Back to top"
+          onClick={scrollToTop}
+          sx={{
+            position: 'fixed',
+            bottom: 96,
+            right: 24,
+            zIndex: 1200,
+            boxShadow: `0 8px 24px ${alpha(theme.palette.common.black, 0.2)}`,
+            bgcolor: paperBg,
+            color: 'primary.main',
+            border: `1px solid ${dividerColor}`,
+            '&:hover': { bgcolor: alpha(theme.palette.primary.main, 0.12) },
+          }}
+        >
+          <KeyboardArrowUpIcon />
+        </Fab>
+      </Zoom>
       <Zoom in={showFab}>
         <Fab
           color="primary"
-          aria-label="chat"
-          sx={{ position: 'fixed', bottom: 24, right: 24, boxShadow: '0 8px 24px rgba(59,130,246,0.4)' }}
+          aria-label="Open chat"
+          sx={{
+            position: 'fixed',
+            bottom: 24,
+            right: 24,
+            zIndex: 1200,
+            boxShadow: `0 8px 24px ${alpha(theme.palette.primary.main, 0.45)}`,
+          }}
         >
           <ChatIcon />
         </Fab>
       </Zoom>
+
+      <Snackbar
+        open={newsletterOpen}
+        autoHideDuration={5000}
+        onClose={() => setNewsletterOpen(false)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      >
+        <Alert onClose={() => setNewsletterOpen(false)} severity="success" variant="filled" sx={{ width: '100%' }}>
+          Thanks — you are on the list. We will send updates to your inbox.
+        </Alert>
+      </Snackbar>
     </Box>
   );
 };

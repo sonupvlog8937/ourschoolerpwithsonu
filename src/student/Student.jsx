@@ -25,13 +25,23 @@ import DashboardIcon from '@mui/icons-material/Dashboard';
 import GroupIcon from '@mui/icons-material/Group';
 import TheatersIcon from '@mui/icons-material/Theaters';
 import GradingIcon from '@mui/icons-material/Grading';
-import HomeIcon from '@mui/icons-material/Home';
  import CircleNotificationsIcon from '@mui/icons-material/CircleNotifications';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import ExplicitIcon from '@mui/icons-material/Explicit';
 import LogoutIcon from '@mui/icons-material/Logout';
 import { APP_NAME } from "../branding";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
+
 const drawerWidth = 240;
+
+const STUDENT_DOC_TITLE_MAP = {
+  "/student": "Your details",
+  "/student/student-details": "Your details",
+  "/student/periods": "Schedule",
+  "/student/attendance": "Attendance",
+  "/student/examinations": "Examinations",
+  "/student/notice": "Notices",
+};
 
 const openedMixin = (theme) => ({
     width: drawerWidth,
@@ -113,10 +123,10 @@ const Drawer = styled(MuiDrawer, { shouldForwardProp: (prop) => prop !== 'open' 
 
 export default function Student() {
     const theme = useTheme();
+    useDocumentTitle("Student", STUDENT_DOC_TITLE_MAP);
     const [open, setOpen] = React.useState(false);
 
     const navArr = [
-        // {link:"/", component:"Home", icon:HomeIcon},
         // { link: "/student", component: "Dashboard", icon: DashboardIcon },
         { link: "/student/student-details", component: "Your Details", icon: DashboardIcon },
         { link: "/student/periods", component: "Periods", icon: CalendarMonthIcon },

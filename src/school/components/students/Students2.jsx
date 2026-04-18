@@ -15,7 +15,7 @@ import { useFormik } from "formik";
 import axios from "axios";
 import { baseUrl } from "../../../environment";
 import CustomizedSnackbars from "../../../basic utility components/CustomizedSnackbars";
-import { studentSchema } from "../../../yupSchema/studentSchema";
+import { getStudentValidationErrors } from "../../../yupSchema/studentSchema";
 import StudentCardAdmin from "../../utility components/student card/StudentCard";
 
 export default function Students() {
@@ -75,6 +75,9 @@ export default function Students() {
         Formik.setValues({
           email: data.email,
           name: data.name,
+          roll_number: data.roll_number || "",
+          address: data.address || "",
+          aadhar_number: data.aadhar_number || "",
           student_class: data.student_class._id,
           gender: data.gender,
           age: data.age,
@@ -99,6 +102,9 @@ export default function Students() {
 
   const initialValues = {
     name: "",
+    roll_number: "",
+    address: "",
+    aadhar_number: "",
     email: "",
     student_class: "",
     gender: "",
@@ -110,7 +116,7 @@ export default function Students() {
 
   const Formik = useFormik({
     initialValues,
-    validationSchema: studentSchema,
+    validate: (values) => getStudentValidationErrors(values, isEdit),
     onSubmit: (values) => {
       if (isEdit) {
         axios
@@ -126,27 +132,22 @@ export default function Students() {
             setType("error");
           });
       } else {
-        if (file) {
-          const fd = new FormData();
-          fd.append("image", file, file.name);
-          Object.keys(values).forEach((key) => fd.append(key, values[key]));
+        const fd = new FormData();
+        if (file) fd.append("image", file, file.name);
+        Object.keys(values).forEach((key) => fd.append(key, values[key]));
 
-          axios
-            .post(`${baseUrl}/student/register`, fd)
-            .then((resp) => {
-              setMessage(resp.data.message);
-              setType("success");
-              Formik.resetForm();
-              handleClearFile();
-            })
-            .catch((e) => {
-              setMessage(e.response.data.message);
-              setType("error");
-            });
-        } else {
-          setMessage("Please provide an image.");
-          setType("error");
-        }
+        axios
+          .post(`${baseUrl}/student/register`, fd)
+          .then((resp) => {
+            setMessage(resp.data.message);
+            setType("success");
+            Formik.resetForm();
+            handleClearFile();
+          })
+          .catch((e) => {
+            setMessage(e.response.data.message);
+            setType("error");
+          });
       }
     },
   });
@@ -278,6 +279,58 @@ export default function Students() {
               {Formik.touched.name && Formik.errors.name && (
                 <p style={{ color: "red", textTransform: "capitalize" }}>
                   {Formik.errors.name}
+                </p>
+              )}
+
+              <TextField
+                fullWidth
+                sx={{ marginTop: "10px" }}
+                label="Roll Number"
+                variant="outlined"
+                name="roll_number"
+                value={Formik.values.roll_number}
+                onChange={Formik.handleChange}
+                onBlur={Formik.handleBlur}
+              />
+              {Formik.touched.roll_number && Formik.errors.roll_number && (
+                <p style={{ color: "red", textTransform: "capitalize" }}>
+                  {Formik.errors.roll_number}
+                </p>
+              )}
+
+              <TextField
+                fullWidth
+                sx={{ marginTop: "10px" }}
+                label="Address"
+                variant="outlined"
+                name="address"
+                multiline
+                minRows={2}
+                value={Formik.values.address}
+                onChange={Formik.handleChange}
+                onBlur={Formik.handleBlur}
+              />
+              {Formik.touched.address && Formik.errors.address && (
+                <p style={{ color: "red", textTransform: "capitalize" }}>
+                  {Formik.errors.address}
+                </p>
+              )}
+
+              <TextField
+                fullWidth
+                sx={{ marginTop: "10px" }}
+                label="Aadhar number"
+                variant="outlined"
+                name="aadhar_number"
+                placeholder="12-digit Aadhar"
+                inputProps={{ inputMode: "numeric", maxLength: 14 }}
+                value={Formik.values.aadhar_number}
+                onChange={Formik.handleChange}
+                onBlur={Formik.handleBlur}
+              />
+              {Formik.touched.aadhar_number && Formik.errors.aadhar_number && (
+                <p style={{ color: "red", textTransform: "capitalize" }}>
+                  {Formik.errors.aadhar_number}
                 </p>
               )}
 

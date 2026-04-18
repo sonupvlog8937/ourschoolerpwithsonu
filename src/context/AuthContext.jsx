@@ -6,28 +6,38 @@ export const AuthContext = createContext();
 export const AuthProvider = ({ children }) => {
     const [authenticated, setAuthenticated] = useState(false)
   const [user, setUser] = useState(null); // Holds user data (e.g., id, name, role)
-  const [loading, setLoading] = useState(false); // Loading state for initial auth check
+    const [loading, setLoading] = useState(true);
   const [themeDark,setThemeDark] = useState(false)
 
 
 
   // Check for a token in localStorage to persist login
   useEffect(() => {
-    const token = localStorage.getItem('token');
+    const token = localStorage.getItem("token");
     const userData = localStorage.getItem("user");
-    const theme  = localStorage.getItem("themeDark");
-    if(theme){
-      console.log(theme,"THEME")
-      setThemeDark(JSON.parse(theme))
+    const theme = localStorage.getItem("themeDark");
+    if (theme !== null && theme !== undefined && theme !== "") {
+      try {
+        setThemeDark(JSON.parse(theme));
+      } catch {
+        /* ignore */
+      }
+    } else if (
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-color-scheme: dark)").matches
+    ) {
+      setThemeDark(true);
     }
-    // console.log("Token", token)
-    if (token) {
-      console.log("token", token)
-      setAuthenticated(true)
-      setUser(JSON.parse(userData));
-    } else {
-      setLoading(false);
+    if (token && userData) {
+      try {
+        setAuthenticated(true);
+        setUser(JSON.parse(userData));
+      } catch {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+      }
     }
+    setLoading(false);
   }, []);
 
   // Login function
@@ -46,11 +56,10 @@ export const AuthProvider = ({ children }) => {
     setAuthenticated(false)
   };
 
-  const themeChange =()=>{
-    console.log(themeDark)
-    localStorage.setItem("themeDark", `${!themeDark}`)
-    setThemeDark(!themeDark)
-  }
+  const themeChange = () => {
+    localStorage.setItem("themeDark", JSON.stringify(!themeDark));
+    setThemeDark(!themeDark);
+  };
 
   return (
     <AuthContext.Provider value={{authenticated, user, login, logout, loading,themeChange,themeDark }}>

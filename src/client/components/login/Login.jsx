@@ -4,8 +4,8 @@ import { loginSchema } from "../../../yupSchema/loginSchema";
 import axios from "axios";
 import { baseUrl } from "../../../environment";
 import CustomizedSnackbars from "../../../basic utility components/CustomizedSnackbars";
-import { useContext, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useContext, useState, useEffect } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import "./Login.css"
 import { AuthContext } from "../../../context/AuthContext";
@@ -18,7 +18,24 @@ export default function Login() {
     const [type, setType]= useState("succeess");
 
     const navigate = useNavigate()
+    const [searchParams, setSearchParams] = useSearchParams();
 
+    useEffect(() => {
+        const session = searchParams.get("session");
+        if (session === "expired") {
+            setMessage("Your session expired. Please sign in again.");
+            setType("error");
+            const next = new URLSearchParams(searchParams);
+            next.delete("session");
+            setSearchParams(next, { replace: true });
+        } else if (session === "forbidden") {
+            setMessage("You do not have access to that resource.");
+            setType("error");
+            const next = new URLSearchParams(searchParams);
+            next.delete("session");
+            setSearchParams(next, { replace: true });
+        }
+    }, [searchParams, setSearchParams]);
 
     const resetMessage  =()=>{
         setMessage("")
@@ -68,9 +85,8 @@ export default function Login() {
                     }
                     Formik.resetForm();
                 }).catch(e=>{
-                    setMessage(e.response.data.message);
+                    setMessage(e.response?.data?.message || "Sign-in failed. Please try again.");
                     setType("error")
-                    console.log("Error in  register submit", e.response.data.message)
                 })
             
            

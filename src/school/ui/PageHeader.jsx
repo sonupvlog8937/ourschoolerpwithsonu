@@ -46,7 +46,7 @@ export default function PageHeader({
           flexWrap: "wrap",
         }}
       >
-        <Box>
+        <Box sx={{ minWidth: 0, flex: "1 1 240px" }}>
           <Typography variant="h4" sx={{ fontWeight: 900, letterSpacing: "-0.02em" }}>
             {title}
           </Typography>
@@ -56,7 +56,11 @@ export default function PageHeader({
             </Typography>
           ) : null}
         </Box>
-        {actions ? <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>{actions}</Box> : null}
+        {actions ? (
+          <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap", flexShrink: 0, alignItems: "center" }}>
+            {actions}
+          </Box>
+        ) : null}
       </Box>
     </Stack>
   );

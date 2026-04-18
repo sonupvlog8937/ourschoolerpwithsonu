@@ -3,6 +3,13 @@ import axios from "axios";
 import { useEffect, useState } from "react";
 import { baseUrl } from "../../../environment";
 import "./StudentDetails.css"
+
+const formatAadhar = (raw) => {
+  const s = String(raw || "").replace(/\D/g, "");
+  if (s.length !== 12) return raw?.trim() || "N/A";
+  return `${s.slice(0, 4)} ${s.slice(4, 8)} ${s.slice(8, 12)}`;
+};
+
 export default function StudentDetails(){
     const [student, setStudent] = useState(null)
     const getImageSrc = (imagePath) => {
@@ -61,6 +68,24 @@ export default function StudentDetails(){
                         </TableCell>
                         <TableCell className="table-cell" align="left" >
                             {student.roll_number || "N/A"}
+                         </TableCell>
+                      </TableRow>
+
+                      <TableRow>
+                        <TableCell className="table-cell" align="left"   >
+                          Address
+                        </TableCell>
+                        <TableCell className="table-cell" align="left" sx={{ whiteSpace: "pre-wrap" }}>
+                            {student.address?.trim() || "N/A"}
+                         </TableCell>
+                      </TableRow>
+
+                      <TableRow>
+                        <TableCell className="table-cell" align="left"   >
+                          Aadhar number
+                        </TableCell>
+                        <TableCell className="table-cell" align="left" sx={{ fontFamily: "monospace" }}>
+                            {formatAadhar(student.aadhar_number)}
                          </TableCell>
                       </TableRow>
 

@@ -34,7 +34,6 @@ import DashboardIcon from '@mui/icons-material/Dashboard';
 import GroupIcon from '@mui/icons-material/Group';
 import TheatersIcon from '@mui/icons-material/Theaters';
 import GradingIcon from '@mui/icons-material/Grading';
-import HomeIcon from '@mui/icons-material/Home';
 import CalendarMonthIcon from '@mui/icons-material/CalendarMonth';
 import MenuBookIcon from '@mui/icons-material/MenuBook';
 import FormatListNumberedIcon from '@mui/icons-material/FormatListNumbered';
@@ -45,8 +44,24 @@ import LogoutIcon from '@mui/icons-material/Logout';
 import SearchIcon from '@mui/icons-material/Search';
 import { APP_NAME, LOGO_URL } from "../branding";
 import { AuthContext } from "../context/AuthContext";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 const drawerWidth = 240;
+
+const SCHOOL_DOC_TITLE_MAP = {
+  "/school": "Dashboard",
+  "/school/class": "Classes",
+  "/school/class-details": "Class details",
+  "/school/subject": "Subjects",
+  "/school/students": "Students",
+  "/school/teachers": "Teachers",
+  "/school/assign-period": "Assign period",
+  "/school/periods": "Schedule",
+  "/school/attendance": "Attendance",
+  "/school/attendance-student": "Attendance detail",
+  "/school/examinations": "Examinations",
+  "/school/notice": "Notices",
+};
 
 const openedMixin = (theme) => ({
     width: drawerWidth,
@@ -129,6 +144,7 @@ const Drawer = styled(MuiDrawer, { shouldForwardProp: (prop) => prop !== 'open' 
 export default function School() {
     const theme = useTheme();
     const { user } = React.useContext(AuthContext);
+    useDocumentTitle("School", SCHOOL_DOC_TITLE_MAP);
     const [open, setOpen] = React.useState(false);
     const [query, setQuery] = React.useState("");
     const [confirmLogout, setConfirmLogout] = React.useState(false);
@@ -136,7 +152,6 @@ export default function School() {
     const schoolDisplayName = user?.school_name || APP_NAME;
 
     const navArr = [
-        {link:"/", component:"Home", icon:HomeIcon},
         { link: "/school", component: "Dashboard", icon: DashboardIcon },
         { link: "/school/class", component: "Class", icon:FormatListNumberedIcon },
         { link: "/school/subject", component: "Subjects", icon: MenuBookIcon },

@@ -123,7 +123,7 @@ import { Link } from "react-router-dom";
   
     const fetchStudents = () => {
       axios
-        .get(`${baseUrl}/student/fetch-with-query`, { params: params })
+        .get(`${baseUrl}/student/fetch-with-query`, { params: { ...params, sortBy: "roll" } })
         .then((resp) => {
           console.log("Fetching data in  Students.", resp);
           setStudents(resp.data.data);

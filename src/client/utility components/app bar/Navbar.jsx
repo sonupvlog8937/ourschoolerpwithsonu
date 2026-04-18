@@ -1,8 +1,19 @@
 import React, { useState, useContext } from 'react';
-import { 
-  AppBar, Box, Toolbar, IconButton, Typography, Menu, Container, 
-  Avatar, Button, Tooltip, MenuItem, useTheme 
-} from '@mui/material';
+import {
+  AppBar,
+  Box,
+  Toolbar,
+  IconButton,
+  Typography,
+  Menu,
+  Container,
+  Avatar,
+  Button,
+  Tooltip,
+  MenuItem,
+  useTheme,
+} from "@mui/material";
+import { alpha } from "@mui/material/styles";
 import MenuIcon from '@mui/icons-material/Menu';
 import LoginIcon from '@mui/icons-material/Login';
 import AppRegistrationIcon from '@mui/icons-material/AppRegistration';
@@ -27,13 +38,17 @@ function Navbar() {
   const handleCloseUserMenu = () => setAnchorElUser(null);
 
   return (
-    <AppBar 
-      position="sticky" 
+    <AppBar
+      position="sticky"
       elevation={0}
+      color="transparent"
       sx={{
-        backgroundColor: 'rgba(255, 255, 255, 0.8)',
-        backdropFilter: 'blur(10px)',
-        borderBottom: '1px solid rgba(0, 0, 0, 0.08)',
+        backgroundColor: alpha(
+          theme.palette.background.paper,
+          theme.palette.mode === "dark" ? 0.78 : 0.86
+        ),
+        backdropFilter: "blur(14px) saturate(1.2)",
+        borderBottom: `1px solid ${theme.palette.divider}`,
         color: theme.palette.text.primary,
         zIndex: 1100,
       }}
@@ -52,10 +67,9 @@ function Navbar() {
               variant="h6"
               noWrap
               sx={{
-                fontFamily: 'Inter, sans-serif',
-                fontWeight: 700,
-                letterSpacing: '.05rem',
-                color: theme.palette.primary.main,
+                fontWeight: 800,
+                letterSpacing: "-0.02em",
+                color: theme.palette.text.primary,
               }}
             >
               {APP_NAME}
@@ -103,10 +117,9 @@ function Navbar() {
               variant="h6"
               noWrap
               sx={{
-                fontFamily: 'Inter, sans-serif',
-                fontWeight: 700,
-                letterSpacing: '.1rem',
-                color: theme.palette.primary.main,
+                fontWeight: 800,
+                letterSpacing: "-0.02em",
+                color: theme.palette.text.primary,
               }}
             >
               {APP_NAME}

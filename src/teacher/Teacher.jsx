@@ -18,7 +18,6 @@ import ListItemButton from "@mui/material/ListItemButton";
 import ListItemIcon from "@mui/material/ListItemIcon";
 import ListItemText from "@mui/material/ListItemText";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
-import HomeIcon from "@mui/icons-material/Home";
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import RecentActorsIcon from "@mui/icons-material/RecentActors";
 import ExplicitIcon from "@mui/icons-material/Explicit";
@@ -26,10 +25,22 @@ import CircleNotificationsIcon from "@mui/icons-material/CircleNotifications";
 import LogoutIcon from "@mui/icons-material/Logout";
 import TheatersIcon from "@mui/icons-material/Theaters";
 import Chip from "@mui/material/Chip";
-import { APP_NAME } from "../branding";
+import axios from "axios";
+import { APP_NAME, LOGO_URL } from "../branding";
 import { AuthContext } from "../context/AuthContext";
+import { baseUrl } from "../environment";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 const drawerWidth = 250;
+
+const TEACHER_DOC_TITLE_MAP = {
+  "/teacher": "Details",
+  "/teacher/details": "Details",
+  "/teacher/periods": "Schedule",
+  "/teacher/attendance": "Attendance",
+  "/teacher/examinations": "Examinations",
+  "/teacher/notice": "Notices",
+};
 
 const openedMixin = (theme) => ({
   width: drawerWidth,
@@ -110,19 +121,38 @@ const Drawer = styled(MuiDrawer, { shouldForwardProp: (prop) => prop !== "open" 
 
 export default function Teacher() {
   const theme = useTheme();
+  useDocumentTitle("Teacher", TEACHER_DOC_TITLE_MAP);
   const [open, setOpen] = React.useState(false);
+  const [fetchedSchoolName, setFetchedSchoolName] = React.useState(null);
   const { user } = React.useContext(AuthContext);
   const navigate = useNavigate();
   const location = useLocation();
+
+  React.useEffect(() => {
+    if (!user?.id) return;
+    if (user?.school_name) return;
+    let cancelled = false;
+    axios
+      .get(`${baseUrl}/teacher/fetch-own`)
+      .then((r) => {
+        const name = r.data?.data?.school?.school_name;
+        if (!cancelled && name) setFetchedSchoolName(name);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id, user?.school_name]);
+
   const topbarName =
     user?.school_name ||
+    fetchedSchoolName ||
     user?.schoolName ||
     user?.school?.school_name ||
     user?.school?.name ||
     APP_NAME;
 
   const navArr = [
-    { link: "/", component: "Home", icon: HomeIcon },
     { link: "/teacher/details", component: "Details", icon: TheatersIcon },
     { link: "/teacher/periods", component: "Periods", icon: CalendarMonthIcon },
     { link: "/teacher/attendance", component: "Attendance", icon: RecentActorsIcon },
@@ -141,48 +171,81 @@ export default function Teacher() {
     <Box sx={{ display: "flex" }}>
       <CssBaseline />
       <AppBar position="fixed" open={open}>
-        <Toolbar>
-          <IconButton
-            color="inherit"
-            aria-label="open drawer"
-            onClick={() => setOpen(true)}
-            edge="start"
-            sx={[
-              {
-                mr: 2,
-              },
-              open && { display: "none" },
-            ]}
-          >
-            <MenuIcon />
-          </IconButton>
-          <Typography variant="h6" noWrap component="div" sx={{ fontWeight: 800 }}>
-            {topbarName}
-          </Typography>
+        <Toolbar sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
+          {open ? (
+            <>
+              <IconButton
+                color="inherit"
+                aria-label="close drawer"
+                onClick={() => setOpen(false)}
+                edge="start"
+                sx={{ mr: 0.5 }}
+              >
+                {theme.direction === "rtl" ? <ChevronRightIcon /> : <ChevronLeftIcon />}
+              </IconButton>
+              <Typography
+                variant="h6"
+                noWrap
+                component="div"
+                sx={{ fontWeight: 900, letterSpacing: "-0.02em", flex: 1, minWidth: 0 }}
+              >
+                {APP_NAME}
+              </Typography>
+            </>
+          ) : (
+            <>
+              <IconButton
+                color="inherit"
+                aria-label="open drawer"
+                onClick={() => setOpen(true)}
+                edge="start"
+                sx={{ mr: 1 }}
+              >
+                <MenuIcon />
+              </IconButton>
+              <Typography variant="h6" noWrap component="div" sx={{ fontWeight: 800, flex: 1, minWidth: 0 }}>
+                {topbarName}
+              </Typography>
+            </>
+          )}
         </Toolbar>
       </AppBar>
       <Drawer variant="permanent" open={open}>
-        <DrawerHeader sx={{ px: 1 }}>
-          {open ? (
-            <Box sx={{ pl: 1, display: "flex", flexDirection: "column" }}>
-              <Typography sx={{ fontWeight: 900, lineHeight: 1.1 }}>{topbarName}</Typography>
-              <Chip
-                size="small"
-                label="Teacher Panel"
-                sx={{
-                  mt: 0.4,
-                  height: 20,
-                  fontSize: "0.68rem",
-                  fontWeight: 800,
-                  bgcolor: alpha(theme.palette.primary.main, theme.palette.mode === "dark" ? 0.24 : 0.1),
-                  color: theme.palette.primary.main,
-                }}
-              />
-            </Box>
-          ) : (
-            <Box />
-          )}
-          <IconButton onClick={() => setOpen(false)}>
+        <DrawerHeader sx={{ justifyContent: "space-between", px: 1, alignItems: "center" }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1, pl: 1, minWidth: 0, flex: 1 }}>
+            <Box
+              component="img"
+              src={LOGO_URL}
+              alt={`${APP_NAME} logo`}
+              sx={{
+                width: 34,
+                height: 34,
+                borderRadius: 2,
+                flexShrink: 0,
+                display: open ? "block" : "none",
+              }}
+            />
+            {open ? (
+              <Box sx={{ minWidth: 0 }}>
+                <Typography sx={{ fontWeight: 900, letterSpacing: "-0.02em", lineHeight: 1.1 }} noWrap>
+                  {APP_NAME}
+                </Typography>
+                <Chip
+                  size="small"
+                  label="Teacher Panel"
+                  sx={{
+                    height: 20,
+                    fontWeight: 800,
+                    fontSize: "0.7rem",
+                    bgcolor: alpha(theme.palette.primary.main, theme.palette.mode === "dark" ? 0.24 : 0.12),
+                    color: theme.palette.primary.main,
+                    mt: 0.35,
+                  }}
+                />
+              </Box>
+            ) : null}
+          </Box>
+          <IconButton onClick={() => setOpen(false)} aria-label="close drawer" sx={{ flexShrink: 0 }}>
             {theme.direction === "rtl" ? <ChevronRightIcon /> : <ChevronLeftIcon />}
           </IconButton>
         </DrawerHeader>

@@ -174,7 +174,7 @@ setMessage(message)
     const [students,setStudents] = useState([])
     const fetchStudents = () => {
       axios
-        .get(`${baseUrl}/student/fetch-with-query`, { params: {student_class: getClassId()} })
+        .get(`${baseUrl}/student/fetch-with-query`, { params: { student_class: getClassId(), sortBy: "roll" } })
         .then((resp) => {
           console.log("Fetching students data.", resp);
           setStudents(resp.data.data);

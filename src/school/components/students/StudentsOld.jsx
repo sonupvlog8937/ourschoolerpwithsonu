@@ -17,7 +17,7 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import { baseUrl } from "../../../environment";
 import CustomizedSnackbars from "../../../basic utility components/CustomizedSnackbars";
-import { studentSchema } from "../../../yupSchema/studentSchema";
+import { getStudentValidationErrors } from "../../../yupSchema/studentSchema";
 import StudentCardAdmin from "../../utility components/student card/StudentCard";
 
 export default function Students() {
@@ -88,6 +88,9 @@ export default function Students() {
         Formik.setFieldValue("student_class", resp.data.data.student_class._id)
         Formik.setFieldValue("gender", resp.data.data.gender)
         Formik.setFieldValue("age", resp.data.data.age)
+        Formik.setFieldValue("roll_number", resp.data.data.roll_number || "")
+        Formik.setFieldValue("address", resp.data.data.address || "")
+        Formik.setFieldValue("aadhar_number", resp.data.data.aadhar_number || "")
         Formik.setFieldValue("guardian", resp.data.data.guardian)
         Formik.setFieldValue("guardian_phone", resp.data.data.guardian_phone)
         Formik.setFieldValue("password", resp.data.data.password)
@@ -119,6 +122,8 @@ export default function Students() {
   const initialValues = {
     name: "",
     roll_number: "",
+    address: "",
+    aadhar_number: "",
     email: "",
     student_class: "",
     gender:"",
@@ -130,7 +135,7 @@ export default function Students() {
   };
   const Formik = useFormik({
     initialValues: initialValues,
-    validationSchema: studentSchema,
+    validate: (values) => getStudentValidationErrors(values, isEdit),
     onSubmit: (values) => {
       console.log("Form values", values);
       if (isEdit) {
@@ -149,37 +154,35 @@ export default function Students() {
             console.log("Error, edit casting submit", e);
           });
       } else {
-        if (file) {
-          const fd = new FormData();
-          fd.append("image", file, file.name);
-          fd.append("email", values.email);
-          fd.append("name", values.name);
-          fd.append("student_class", values.student_class);
-          fd.append("age", values.age);
-          fd.append("gender", values.gender);
-          fd.append("guardian", values.guardian);
-          fd.append("guardian_phone", values.guardian_phone);
-          fd.append("password", values.password);
-          axios
-            .post(`${baseUrl}/student/register`, fd)
-            .then((resp) => {
-              setMessage(resp.data.message);
-              setType("success");
-              Formik.resetForm();
-              if (!isEdit) {
-                setFile(null);
-                setImageUrl(null);
-              }
-            })
-            .catch((e) => {
-              setMessage(e.response.data.message);
-              setType("error");
-              console.log("Error, response admin casting calls", e);
-            });
-        } else {
-          setMessage("Please provide an image.");
-          setType("error");
-        }
+        const fd = new FormData();
+        if (file) fd.append("image", file, file.name);
+        fd.append("email", values.email);
+        fd.append("name", values.name);
+        fd.append("roll_number", values.roll_number);
+        fd.append("address", values.address);
+        fd.append("aadhar_number", values.aadhar_number);
+        fd.append("student_class", values.student_class);
+        fd.append("age", values.age);
+        fd.append("gender", values.gender);
+        fd.append("guardian", values.guardian);
+        fd.append("guardian_phone", values.guardian_phone);
+        fd.append("password", values.password);
+        axios
+          .post(`${baseUrl}/student/register`, fd)
+          .then((resp) => {
+            setMessage(resp.data.message);
+            setType("success");
+            Formik.resetForm();
+            if (!isEdit) {
+              setFile(null);
+              setImageUrl(null);
+            }
+          })
+          .catch((e) => {
+            setMessage(e.response.data.message);
+            setType("error");
+            console.log("Error, response admin casting calls", e);
+          });
       }
     },
     
@@ -329,6 +332,58 @@ export default function Students() {
               {Formik.touched.name && Formik.errors.name && (
                 <p style={{ color: "red", textTransform: "capitalize" }}>
                   {Formik.errors.name}
+                </p>
+              )}
+
+              <TextField
+                fullWidth
+                sx={{ marginTop: "10px" }}
+                label="Roll Number"
+                variant="outlined"
+                name="roll_number"
+                value={Formik.values.roll_number}
+                onChange={Formik.handleChange}
+                onBlur={Formik.handleBlur}
+              />
+              {Formik.touched.roll_number && Formik.errors.roll_number && (
+                <p style={{ color: "red", textTransform: "capitalize" }}>
+                  {Formik.errors.roll_number}
+                </p>
+              )}
+
+              <TextField
+                fullWidth
+                sx={{ marginTop: "10px" }}
+                label="Address"
+                variant="outlined"
+                name="address"
+                multiline
+                minRows={2}
+                value={Formik.values.address}
+                onChange={Formik.handleChange}
+                onBlur={Formik.handleBlur}
+              />
+              {Formik.touched.address && Formik.errors.address && (
+                <p style={{ color: "red", textTransform: "capitalize" }}>
+                  {Formik.errors.address}
+                </p>
+              )}
+
+              <TextField
+                fullWidth
+                sx={{ marginTop: "10px" }}
+                label="Aadhar number"
+                variant="outlined"
+                name="aadhar_number"
+                placeholder="12-digit Aadhar"
+                inputProps={{ inputMode: "numeric", maxLength: 14 }}
+                value={Formik.values.aadhar_number}
+                onChange={Formik.handleChange}
+                onBlur={Formik.handleBlur}
+              />
+              {Formik.touched.aadhar_number && Formik.errors.aadhar_number && (
+                <p style={{ color: "red", textTransform: "capitalize" }}>
+                  {Formik.errors.aadhar_number}
                 </p>
               )}
 
