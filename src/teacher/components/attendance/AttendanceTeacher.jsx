@@ -95,7 +95,7 @@ const StatCard = ({ icon, label, value, color, sublabel }) => (
 );
 
 /** Large tap targets, clear checked state with icons — production-friendly for phones. */
-const PresentAbsentToggle = ({ value, onChange, disabled, compact = false }) => {
+const PresentAbsentToggle = ({ value, onChange, disabled = false, compact = false }) => {
   const theme = useTheme();
   const isPresent = value === 'Present';
   const isAbsent = value === 'Absent';
@@ -769,6 +769,7 @@ const AttendanceTeacher = () => {
                             ) : (
                               <PresentAbsentToggle
                                 compact
+                                disabled={submitting}
                                 value={attendanceStatus[student._id]}
                                 onChange={(v) => handleStatusChange(student._id, v)}
                               />
@@ -834,6 +835,7 @@ const AttendanceTeacher = () => {
                         <Chip size="small" label={status || 'Not Marked'} color={status === 'Present' ? 'success' : status === 'Absent' ? 'error' : 'default'} sx={{ fontWeight: 700 }} />
                       ) : (
                         <PresentAbsentToggle
+                          disabled={submitting}
                           value={status}
                           onChange={(v) => handleStatusChange(student._id, v)}
                         />
@@ -896,6 +898,7 @@ const AttendanceTeacher = () => {
                       />
                     ) : (
                       <PresentAbsentToggle
+                        disabled={submitting}
                         value={status}
                         onChange={(v) => handleStatusChange(student._id, v)}
                       />
@@ -1173,8 +1176,8 @@ const AttendanceTeacher = () => {
             You are about to submit attendance for <strong>{selectedClass?.class_text}</strong> on <strong>{todayFormatted}</strong>.
           </Typography>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ alignItems: { xs: 'stretch', sm: 'center' } }}>
-            <Chip label={`${presentCount} present`} color="success" icon={<CheckCircle />} sx={{ fontWeight: 800, py: 2.5 }} />
-            <Chip label={`${absentCount} absent`} color="error" icon={<Cancel />} sx={{ fontWeight: 800, py: 2.5 }} />
+            <Chip label={`${presentCount} present`} color="success" icon={<CheckCircle />} sx={{ fontWeight: 800 }} />
+            <Chip label={`${absentCount} absent`} color="error" icon={<Cancel />} sx={{ fontWeight: 800 }} />
           </Stack>
           <Alert severity="warning" sx={{ mt: 2, borderRadius: 2, fontSize: '0.8rem' }}>
             This action cannot be undone. Attendance will be locked for today.
