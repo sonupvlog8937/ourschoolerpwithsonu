@@ -93,7 +93,7 @@ export default function Login() {
         }
     })
 
-    return (<Box component={'div'} sx={{width:"100%", height:"80vh", background:"url(https://cdn.pixabay.com/photo/2017/08/12/21/42/back2school-2635456_1280.png)", backgroundSize:"cover"}}>
+    return (<Box component={'div'} sx={{width:"100%", height:"80vh", background:"url(https://res.cloudinary.com/dn7ko6gut/image/upload/v1776553369/ChatGPT_Image_Apr_19_2026_04_32_27_AM_q8kxty.png)", backgroundSize:"cover"}}>
 
  {message && <CustomizedSnackbars reset={resetMessage} type={type} message={message}/>}
    

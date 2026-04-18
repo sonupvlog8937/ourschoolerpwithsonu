@@ -16,17 +16,20 @@ const Carousel = () => {
   const carouselItems = useMemo(
     () => [
       {
-        image: 'https://res.cloudinary.com/dn7ko6gut/image/upload/v1776552858/ChatGPT_Image_Apr_19_2026_04_23_54_AM_sxofft.png',
+        desktopImage: 'https://res.cloudinary.com/dn7ko6gut/image/upload/v1776553369/ChatGPT_Image_Apr_19_2026_04_32_27_AM_q8kxty.png',
+        mobileImage: 'https://res.cloudinary.com/dn7ko6gut/image/upload/v1776552858/ChatGPT_Image_Apr_19_2026_04_23_54_AM_sxofft.png',
         title: 'Explore Our Classrooms',
         description: 'Engaging and inspiring environments for every student.',
       },
       {
-        image: 'https://cdn.pixabay.com/photo/2017/10/10/00/03/child-2835430_1280.jpg',
+        desktopImage: 'https://cdn.pixabay.com/photo/2017/10/10/00/03/child-2835430_1280.jpg',
+        mobileImage: 'https://cdn.pixabay.com/photo/2017/10/10/00/03/child-2835430_1280.jpg',
         title: 'Empowering Students',
         description: 'We believe in fostering the potential of each child.',
       },
       {
-        image: 'https://cdn.pixabay.com/photo/2019/09/03/01/51/child-4448370_1280.jpg',
+        desktopImage: 'https://cdn.pixabay.com/photo/2019/09/03/01/51/child-4448370_1280.jpg',
+        mobileImage: 'https://cdn.pixabay.com/photo/2019/09/03/01/51/child-4448370_1280.jpg',
         title: 'Learning Tools',
         description: 'Providing the right tools for effective learning.',
       },
@@ -63,11 +66,14 @@ const Carousel = () => {
                 color: 'white',
               }}
             >
-              <img
-                src={item.image}
-                alt={item.title}
-                style={{ width: '100%', height: '72vh', minHeight: '420px', objectFit: 'cover', display: 'block' }}
-              />
+              <picture>
+                <source media="(max-width: 768px)" srcSet={item.mobileImage || item.desktopImage} />
+                <img
+                  src={item.desktopImage}
+                  alt={item.title}
+                  style={{ width: '100%', height: '72vh', minHeight: '420px', objectFit: 'cover', display: 'block' }}
+                />
+              </picture>
               <Box
                 sx={{
                   position: 'absolute',
