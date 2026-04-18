@@ -240,7 +240,7 @@ const AttendanceTeacher = () => {
     }
     setLoading(true);
     Promise.all([
-      axios.get(`${baseUrl}/attendance/check/${selectedClass.id}`),
+      axios.get(`${baseUrl}/attendance/check/${selectedClass.id}`, { params: { date: todayDate } }),
       axios.get(`${baseUrl}/attendance/class/${selectedClass.id}/overview`, { params: { date: todayDate } }),
     ]).then(async ([attRes, overRes]) => {
       const isTaken = Boolean(attRes.data?.attendanceTaken);
