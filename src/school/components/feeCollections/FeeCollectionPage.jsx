@@ -14,7 +14,7 @@ import {
   ArrowBack, Print, Visibility, Close, CheckCircle,
 } from "@mui/icons-material";
 import {
-  getStudentFeeDetails, collectFee, getStudentReceipts, clearMessages,
+  getStudentFeeDetails, collectFee, getStudentReceipts, clearFeeMessages,
 } from "../../../state/feeCollectionSlice";
 import { useDocumentTitle } from "../../../hooks/useDocumentTitle";
 
@@ -56,7 +56,7 @@ export default function FeeCollectionPage() {
 
   useEffect(() => {
     if (successMsg || error) {
-      const t = setTimeout(() => dispatch(clearMessages()), 3500);
+      const t = setTimeout(() => dispatch(clearFeeMessages()), 3500);
       return () => clearTimeout(t);
     }
   }, [successMsg, error, dispatch]);
@@ -254,8 +254,8 @@ export default function FeeCollectionPage() {
       </Dialog>
 
       {/* Snackbar */}
-      <Snackbar open={!!successMsg} autoHideDuration={3000} onClose={() => dispatch(clearMessages())} anchorOrigin={{ vertical: "bottom", horizontal: "center" }} sx={{ zIndex: 9999 }}><Alert severity="success" onClose={() => dispatch(clearMessages())} sx={{ borderRadius: 2, fontWeight: 600 }}>{successMsg}</Alert></Snackbar>
-      <Snackbar open={!!error} autoHideDuration={4000} onClose={() => dispatch(clearMessages())} anchorOrigin={{ vertical: "bottom", horizontal: "center" }} sx={{ zIndex: 9999 }}><Alert severity="error" onClose={() => dispatch(clearMessages())} sx={{ borderRadius: 2, fontWeight: 600 }}>{error}</Alert></Snackbar>
+      <Snackbar open={!!successMsg} autoHideDuration={3000} onClose={() => dispatch(clearFeeMessages())} anchorOrigin={{ vertical: "bottom", horizontal: "center" }} sx={{ zIndex: 9999 }}><Alert severity="success" onClose={() => dispatch(clearFeeMessages())} sx={{ borderRadius: 2, fontWeight: 600 }}>{successMsg}</Alert></Snackbar>
+      <Snackbar open={!!error} autoHideDuration={4000} onClose={() => dispatch(clearFeeMessages())} anchorOrigin={{ vertical: "bottom", horizontal: "center" }} sx={{ zIndex: 9999 }}><Alert severity="error" onClose={() => dispatch(clearFeeMessages())} sx={{ borderRadius: 2, fontWeight: 600 }}>{error}</Alert></Snackbar>
     </Page>
   );
 }
