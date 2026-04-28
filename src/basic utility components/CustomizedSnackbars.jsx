@@ -12,7 +12,9 @@ export default function CustomizedSnackbars({type, message,reset}) {
     reset()
   };
   React.useEffect(()=>{
-      setOpen(true)
+      if(message && message.trim() !== '') {
+        setOpen(true)
+      }
   },[ message])
 
   return (
