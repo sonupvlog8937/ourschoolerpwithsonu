@@ -48,10 +48,10 @@ import {
   Close as CloseIcon,
 } from "@mui/icons-material";
 import {
-  searchStudents,
-  setFilters,
+  fetchFeeStudents,
+  setFeeFilters,
   setSelectedStudent,
-  clearMessages,
+  clearFeeMessages,
   selectFeeCollectionFilters,
   getStudentFeesForCollection,
 } from "../../../state/feeCollectionSlice";
@@ -199,7 +199,7 @@ export default function StudentSearchPage() {
   // ─── Fetch Students ───────────────────────────────────────────────────────
   const fetchData = useCallback(() => {
     console.log('Fetching students with filters:', filters);
-    dispatch(searchStudents(filters));
+    dispatch(fetchFeeStudents(filters));
   }, [dispatch, filters]);
 
   useEffect(() => {
@@ -226,13 +226,13 @@ export default function StudentSearchPage() {
     setSearchInput(value);
     clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
-      dispatch(setFilters({ search: value }));
+      dispatch(setFeeFilters({ search: value }));
     }, 400);
   };
 
   // ─── Handle Filter Change ─────────────────────────────────────────────────
   const handleFilterChange = (key, value) => {
-    dispatch(setFilters({ [key]: value }));
+    dispatch(setFeeFilters({ [key]: value }));
   };
 
   // ─── Handle Student Select ────────────────────────────────────────────────
@@ -267,13 +267,13 @@ export default function StudentSearchPage() {
   // ─── Clear Filters ────────────────────────────────────────────────────────
   const handleClearFilters = () => {
     setSearchInput("");
-    dispatch(setFilters({ search: "", classId: "", section: "", page: 1 }));
+    dispatch(setFeeFilters({ search: "", classId: "", section: "", page: 1 }));
   };
 
   // ─── Clear Messages ───────────────────────────────────────────────────────
   useEffect(() => {
     if (error) {
-      const t = setTimeout(() => dispatch(clearMessages()), 3500);
+      const t = setTimeout(() => dispatch(clearFeeMessages()), 3500);
       return () => clearTimeout(t);
     }
   }, [error, dispatch]);
