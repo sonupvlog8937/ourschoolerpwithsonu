@@ -172,242 +172,447 @@ const DesktopDrawer = styled(MuiDrawer, { shouldForwardProp: (prop) => prop !== 
 // ─── Nav Config ───────────────────────────────────────────────────────────────
 const NAV_ITEMS = [
     { link: '/school', label: 'Dashboard', icon: DashboardIcon },
+    
+    // Master Configuration Module
     {
-        label: 'Edu Smart', icon: AssignmentIcon,
+        label: 'Master Configuration', icon: SettingsIcon,
         children: [
-            { link: '/school/class', label: 'Class' },
-            { link: '/school/subject', label: 'Subjects' },
-            { link: '/school/students', label: 'Students' },
-            { link: '/school/teachers', label: 'Teachers' },
-            { link: '/school/periods', label: 'Schedule' },
-            { link: '/school/attendance', label: 'Attendance' },
-            { link: '/school/examinations', label: 'Examinations' },
-            { link: '/school/notice', label: 'Notice' },
+            { link: '/school/master/session', label: 'Session' },
+            { link: '/school/master/school-info', label: 'School Info' },
+            { link: '/school/master/rooms-assign', label: 'Rooms Assign' },
+            { link: '/school/master/app-version', label: 'App Version' },
+            { link: '/school/master/house-name', label: 'House Name' },
+            { link: '/school/master/hobby-group', label: 'Hobby Group' },
+            { link: '/school/master/religion', label: 'Religion' },
+            { link: '/school/master/disabilities', label: 'Disabilities' },
+            { link: '/school/master/designation', label: 'Designation' },
+            { link: '/school/master/department', label: 'Department' },
+            { link: '/school/master/library-setting', label: 'Library Setting' },
+            { link: '/school/master/general-settings', label: 'General Settings' },
+            { link: '/school/master/online-payment', label: 'Online Payment' },
+            { link: '/school/master/payment-method', label: 'Payment Method' },
+            { link: '/school/master/sms-settings', label: 'SMS Settings' },
+            { link: '/school/master/sms-template', label: 'SMS Template' },
+            { link: '/school/master/biometric-device', label: 'Biometric Device' },
+            { link: '/school/master/school-shifts', label: 'School Shifts' },
+            { link: '/school/master/working-days-template', label: 'Working Days Template' },
+            { link: '/school/master/school-config', label: 'School Config' },
+            { link: '/school/master/boards', label: 'Boards' },
+            { link: '/school/master/enquiry-statuses', label: 'Enquiry Statuses' },
+            { link: '/school/master/enquiry-sources', label: 'Enquiry Sources' },
         ],
     },
+    
+    // Dashboards Module
     {
-        label: 'Front Office', icon: FrontDeskIcon,
+        label: 'Dashboards', icon: DashboardIcon,
         children: [
-            { link: '/school/front-office/admission-enquiry', label: 'Admission Enquiry' },
-            { link: '/school/front-office/visitor-book', label: 'Visitor Book' },
-            { link: '/school/front-office/phone-call-log', label: 'Phone Call Log' },
-            { link: '/school/front-office/postal-dispatch', label: 'Postal Dispatch' },
-            { link: '/school/front-office/postal-receive', label: 'Postal Receive' },
-            { link: '/school/front-office/complain', label: 'Complain' },
-            { link: '/school/front-office/setup', label: 'Setup Front Office' },
+            { link: '/school', label: 'Dashboard' },
+            { link: '/school/dashboard/staff', label: 'Staff Dashboard' },
+            { link: '/school/dashboard/accounts', label: 'Accounts Dashboard' },
+            { link: '/school/dashboard/fee-assignment', label: 'Fee Assignment Dashboard' },
+            { link: '/school/dashboard/inventory', label: 'Inventory Dashboard' },
+            { link: '/school/dashboard/library', label: 'Library Dashboard' },
+            { link: '/school/dashboard/follow-up', label: 'Follow-up Dashboard' },
+            { link: '/school/dashboard/complaint', label: 'Complaint Dashboard' },
+            { link: '/school/dashboard/visitor', label: 'Visitor Dashboard' },
+            { link: '/school/dashboard/chat', label: 'Chat Dashboard' },
+            { link: '/school/dashboard/user-activity', label: 'User Activity' },
         ],
     },
-    {
-        label: 'Student Information', icon: GroupAddIcon,
-        children: [
-            // { link: '/school/students', label: 'Student Details' },
-            { link: '/school/students/admission', label: 'Student Admission' },
-            { link: '/school/students/online-admission', label: 'Online Admission' },
-            { link: '/school/students/disabled', label: 'Disabled Students' },
-            { link: '/school/students/multi-class', label: 'Multi Class Student' },
-            { link: '/school/students/bulk-delete', label: 'Bulk Delete' },
-            { link: '/school/students/category', label: 'Student Categories' },
-            { link: '/school/students/house', label: 'Student House' },
-            { link: '/school/students/disable', label: 'Disable Reason' },
-        ],
-    },
-    {
-        label: 'Fees Collection', icon: PaymentIcon,
-        children: [
-            { link: '/school/fees/collect', label: 'Collect Fees' },
-            { link: '/school/fees/demand-bill', label: 'Demand Bill Print' },
-            { link: '/school/fees/offline-bank-payment', label: 'Offline Bank Payments' },
-            { link: '/school/fees/search-payment', label: 'Search Fees Payment' },
-            { link: '/school/fees/search-due', label: 'Search Due Fees' },
-            { link: '/school/fees/master', label: 'Fees Master' },
-            { link: '/school/fees/group', label: 'Fees Group' },
-            { link: '/school/fees/type', label: 'Fees Type' },
-            { link: '/school/fees/discount', label: 'Fees Discount' },
-            { link: '/school/fees/carry-forward', label: 'Fees Carry Forward' },
-        ],
-    },
-    {
-        label: 'Income', icon: AttachMoneyIcon,
-        children: [
-            { link: '/school/income/add', label: 'Add Income' },
-            { link: '/school/income/list', label: 'Income List' },
-            { link: '/school/income/head', label: 'Income Head' },
-            { link: '/school/income/search', label: 'Search Income' },
-        ],
-    },
-    {
-        label: 'Expenses', icon: CreditCardIcon,
-        children: [
-            { link: '/school/expenses/add', label: 'Add Expense' },
-            { link: '/school/expenses/list', label: 'Expense List' },
-            { link: '/school/expenses/head', label: 'Expense Head' },
-            { link: '/school/expenses/search', label: 'Search Expense' },
-        ],
-    },
-    {
-        label: 'Examinations', icon: GradingIcon,
-        children: [
-            { link: '/school/examinations', label: 'Exam Schedule' },
-            { link: '/school/examinations/marks', label: 'Exam Marks' },
-            { link: '/school/examinations/admit-card', label: 'Admit Card' },
-            { link: '/school/examinations/marks-register', label: 'Marks Register' },
-            { link: '/school/examinations/report-card', label: 'Report Card' },
-            { link: '/school/examinations/grade', label: 'Grade' },
-        ],
-    },
-    {
-        label: 'Attendance', icon: RecentActorsIcon,
-        children: [
-            { link: '/school/attendance', label: 'Student Attendance' },
-            { link: '/school/attendance/teacher', label: 'Teacher Attendance' },
-            { link: '/school/attendance/report', label: 'Attendance Report' },
-        ],
-    },
-    {
-        label: 'Online Examinations', icon: ComputerIcon,
-        children: [
-            { link: '/school/online-exam/list', label: 'Online Exam List' },
-            { link: '/school/online-exam/questions', label: 'Question Bank' },
-            { link: '/school/online-exam/results', label: 'Results' },
-        ],
-    },
+    
+    // Academics Module
     {
         label: 'Academics', icon: SchoolIcon,
         children: [
-            { link: '/school/class', label: 'Classes' },
-            { link: '/school/subject', label: 'Subjects' },
-            { link: '/school/periods', label: 'Schedule / Timetable' },
-            { link: '/school/assign-period', label: 'Assign Period' },
-            { link: '/school/academics/promote', label: 'Promote Students' },
+            { link: '/school/class', label: 'Sections' },
+            { link: '/school/subject', label: 'Classes' },
+            { link: '/school/academics/subject', label: 'Subject' },
+            { link: '/school/academics/assign-class-teacher', label: 'Assign Class Teacher' },
+            { link: '/school/academics/timing-configuration', label: 'Timing Configuration' },
+            { link: '/school/periods', label: 'Student Time Table' },
+            { link: '/school/academics/teachers-timetable', label: 'Teachers TimeTable' },
+            { link: '/school/assign-period', label: 'Change Time Arrangement' },
+            { link: '/school/academics/mark-absent-user-status', label: 'Mark Absent User Status' },
         ],
     },
-    {
-        label: 'Lesson Plan', icon: AutoStoriesIcon,
-        children: [
-            { link: '/school/lesson-plan/list', label: 'Lesson Plans' },
-            { link: '/school/lesson-plan/topic', label: 'Topics' },
-            { link: '/school/lesson-plan/syllabus', label: 'Syllabus Status' },
-        ],
-    },
-    {
-        label: 'Human Resource', icon: PeopleAltIcon,
-        children: [
-            { link: '/school/teachers', label: 'Teachers' },
-            { link: '/school/hr/staff', label: 'Staff' },
-            { link: '/school/hr/payroll', label: 'Payroll' },
-            { link: '/school/hr/leave', label: 'Leave' },
-            { link: '/school/hr/department', label: 'Department' },
-            { link: '/school/hr/designation', label: 'Designation' },
-        ],
-    },
+    
+    // Communicate Module
     {
         label: 'Communicate', icon: CampaignIcon,
         children: [
-            { link: '/school/communicate/notice', label: 'Notice Board' },
-            { link: '/school/communicate/send-email', label: 'Send Email' },
-            { link: '/school/communicate/send-sms', label: 'Send SMS' },
-            { link: '/school/communicate/news', label: 'News' },
-            { link: '/school/communicate/events', label: 'Events' },
+            { link: '/school/communicate/group-message', label: 'Group Message' },
+            { link: '/school/communicate/particular-student', label: 'Particular Student Message' },
+            { link: '/school/communicate/particular-staff', label: 'Particular Staff Message' },
+            { link: '/school/communicate/particular-number-sms', label: 'Particular Number SMS' },
+            { link: '/school/communicate/particular-email', label: 'Particular Email Address' },
+            { link: '/school/homework/list', label: 'Homework' },
             { link: '/school/communicate/holidays', label: 'Holidays' },
+            { link: '/school/communicate/events', label: 'Events' },
+            { link: '/school/communicate/academic-calendar', label: 'Academic Calendar' },
+            { link: '/school/communicate/birthday', label: 'Birthday' },
+            { link: '/school/communicate/gallery', label: 'Gallery' },
+            { link: '/school/communicate/hobby-group-members', label: 'Hobby Group Members' },
+            { link: '/school/communicate/circular', label: 'Circular' },
+            { link: '/school/communicate/popups', label: 'Popups' },
+            { link: '/school/communicate/home-content', label: 'Home Content' },
+            { link: '/school/communicate/sms-student-username', label: 'SMS Student User Name' },
+            { link: '/school/communicate/sms-staff-username', label: 'SMS Staff User Name' },
         ],
     },
+    
+    // Campus Feed Module
     {
-        label: 'Download Center', icon: DownloadIcon,
+        label: 'Campus Feed', icon: WebIcon,
         children: [
-            { link: '/school/downloads/upload', label: 'Upload Content' },
-            { link: '/school/downloads/list', label: 'Download List' },
+            { link: '/school/campus-feed', label: 'Campus Feed' },
         ],
     },
+    
+    // Student Profile Module
     {
-        label: 'Homework', icon: AssignmentIcon,
+        label: 'Student Profile', icon: GroupAddIcon,
         children: [
-            { link: '/school/homework/add', label: 'Add Homework' },
-            { link: '/school/homework/list', label: 'Homework List' },
-            { link: '/school/homework/evaluation', label: 'Evaluation' },
+            { link: '/school/student-profile/hub', label: 'Profile Hub' },
+            { link: '/school/student-profile/pillars', label: 'Pillars' },
+            { link: '/school/student-profile/event-types', label: 'Event Types' },
+            { link: '/school/student-profile/event-master', label: 'Event Master' },
+            { link: '/school/student-profile/all-entries', label: 'All Entries' },
+            { link: '/school/student-profile/verification', label: 'Verification' },
+            { link: '/school/student-profile/sports-profile', label: 'Sports Profile' },
+            { link: '/school/student-profile/sports-setup', label: 'Sports Profile Setup' },
         ],
     },
+    
+    // School Activity Module
     {
-        label: 'Library', icon: LocalLibraryIcon,
+        label: 'School Activity', icon: AssignmentIcon,
         children: [
-            { link: '/school/library/books', label: 'Books' },
-            { link: '/school/library/issue', label: 'Issue / Return' },
-            { link: '/school/library/members', label: 'Library Members' },
-            { link: '/school/library/category', label: 'Book Category' },
+            { link: '/school/activity/complaint-type', label: 'Complaint Type' },
+            { link: '/school/activity/complaint-books', label: 'Complaint Books' },
+            { link: '/school/activity/postal', label: 'Postal' },
+            { link: '/school/activity/vistor-purposes', label: 'Vistor Purposes' },
+            { link: '/school/activity/visitors-books', label: 'Visitors Books' },
+            { link: '/school/activity/visitor-qr-code', label: 'Visitor QR Code' },
+            { link: '/school/activity/gate-pass', label: 'Gate Pass' },
+            { link: '/school/activity/admission-query', label: 'Admission Query' },
+            { link: '/school/activity/seat-matrix', label: 'Seat Matrix' },
+            { link: '/school/activity/enquiry-qr-code', label: 'Enquiry QR Code' },
+            { link: '/school/activity/student-registration', label: 'Student Registration' },
+            { link: '/school/activity/student-id-card', label: 'Student Id Card' },
+            { link: '/school/activity/achievements', label: 'Achievements' },
         ],
     },
+    
+    // Student Info Module
+    {
+        label: 'Student Info', icon: PeopleAltIcon,
+        children: [
+            { link: '/school/students/admission', label: 'Admission' },
+            { link: '/school/students/admission', label: 'Manage Current Student' },
+            { link: '/school/students/admission', label: 'Manage Student All Details' },
+            { link: '/school/students/passout', label: 'Manage Passout Student' },
+            { link: '/school/students/leaving-certificate', label: 'Leaving Certificate Report' },
+            { link: '/school/students/dropout', label: 'Manage Dropout Student' },
+            { link: '/school/students/dropout-passout', label: 'Dropout/Passout Student' },
+            { link: '/school/students/promote', label: 'Promote Student' },
+            { link: '/school/attendance', label: 'Student Attendance' },
+            { link: '/school/students/attendance-message', label: 'Student Attendance Message' },
+            { link: '/school/leave/apply', label: 'Apply Student Leave' },
+            { link: '/school/leave/records', label: 'Student Leave Records' },
+            { link: '/school/leave/quota', label: 'Student Leave Quota' },
+            { link: '/school/students/remarks', label: 'Student Remarks' },
+            { link: '/school/students/performance', label: 'Student Performance' },
+        ],
+    },
+    
+    // Student Fee Module
+    {
+        label: 'Student Fee', icon: PaymentIcon,
+        children: [
+            { link: '/school/fees/schedule-class-wise', label: 'Fee Schedule (Class-wise)' },
+            { link: '/school/fees/term', label: 'Fee Term' },
+            { link: '/school/fees/type', label: 'Fee Type' },
+            { link: '/school/fees/rebate-rules', label: 'Fee Rebate Rules' },
+            { link: '/school/fees/group', label: 'Fee Group' },
+            { link: '/school/fees/multi-group-assign', label: 'Multi Group Assign' },
+            { link: '/school/fees/back-dues', label: 'Student Back Dues' },
+            { link: '/school/fee-collection', label: 'Fee Payment' },
+            { link: '/school/fees/adjustment-approvals', label: 'Fee Adjustment Approvals' },
+            { link: '/school/fees/reminder', label: 'Fee Reminder' },
+            { link: '/school/fees/demand-notice', label: 'Fee Demand Notice' },
+            { link: '/school/fees/demand-notice-termwise', label: 'Fee Demand Notice Termwise' },
+            { link: '/school/fees/promote-structure', label: 'Promote Fee Structure' },
+            { link: '/school/fees/promote-back-dues', label: 'Promote Back Dues' },
+        ],
+    },
+    
+    // Exam Module
+    {
+        label: 'Exam', icon: GradingIcon,
+        children: [
+            { link: '/school/exam/terms', label: 'Exam Terms' },
+            { link: '/school/exam/common-type', label: 'Exam Common Type' },
+            { link: '/school/exam/type', label: 'Exam Type' },
+            { link: '/school/exam/grading-system', label: 'Grading System' },
+            { link: '/school/exam/system', label: 'Exam System' },
+            { link: '/school/exam/co-scholastic-grade', label: 'Co-Scholastic Grade System' },
+            { link: '/school/exam/co-scholastic-area', label: 'Co-Scholastic Area' },
+            { link: '/school/exam/schedule', label: 'Exam Schedule' },
+            { link: '/school/exam/online-exam', label: 'Online Exam' },
+            { link: '/school/examinations', label: 'Hall Ticket' },
+            { link: '/school/exam/marks-multi-subject', label: 'Exam Marks Multi Subject' },
+            { link: '/school/exam/subject-remarks-all', label: 'Subject Remarks (All Subjects)' },
+            { link: '/school/exam/subject-remarks', label: 'Subject Remarks' },
+            { link: '/school/examinations/marks', label: 'Exam Marks' },
+            { link: '/school/exam/co-scholastic-marks', label: 'Co-Scholastic Marks' },
+            { link: '/school/exam/marks-report', label: 'Exam Marks Report' },
+            { link: '/school/exam/report-card', label: 'Report Card' },
+            { link: '/school/exam/promote-structure', label: 'Promote Exam Structure' },
+            { link: '/school/exam/test-assignment', label: 'Test Assignment' },
+            { link: '/school/exam/bulk-attendance-update', label: 'Bulk Attendance Update' },
+            { link: '/school/exam/system-config', label: 'Exam System Config' },
+        ],
+    },
+    
+    // Student Bank Module
+    {
+        label: 'Student Bank', icon: CreditCardIcon,
+        children: [
+            { link: '/school/student-bank/wallets', label: 'Wallets' },
+            { link: '/school/student-bank/transactions', label: 'Transaction Report' },
+        ],
+    },
+    
+    // Accounts Module
+    {
+        label: 'Accounts', icon: AttachMoneyIcon,
+        children: [
+            { link: '/school/accounts/payment-requests', label: 'Payment Requests' },
+            { link: '/school/accounts/event-collections', label: 'Event Collections' },
+            { link: '/school/income/category', label: 'Income Category' },
+            { link: '/school/expenses/category', label: 'Expense Category' },
+            { link: '/school/accounts/account-head', label: 'Account Head' },
+            { link: '/school/income/add', label: 'Income' },
+            { link: '/school/expenses/add', label: 'Expenses' },
+            { link: '/school/accounts/income-report', label: 'Income Report' },
+            { link: '/school/accounts/expense-report', label: 'Expense Report' },
+            { link: '/school/accounts/daily-monthly-report', label: 'Daily/Monthly Accounts Report' },
+            { link: '/school/accounts/overall-summary', label: 'Overall Accounts Summary' },
+            { link: '/school/accounts/group-wise-overall', label: 'Group Wise Overall' },
+        ],
+    },
+    
+    // Store Room Module
+    {
+        label: 'Store Room', icon: InventoryIcon,
+        children: [
+            { link: '/school/store/dashboard', label: 'Dashboard' },
+            { link: '/school/store/rooms', label: 'Rooms' },
+            { link: '/school/inventory/items', label: 'Items' },
+            { link: '/school/store/current-stock', label: 'Current Stock' },
+            { link: '/school/store/transactions', label: 'Transactions' },
+        ],
+    },
+    
+    // Human Resource Module
+    {
+        label: 'Human Resource', icon: PeopleAltIcon,
+        children: [
+            { link: '/school/hr/add-staff', label: 'Add Staff' },
+            { link: '/school/teachers', label: 'Manage Staff' },
+            { link: '/school/hr/payroll', label: 'Payroll' },
+            { link: '/school/hr/staff-attendance', label: 'Staff Attendance' },
+        ],
+    },
+    
+    // Leave Module
+    {
+        label: 'Leave', icon: AssignmentIcon,
+        children: [
+            { link: '/school/leave/type', label: 'Leave Type' },
+            { link: '/school/leave/define-policy', label: 'Define Leave Policy' },
+            { link: '/school/leave/apply-staff', label: 'Apply Staff Leave' },
+            { link: '/school/leave/staff-requests', label: 'Staff Leave Requests' },
+            { link: '/school/leave/staff-balance', label: 'Staff Leave Balance' },
+        ],
+    },
+    
+    // Inventory Module
     {
         label: 'Inventory', icon: InventoryIcon,
         children: [
-            { link: '/school/inventory/items', label: 'Items' },
-            { link: '/school/inventory/issue', label: 'Issue Items' },
-            { link: '/school/inventory/store', label: 'Stores' },
-            { link: '/school/inventory/supplier', label: 'Supplier' },
+            { link: '/school/inventory/item-category', label: 'Item Category' },
+            { link: '/school/inventory/add-item', label: 'Add Item' },
+            { link: '/school/inventory/item-bundle', label: 'Item Bundle' },
+            { link: '/school/inventory/supplier-list', label: 'Suplier List' },
+            { link: '/school/inventory/purchase', label: 'Purchase' },
+            { link: '/school/inventory/sell', label: 'Sell' },
+            { link: '/school/inventory/sell-collection', label: 'Sell Collection Report' },
+            { link: '/school/inventory/cancelled-invoice', label: 'Cancelled Invoice' },
+            { link: '/school/inventory/return-invoice', label: 'Return Invoice Report' },
+            { link: '/school/inventory/item-receive-sell', label: 'Item Receive Sell Report' },
         ],
     },
+    
+    // Curriculum Planning Module
+    {
+        label: 'Curriculum Planning', icon: AutoStoriesIcon,
+        children: [
+            { link: '/school/curriculum/frameworks', label: 'Frameworks' },
+            { link: '/school/curriculum/curriculum-maps', label: 'Curriculum Maps' },
+            { link: '/school/curriculum/resource-library', label: 'Resource Library' },
+            { link: '/school/curriculum/review-dashboard', label: 'Review Dashboard' },
+        ],
+    },
+    
+    // Report Module
+    {
+        label: 'Report', icon: BarChartIcon,
+        children: [
+            { link: '/school/reports/downloads', label: 'Report Downloads' },
+            { link: '/school/reports/campus-feed-engagement', label: 'Campus Feed Engagement' },
+            { link: '/school/reports/student-leave', label: 'Student Leave Report' },
+            { link: '/school/reports/receipt-wise-fee', label: 'Receipt wise Fee collection' },
+            { link: '/school/reports/fee-collected', label: 'Fee Collected Report' },
+            { link: '/school/reports/fee-discount', label: 'Fee Discount Report' },
+            { link: '/school/reports/fee-type-term-wise', label: 'Fee Type/Term Wise Report' },
+            { link: '/school/reports/datewise-fee-collected', label: 'Datewise Fee Collected Report' },
+            { link: '/school/reports/termwise-fee-collected', label: 'Termwise Fee Collected Report' },
+            { link: '/school/reports/fee-balance', label: 'Fee Balance Report' },
+            { link: '/school/reports/termwise-balance', label: 'Termwise Balance Report' },
+            { link: '/school/reports/fee-type-termwise-balance', label: 'Fee Type/Termwise Balance Report' },
+            { link: '/school/reports/fee-adjustment', label: 'Fee Adjustment Report' },
+            { link: '/school/reports/classwise-balance-summary', label: 'Classwise Balance Summary' },
+            { link: '/school/reports/term-wise-fee', label: 'Term Wise Fee Report' },
+            { link: '/school/reports/student-more-balance', label: 'Student with More Balance' },
+            { link: '/school/reports/fee-due-date', label: 'Fee Due Date Report' },
+            { link: '/school/reports/fee-rebate', label: 'Fee Rebate Report' },
+            { link: '/school/reports/deleted-fee-receipt', label: 'Deleted Fee Receipt Report' },
+            { link: '/school/reports/sell-summary', label: 'Sell Summary Report' },
+            { link: '/school/reports/purchase-summary', label: 'Purchase Summary Report' },
+            { link: '/school/reports/inventory-stock', label: 'Inventory Stock Report' },
+            { link: '/school/reports/route-student', label: 'Route Student Report' },
+            { link: '/school/reports/transport-stoppage-fee', label: 'Transport Stoppage Fee Report' },
+        ],
+    },
+    
+    // Timetable Module
+    {
+        label: 'Timetable', icon: AssignmentIcon,
+        children: [
+            { link: '/school/timetable/configurations', label: 'Configurations' },
+            { link: '/school/timetable/subject-requirements', label: 'Subject Requirements' },
+            { link: '/school/timetable/teacher-workload', label: 'Teacher Workload' },
+            { link: '/school/timetable/generate', label: 'Generate Timetable' },
+            { link: '/school/periods', label: 'View Active Timetable' },
+        ],
+    },
+    
+    // Transport Module
     {
         label: 'Transport', icon: DirectionsBusIcon,
         children: [
-            { link: '/school/transport/routes', label: 'Routes' },
+            { link: '/school/transport/routes', label: 'Route' },
+            { link: '/school/transport/stoppage', label: 'Stoppage' },
+            { link: '/school/transport/assign-student', label: 'Assign Student' },
             { link: '/school/transport/vehicles', label: 'Vehicles' },
-            { link: '/school/transport/assign', label: 'Assign Vehicle' },
-            { link: '/school/transport/drivers', label: 'Drivers' },
+            { link: '/school/transport/route-student-sms', label: 'Route Student SMS' },
         ],
     },
+    
+    // Hostel Module
     {
         label: 'Hostel', icon: HotelIcon,
         children: [
-            { link: '/school/hostel/rooms', label: 'Room List' },
-            { link: '/school/hostel/type', label: 'Room Type' },
-            { link: '/school/hostel/allotment', label: 'Room Allotment' },
+            { link: '/school/hostel/room-type', label: 'Room Type' },
+            { link: '/school/hostel/hostels', label: 'Hostels' },
+            { link: '/school/hostel/rooms', label: 'Hostel Rooms' },
+            { link: '/school/hostel/assign-fee', label: 'Assign Hostel Fee' },
         ],
     },
+    
+    // Library Module
     {
-        label: 'Certificate', icon: WorkspacePremiumIcon,
+        label: 'Library', icon: LocalLibraryIcon,
         children: [
-            { link: '/school/certificate/custom', label: 'Custom Certificate' },
-            { link: '/school/certificate/id-card', label: 'ID Card' },
+            { link: '/school/library/book-list', label: 'Book List' },
+            { link: '/school/library/issue-logs', label: 'Issue logs' },
         ],
     },
+    
+    // Online Classes Module
     {
-        label: 'Front CMS', icon: WebIcon,
+        label: 'Online Classes', icon: ComputerIcon,
         children: [
-            { link: '/school/cms/pages', label: 'Pages' },
-            { link: '/school/cms/slider', label: 'Slider' },
-            { link: '/school/cms/gallery', label: 'Gallery' },
-            { link: '/school/cms/events', label: 'Events' },
+            { link: '/school/online-classes/course', label: 'Course' },
+            { link: '/school/online-classes/lesson-report', label: 'Lesson Report' },
+            { link: '/school/online-classes/live-class', label: 'Live Class' },
+            { link: '/school/online-classes/live-dashboard', label: 'Live Class Dashboard' },
+            { link: '/school/online-classes/my-classrooms', label: 'My Classrooms' },
         ],
     },
+    
+    // Academic Content Module
     {
-        label: 'Alumni', icon: GroupsIcon,
+        label: 'Academic Content', icon: AutoStoriesIcon,
         children: [
-            { link: '/school/alumni/list', label: 'Alumni List' },
-            { link: '/school/alumni/registration', label: 'Registration' },
+            { link: '/school/content/content-types', label: 'Content Types' },
+            { link: '/school/study-material/upload', label: 'Upload Content' },
         ],
     },
+    
+    // Import Export Module
     {
-        label: 'Reports', icon: BarChartIcon,
+        label: 'Import Export', icon: DownloadIcon,
         children: [
-            { link: '/school/reports/student-information', label: 'Student Information' },
-            { link: '/school/reports/finance', label: 'Finance' },
-            { link: '/school/reports/attendance', label: 'Attendance' },
-            { link: '/school/reports/examinations', label: 'Examinations' },
-            { link: '/school/reports/human-resource', label: 'Human Resource' },
-            { link: '/school/reports/library', label: 'Library' },
-            { link: '/school/reports/transport', label: 'Transport' },
-            { link: '/school/reports/hostel', label: 'Hostel' },
+            { link: '/school/import/student-data', label: 'Upload Student Data' },
+            { link: '/school/import/student-biometric', label: 'Upload Student Biometric' },
         ],
     },
+    
+    // Access Control Module
     {
-        label: 'System Setting', icon: SettingsIcon,
+        label: 'Access Control', icon: SettingsIcon,
         children: [
-            { link: '/school/settings/general', label: 'General Setting' },
-            { link: '/school/settings/session', label: 'Session Setting' },
-            { link: '/school/settings/roles', label: 'Roles Permissions' },
-            { link: '/school/settings/users', label: 'Users' },
-            { link: '/school/settings/modules', label: 'Modules' },
-            { link: '/school/settings/sidebar-menu', label: 'Sidebar Menu' },
+            { link: '/school/access/control', label: 'Access Control' },
         ],
     },
+    
+    // Parent Accounts Module
+    {
+        label: 'Parent Accounts', icon: GroupsIcon,
+        children: [
+            { link: '/school/parent-accounts', label: 'Parent Accounts' },
+        ],
+    },
+    
+    // Website Configuration Module
+    {
+        label: 'Website Configuration', icon: WebIcon,
+        children: [
+            { link: '/school/website/gallery', label: 'Gallery' },
+            { link: '/school/website/bulletin-board', label: 'Bulletin Board' },
+            { link: '/school/website/public-disclosure', label: 'Public Disclosure' },
+        ],
+    },
+    
+    // Behaviour Module
+    {
+        label: 'Behaviour', icon: AssignmentIcon,
+        children: [
+            { link: '/school/behaviour/quick-log', label: 'Quick Log' },
+            { link: '/school/behaviour/escalation-tickets', label: 'Escalation Tickets' },
+            { link: '/school/behaviour/reports', label: 'Reports' },
+            { link: '/school/behaviour/class-roster', label: 'Class Roster' },
+            { link: '/school/behaviour/categories', label: 'Categories' },
+            { link: '/school/behaviour/escalation-levels', label: 'Escalation Levels' },
+            { link: '/school/behaviour/my-escalations', label: 'My Escalations' },
+            { link: '/school/behaviour/staff-student', label: 'Staff ↔ Student' },
+            { link: '/school/behaviour/my-students', label: 'My Students' },
+        ],
+    },
+    
     { link: '/logout', label: 'Log Out', icon: LogoutIcon },
 ];
 

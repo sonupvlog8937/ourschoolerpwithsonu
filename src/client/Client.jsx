@@ -9,13 +9,14 @@ export default function Client() {
 const theme = useTheme();
 const location = useLocation();
 const isLanding = location.pathname === "/" || location.pathname === "/home";
+const isLoginOrRegister = location.pathname === "/login" || location.pathname === "/register" || location.pathname === "/forgot-password";
   return (
     <>
       {!isLanding && <Navbar />}
       <Box
         component="main"
         sx={{
-          minHeight: "calc(100vh - 70px)",
+          minHeight: isLoginOrRegister ? "auto" : "calc(100vh - 70px)",
           backgroundColor: theme.palette.background.default,
         }}
       >

@@ -10,6 +10,7 @@ const Contact = lazy(() => import("./client/components/contact/Contact"));
 const Login = lazy(() => import("./client/components/login/Login"));
 const Register = lazy(() => import("./client/components/register/Register"));
 const Logout = lazy(() => import("./client/components/logout/Logout"));
+const ForgotPassword = lazy(() => import("./client/components/forgot-password/ForgotPassword"));
 const AllSchoolsPage = lazy(() => import("./client/components/schools/AllSchoolsPage"));
 const SchoolDetailsPage = lazy(() => import("./client/components/schools/SchoolDetailsPage"));
 const ApplyAdmissionPage = lazy(() => import("./client/components/schools/ApplyAdmissionPage"));
@@ -225,6 +226,7 @@ export default function AppRoutes() {
           <Route path="login" element={<Login />} />
           <Route path="register" element={<Register />} />
           <Route path="logout" element={<Logout />} />
+          <Route path="forgot-password" element={<ForgotPassword />} />
           <Route path="schools" element={<AllSchoolsPage />} />
           <Route path="school/:id" element={<SchoolDetailsPage />} />
           <Route path="school/:id/apply" element={<ApplyAdmissionPage />} />
