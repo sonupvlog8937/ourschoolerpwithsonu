@@ -30,6 +30,7 @@ import BarChartIcon from "@mui/icons-material/BarChart";
 import PersonIcon from "@mui/icons-material/Person";
 import LogoutIcon from "@mui/icons-material/Logout";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import Breadcrumb from '../components/Breadcrumb/Breadcrumb';
 import { APP_NAME, LOGO_URL } from "../branding";
 import { AuthContext } from "../context/AuthContext";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
@@ -220,6 +221,7 @@ export default function ViceAdmin() {
       {/* ── Main content ── */}
       <Box component="main" sx={{ flexGrow: 1, minHeight: "100vh" }}>
         <DrawerHeader />
+        <Breadcrumb />
         <Outlet />
       </Box>
     </Box>

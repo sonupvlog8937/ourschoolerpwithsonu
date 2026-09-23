@@ -19,6 +19,7 @@ import ListItemIcon from "@mui/material/ListItemIcon";
 import ListItemText from "@mui/material/ListItemText";
 import Chip from "@mui/material/Chip";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import Breadcrumb from '../components/Breadcrumb/Breadcrumb';
 import DashboardIcon from "@mui/icons-material/Dashboard";
 import SupportAgentIcon from "@mui/icons-material/SupportAgent";
 import PeopleAltIcon from "@mui/icons-material/PeopleAlt";
@@ -85,7 +86,7 @@ export default function Receptionist() {
           })}
         </List>
       </Drawer>
-      <Box component="main" sx={{ flexGrow: 1, minHeight: "100vh" }}><DrawerHeader /><Outlet /></Box>
+      <Box component="main" sx={{ flexGrow: 1, minHeight: "100vh" }}><DrawerHeader /><Breadcrumb /><Outlet /></Box>
     </Box>
   );
 }

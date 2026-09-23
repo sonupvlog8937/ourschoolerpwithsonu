@@ -1,7 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import axios from 'axios';
-
-const API_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5000';
+import { baseUrl } from '../environment';
 
 // Async thunk to fetch school data
 export const fetchSchoolData = createAsyncThunk(
@@ -13,7 +12,7 @@ export const fetchSchoolData = createAsyncThunk(
         throw new Error('No authentication token found');
       }
 
-      const response = await axios.get(`${API_URL}/school/fetch-single`, {
+      const response = await axios.get(`${baseUrl}/school/fetch-single`, {
         headers: {
           Authorization: token,
         },
@@ -26,6 +25,21 @@ export const fetchSchoolData = createAsyncThunk(
       }
     } catch (error) {
       console.error('Error fetching school data:', error);
+      return rejectWithValue(error.response?.data?.message || error.message);
+    }
+  }
+);
+
+export const updateSchoolData = createAsyncThunk(
+  'school/updateSchoolData',
+  async (formData, { rejectWithValue }) => {
+    try {
+      const token = localStorage.getItem('token');
+      const response = await axios.patch(`${baseUrl}/school/update`, formData, {
+        headers: { Authorization: token },
+      });
+      return response.data.data;
+    } catch (error) {
       return rejectWithValue(error.response?.data?.message || error.message);
     }
   }
@@ -62,6 +76,18 @@ const schoolSlice = createSlice({
         state.error = null;
       })
       .addCase(fetchSchoolData.rejected, (state, action) => {
+        state.loading = false;
+        state.error = action.payload;
+      })
+      .addCase(updateSchoolData.pending, (state) => {
+        state.loading = true;
+        state.error = null;
+      })
+      .addCase(updateSchoolData.fulfilled, (state, action) => {
+        state.loading = false;
+        state.data = action.payload;
+      })
+      .addCase(updateSchoolData.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload;
       });

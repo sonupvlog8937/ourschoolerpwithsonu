@@ -52,8 +52,9 @@ import {
 import CustomizedSnackbars from '../../../basic utility components/CustomizedSnackbars';
 import StudentAdmissionDialog from './StudentAdmissionDialog';
 import LoginDetailsDialog from './LoginDetailsDialog';
+import PropTypes from 'prop-types';
 
-const StudentAdmissionList = () => {
+const StudentAdmissionList = ({ pageTitle = 'Student Admission' }) => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const location = useLocation();
@@ -189,7 +190,7 @@ const StudentAdmissionList = () => {
       <Box sx={{ mb: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <Typography variant="h4" sx={{ fontWeight: 600, color: '#6a1b9a' }}>
           <SchoolIcon sx={{ mr: 1, verticalAlign: 'middle', fontSize: 35 }} />
-          Student Admission
+          {pageTitle}
         </Typography>
         <Button
           variant="contained"
@@ -601,3 +602,7 @@ const StudentAdmissionList = () => {
 };
 
 export default StudentAdmissionList;
+
+StudentAdmissionList.propTypes = {
+  pageTitle: PropTypes.string,
+};

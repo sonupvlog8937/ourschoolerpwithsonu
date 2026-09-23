@@ -63,6 +63,7 @@ export default function SuperAdminDashboard() {
 
   const STATS = [
     { label: "Total Schools",      value: stats?.totalSchools,      color: "#1a3c6e", icon: <SchoolIcon sx={{ fontSize: 20, color: "#1a3c6e" }} />, link: "/super-admin/schools" },
+    { label: "Pending Approvals",  value: stats?.pendingSchools || 0, color: "#f59e0b", icon: <SchoolIcon sx={{ fontSize: 20, color: "#f59e0b" }} />, link: "/super-admin/pending-schools" },
     { label: "Total Students",     value: stats?.totalStudents,     color: "#2563b0", icon: <GroupsIcon sx={{ fontSize: 20, color: "#2563b0" }} /> },
     { label: "Total Teachers",     value: stats?.totalTeachers,     color: "#7c3aed", icon: <PeopleAltIcon sx={{ fontSize: 20, color: "#7c3aed" }} /> },
     { label: "Accountants",        value: stats?.totalAccountants,  color: "#0891b2", icon: <AccountBalanceWalletIcon sx={{ fontSize: 20, color: "#0891b2" }} /> },

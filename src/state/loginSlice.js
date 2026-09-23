@@ -5,21 +5,28 @@ export const loginSlice = createSlice({
     name:"login",
     initialState:{
         isLogin:false,
-        isAdmin:false
+        isAdmin:false,
+        user: null
     },
     reducers:{
         login:(state, action)=>{
-            if(action.payload =="ADMIN"){
-                return {isLogin:true, isAdmin:true}
-            }else if(action.payload =="USER"){
-                return {isLogin:true, isAdmin:false}
-            }else{
-                return {isLogin:false, isAdmin:false}
+            const user = action.payload;
+
+            if(user === "ADMIN"){
+                return {isLogin:true, isAdmin:true, user:null};
+            }
+            if(user === "USER"){
+                return {isLogin:true, isAdmin:false, user:null};
             }
 
+            return {
+                isLogin: true,
+                isAdmin: Boolean(user?.isAdmin || user?.role === "ADMIN" || user?.role === "admin"),
+                user: user || null
+            };
         },
         logout:(state)=>{
-            return {isLogin:false, isAdmin:false}
+            return {isLogin:false, isAdmin:false, user:null}
         }
     }
 })

@@ -10,7 +10,7 @@ import { ThemeProvider } from "@mui/material/styles";
 import CssBaseline from "@mui/material/CssBaseline";
 import darkTheme from "./basic utility components/darkTheme";
 import lightTheme from "./basic utility components/lightTheme";
-import ThemeToggleButton from "./basic utility components/ThemeToggleButton";
+// import ThemeToggleButton from "./basic utility components/ThemeToggleButton";
 import ScrollToTop from "./components/system/ScrollToTop";
 import { useContext } from "react";
 import AppRoutes from "./AppRoutes";
@@ -21,7 +21,7 @@ function App() {
   return (
     <ThemeProvider theme={themeDark ? darkTheme : lightTheme}>
       <CssBaseline enableColorScheme />
-      <ThemeToggleButton />
+      {/* <ThemeToggleButton /> */}
       <BrowserRouter>
         <ScrollToTop />
         <AppRoutes />

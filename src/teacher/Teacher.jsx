@@ -18,12 +18,14 @@ import ListItemButton from "@mui/material/ListItemButton";
 import ListItemIcon from "@mui/material/ListItemIcon";
 import ListItemText from "@mui/material/ListItemText";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import Breadcrumb from '../components/Breadcrumb/Breadcrumb';
 import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
 import RecentActorsIcon from "@mui/icons-material/RecentActors";
 import ExplicitIcon from "@mui/icons-material/Explicit";
 import CircleNotificationsIcon from "@mui/icons-material/CircleNotifications";
 import LogoutIcon from "@mui/icons-material/Logout";
 import TheatersIcon from "@mui/icons-material/Theaters";
+import DashboardIcon from "@mui/icons-material/Dashboard";
 import Chip from "@mui/material/Chip";
 import axios from "axios";
 import { APP_NAME, LOGO_URL } from "../branding";
@@ -306,6 +308,7 @@ export default function Teacher() {
       </Drawer>
       <Box component="main" sx={{ flexGrow: 1, minHeight: "100vh" }}>
         <DrawerHeader />
+        <Breadcrumb />
         <Outlet />
       </Box>
     </Box>

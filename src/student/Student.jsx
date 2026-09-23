@@ -19,6 +19,7 @@ import ListItemText from '@mui/material/ListItemText';
 import InboxIcon from '@mui/icons-material/MoveToInbox';
 import MailIcon from '@mui/icons-material/Mail';
 import { Outlet, useNavigate } from "react-router-dom";
+import Breadcrumb from '../components/Breadcrumb/Breadcrumb';
 
 // ICONS
 import DashboardIcon from '@mui/icons-material/Dashboard';
@@ -238,6 +239,7 @@ export default function Student() {
             </Drawer>
             <Box component="main" sx={{ flexGrow: 1 }}>
                 <DrawerHeader />
+                <Breadcrumb />
                 <Outlet />
             </Box>
         </Box>

@@ -1,773 +1,683 @@
-import React, { useMemo, useRef, useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
-  Alert,
-  Box,
-  Button,
-  Card,
-  CardActionArea,
-  CardContent,
-  CardMedia,
-  Chip,
-  CircularProgress,
-  Container,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  Divider,
-  IconButton,
-  LinearProgress,
-  Paper,
-  Skeleton,
-  Stack,
-  TextField,
-  Tooltip as MuiTooltip,
-  Typography,
-  useTheme,
-  alpha,
+  Box, Card, CardContent, Typography, Grid, Avatar, Stack,
+  Chip, CircularProgress, LinearProgress, Divider, IconButton,
+  Paper, alpha, Tooltip,
 } from "@mui/material";
-import Grid2 from "@mui/material/Grid2";
-import axios from "axios";
-import { Bar, Doughnut } from "react-chartjs-2";
 import { useNavigate } from "react-router-dom";
-import PreviewIcon from "@mui/icons-material/Preview";
-import GroupsIcon from "@mui/icons-material/Groups";
-import SchoolIcon from "@mui/icons-material/School";
-import ClassIcon from "@mui/icons-material/Class";
-import MenuBookIcon from "@mui/icons-material/MenuBook";
-import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
-import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
-import HighlightOffIcon from "@mui/icons-material/HighlightOff";
-import TrendingUpIcon from "@mui/icons-material/TrendingUp";
-import CalendarTodayIcon from "@mui/icons-material/CalendarToday";
-import SearchIcon from "@mui/icons-material/Search";
-import CloudUploadIcon from "@mui/icons-material/CloudUpload";
-import PeopleAltIcon from "@mui/icons-material/PeopleAlt";
-
-import {
-  Chart as ChartJS,
-  BarElement,
-  ArcElement,
-  CategoryScale,
-  LinearScale,
-  Tooltip,
-  Legend,
-} from "chart.js";
+import axios from "axios";
 import { baseUrl } from "../../../environment";
-import styled from "@emotion/styled";
-import EditIcon from "@mui/icons-material/Edit";
-import CustomizedSnackbars from "../../../basic utility components/CustomizedSnackbars";
 
-ChartJS.register(CategoryScale, LinearScale, BarElement, ArcElement, Tooltip, Legend);
+// Icons
+import PeopleIcon from "@mui/icons-material/People";
+import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+import CurrencyRupeeIcon from "@mui/icons-material/CurrencyRupee";
+import WarningIcon from "@mui/icons-material/Warning";
+import CakeIcon from "@mui/icons-material/Cake";
+import PersonAddIcon from "@mui/icons-material/PersonAdd";
+import EventIcon from "@mui/icons-material/Event";
+import SchoolIcon from "@mui/icons-material/School";
+import MenuBookIcon from "@mui/icons-material/MenuBook";
+import DirectionsBusIcon from "@mui/icons-material/DirectionsBus";
+import BeachAccessIcon from "@mui/icons-material/BeachAccess";
+import AssignmentIcon from "@mui/icons-material/Assignment";
+import LocalLibraryIcon from "@mui/icons-material/LocalLibrary";
+import MaleIcon from "@mui/icons-material/Male";
+import FemaleIcon from "@mui/icons-material/Female";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 
-// ── KPI Card ─────────────────────────────────────────────────────────────────
-const KpiCard = ({ label, value, icon, color, subtitle, onClick, loading }) => (
-  <Card
-    elevation={0}
-    sx={{
-      borderRadius: 3,
-      border: "1px solid",
-      borderColor: "divider",
-      overflow: "hidden",
-      cursor: onClick ? "pointer" : "default",
-      transition: "box-shadow 0.2s, transform 0.2s",
-      "&:hover": onClick ? { boxShadow: "0 6px 24px rgba(0,0,0,0.10)", transform: "translateY(-2px)" } : {},
-    }}
-    onClick={onClick}
-  >
-    <Box sx={{ display: "flex", height: "100%" }}>
-      {/* Colored left accent */}
-      <Box sx={{ width: 5, bgcolor: color, flexShrink: 0, borderRadius: "0 0 0 0" }} />
-      <CardContent sx={{ flex: 1, py: 2, px: 2 }}>
-        <Stack direction="row" alignItems="flex-start" justifyContent="space-between">
-          <Box>
-            <Typography variant="caption" sx={{ color: "text.secondary", fontWeight: 600, textTransform: "uppercase", letterSpacing: 0.6, fontSize: 10 }}>
-              {label}
+// Color theme - White & Yellow/Orange
+const THEME = {
+  primary: "#ff6b35",      // Orange
+  secondary: "#ffa726",    // Light orange
+  success: "#4caf50",      // Green
+  warning: "#ff9800",      // Yellow-orange
+  error: "#ef5350",        // Red
+  info: "#29b6f6",         // Blue
+  purple: "#9c27b0",       // Purple
+  bg: "#ffffff",           // White background
+  cardBg: "#ffffff",       // White cards
+  border: "#f5f5f5",       // Light gray border
+};
+
+// Stat Card Component
+function StatCard({ icon, title, value, subtitle, color, onClick, loading }) {
+  return (
+    <Card
+      elevation={0}
+      onClick={onClick}
+      sx={{
+        height: "100%",
+        border: "1px solid #f0f0f0",
+        borderRadius: 2,
+        cursor: onClick ? "pointer" : "default",
+        transition: "all 0.2s",
+        position: "relative",
+        overflow: "hidden",
+        "&:hover": onClick ? {
+          boxShadow: `0 4px 20px ${alpha(color, 0.15)}`,
+          transform: "translateY(-2px)",
+        } : {},
+        "&::before": {
+          content: '""',
+          position: "absolute",
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 3,
+          bgcolor: color,
+        },
+      }}
+    >
+      <CardContent sx={{ p: 2.5 }}>
+        <Stack direction="row" spacing={2} alignItems="flex-start">
+          <Avatar
+            sx={{
+              width: 48,
+              height: 48,
+              bgcolor: alpha(color, 0.12),
+              color: color,
+            }}
+          >
+            {icon}
+          </Avatar>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography
+              variant="caption"
+              sx={{
+                color: "text.secondary",
+                fontWeight: 600,
+                textTransform: "uppercase",
+                fontSize: "0.7rem",
+                letterSpacing: "0.5px",
+              }}
+            >
+              {title}
             </Typography>
             {loading ? (
-              <Skeleton width={60} height={36} />
+              <Box sx={{ width: 80, height: 32, bgcolor: "#f5f5f5", borderRadius: 1, mt: 0.5 }} />
             ) : (
-              <Typography variant="h4" sx={{ fontWeight: 800, lineHeight: 1.1, color: "text.primary" }}>
+              <Typography
+                variant="h4"
+                sx={{
+                  fontWeight: 800,
+                  color: color,
+                  lineHeight: 1.2,
+                  mt: 0.5,
+                  fontSize: "1.8rem",
+                }}
+              >
                 {value ?? 0}
               </Typography>
             )}
             {subtitle && (
-              <Typography variant="caption" sx={{ color: "text.secondary" }}>
+              <Typography variant="caption" sx={{ color: "text.secondary", mt: 0.5, display: "block" }}>
                 {subtitle}
               </Typography>
             )}
           </Box>
-          <Box
-            sx={{
-              width: 42,
-              height: 42,
-              borderRadius: 2,
-              bgcolor: alpha(color, 0.12),
-              color: color,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              flexShrink: 0,
-            }}
-          >
-            {icon}
-          </Box>
+          {onClick && (
+            <IconButton size="small" sx={{ color: color }}>
+              <ArrowForwardIcon fontSize="small" />
+            </IconButton>
+          )}
         </Stack>
       </CardContent>
-    </Box>
-  </Card>
-);
+    </Card>
+  );
+}
 
-// ── Section Header ────────────────────────────────────────────────────────────
-const SectionHeader = ({ title, subtitle, action }) => (
-  <Stack direction="row" alignItems="flex-start" justifyContent="space-between" spacing={1} sx={{ mb: 2 }}>
-    <Box>
-      <Typography variant="h6" sx={{ fontWeight: 800, lineHeight: 1.2 }}>{title}</Typography>
-      {subtitle && <Typography variant="caption" color="text.secondary">{subtitle}</Typography>}
-    </Box>
-    {action}
-  </Stack>
-);
-
-// ── SchoolDashboard ───────────────────────────────────────────────────────────
-const SchoolDashboard = () => {
-  const theme = useTheme();
-  const navigate = useNavigate();
-  const isDark = theme.palette.mode === "dark";
-
-  const [totalStudents, setTotalStudents]   = useState(0);
-  const [totalTeachers, setTotalTeachers]   = useState(0);
-  const [classes, setClasses]               = useState([]);
-  const [subjects, setSubjects]             = useState([]);
-  const [schoolDetails, setSchoolDetails]   = useState(null);
-  const [schoolName, setSchoolName]         = useState("");
-  const [schooImage, setSchoolImage]        = useState("");
-  const [schoolAttendanceSummary, setSchoolAttendanceSummary] = useState({
-    totalStudents: 0, presentCount: 0, absentCount: 0,
-    attendancePercentage: 0, latestAttendanceDate: null,
-  });
-  const [schoolEdit, setSchoolEdit] = useState(false);
-  const [preview, setPreview]       = useState(false);
-  const [loading, setLoading]       = useState(true);
-  const [loadError, setLoadError]   = useState("");
-  const [saving, setSaving]         = useState(false);
-  const [classesQuery, setClassesQuery]   = useState("");
-  const [subjectsQuery, setSubjectsQuery] = useState("");
-  const [message, setMessage] = useState("");
-  const [type, setType]       = useState("success");
-  const resetMessage = () => setMessage("");
-
-  const dummyData = {
-    totalStudents: 120, totalTeachers: 15,
-    classes:  [{ _id: "1", class_text: "Class 1" }, { _id: "2", class_text: "Class 2" }, { _id: "3", class_text: "Class 3" }, { _id: "4", class_text: "Class 4" }],
-    subjects: [{ _id: "1", subject_name: "Mathematics" }, { _id: "2", subject_name: "Science" }, { _id: "3", subject_name: "History" }, { _id: "4", subject_name: "Geography" }],
-  };
-
-  useEffect(() => {
-    const fetchData = async () => {
-      setLoading(true); setLoadError("");
-      try {
-        const [studentRes, teacherRes, classesRes, subjectsRes, schoolData, attendanceRes] = await Promise.all([
-          axios.get(`${baseUrl}/student/fetch-with-query`, { params: {} }),
-          axios.get(`${baseUrl}/teacher/fetch-with-query`, { params: {} }),
-          axios.get(`${baseUrl}/class/fetch-all`),
-          axios.get(`${baseUrl}/subject/fetch-all`),
-          axios.get(`${baseUrl}/school/fetch-single`),
-          axios.get(`${baseUrl}/attendance/school/overview`, { params: { page: 1, limit: 1 } }),
-        ]);
-        setSchoolDetails(schoolData.data.data);
-        setSchoolName(schoolData.data.data.school_name);
-        setSchoolImage(schoolData.data.data.school_image);
-        setTotalStudents(studentRes.data.data.length);
-        setTotalTeachers(teacherRes.data.data.length);
-        setSchoolAttendanceSummary(attendanceRes.data.schoolSummary || { totalStudents: studentRes.data.data.length || 0, presentCount: 0, absentCount: 0, attendancePercentage: 0, latestAttendanceDate: null });
-        setClasses(classesRes.data.data || dummyData.classes);
-        setSubjects(subjectsRes.data.data || dummyData.subjects);
-      } catch {
-        setLoadError("Unable to load dashboard data. Showing fallback data.");
-        setTotalStudents(dummyData.totalStudents);
-        setTotalTeachers(dummyData.totalTeachers);
-        setSchoolAttendanceSummary({ totalStudents: dummyData.totalStudents, presentCount: 0, absentCount: dummyData.totalStudents, attendancePercentage: 0, latestAttendanceDate: null });
-        setClasses(dummyData.classes);
-        setSubjects(dummyData.subjects);
-      } finally { setLoading(false); }
-    };
-    fetchData();
-  }, [message]);
-
-  const [file, setFile]         = useState(null);
-  const [imageUrl, setImageUrl] = useState(null);
-  const fileInputRef            = useRef(null);
-
-  const getSchoolImageSrc = (imageValue) => {
-    if (!imageValue) return "";
-    if (/^https?:\/\//i.test(imageValue)) return imageValue;
-    return `${baseUrl.replace(/\/api\/?$/, "")}/images/uploaded/school/${imageValue}`;
-  };
-
-  const addImage = (e) => {
-    const f = e.target.files[0];
-    if (f) { setFile(f); setImageUrl(URL.createObjectURL(f)); }
-  };
-
-  const handleClearFile = () => {
-    if (fileInputRef.current) fileInputRef.current.value = "";
-    setFile(null);
-  };
-
-  const handleSchoolEdit = () => { setSchoolEdit(true); setImageUrl(null); };
-
-  const handleSubmit = (e) => {
-    e.preventDefault(); setSaving(true);
-    const fd = new FormData();
-    fd.append("school_name", schoolName);
-    if (file) fd.append("image", file, file.name);
-    axios.patch(`${baseUrl}/school/update`, fd)
-      .then((r) => { setMessage(r.data.message); setType("success"); handleClearFile(); setSchoolEdit(false); })
-      .catch((err) => { setMessage(err.response?.data?.message || "Error saving"); setType("error"); })
-      .finally(() => setSaving(false));
-  };
-
-  // ── Filtered + chart data ──────────────────────────────────────────────────
-  const filteredClasses = useMemo(() => {
-    const q = classesQuery.trim().toLowerCase();
-    return q ? (classes || []).filter((c) => c.class_text?.toLowerCase().includes(q)) : classes;
-  }, [classes, classesQuery]);
-
-  const filteredSubjects = useMemo(() => {
-    const q = subjectsQuery.trim().toLowerCase();
-    return q ? (subjects || []).filter((s) => s.subject_name?.toLowerCase().includes(q)) : subjects;
-  }, [subjects, subjectsQuery]);
-
-  const classesChartData = useMemo(() => ({
-    labels: filteredClasses.slice(0, 10).map((c) => c.class_text),
-    datasets: [{
-      label: "Classes", data: filteredClasses.slice(0, 10).map(() => 1),
-      backgroundColor: "rgba(37,99,235,0.50)", borderColor: "rgba(37,99,235,1)", borderWidth: 1.5, borderRadius: 4,
-    }],
-  }), [filteredClasses]);
-
-  const subjectsChartData = useMemo(() => ({
-    labels: filteredSubjects.slice(0, 10).map((s) => s.subject_name),
-    datasets: [{
-      label: "Subjects", data: filteredSubjects.slice(0, 10).map(() => 1),
-      backgroundColor: "rgba(217,70,239,0.50)", borderColor: "rgba(217,70,239,1)", borderWidth: 1.5, borderRadius: 4,
-    }],
-  }), [filteredSubjects]);
-
-  const attendanceDonutData = useMemo(() => ({
-    labels: ["Present", "Absent"],
-    datasets: [{
-      data: [schoolAttendanceSummary.presentCount || 0, schoolAttendanceSummary.absentCount || 0],
-      backgroundColor: ["rgba(5,150,105,0.85)", "rgba(220,38,38,0.80)"],
-      borderColor: ["#059669", "#dc2626"],
-      borderWidth: 2, hoverOffset: 4,
-    }],
-  }), [schoolAttendanceSummary]);
-
-  const attendancePct = Math.round(schoolAttendanceSummary.attendancePercentage || 0);
-
-  const kpis = useMemo(() => [
-    { label: "Total Students",  value: totalStudents,                            icon: <GroupsIcon fontSize="small" />,              color: "#2563eb", path: "/school/students" },
-    { label: "Total Teachers",  value: totalTeachers,                            icon: <SchoolIcon fontSize="small" />,              color: "#7c3aed", path: "/school/teachers" },
-    { label: "Classes",         value: classes?.length || 0,                     icon: <ClassIcon fontSize="small" />,               color: "#0f766e", path: "/school/class" },
-    { label: "Subjects",        value: subjects?.length || 0,                    icon: <MenuBookIcon fontSize="small" />,            color: "#b45309", path: "/school/subject" },
-    { label: "Present Today",   value: schoolAttendanceSummary.presentCount,     icon: <CheckCircleOutlineIcon fontSize="small" />,  color: "#059669", path: "/school/attendance" },
-    { label: "Absent Today",    value: schoolAttendanceSummary.absentCount,      icon: <HighlightOffIcon fontSize="small" />,        color: "#dc2626", path: "/school/attendance" },
-  ], [totalStudents, totalTeachers, classes, subjects, schoolAttendanceSummary]);
-
-  const chartBarOptions = {
-    responsive: true, maintainAspectRatio: false,
-    plugins: { legend: { display: false } },
-    scales: {
-      y: { display: false, grid: { display: false } },
-      x: { grid: { display: false }, ticks: { font: { size: 11 }, maxRotation: 30 } },
-    },
-  };
-
-  // ── Quick action nav items ────────────────────────────────────────────────
-  const quickNav = [
-    { label: "Students",   path: "/school/students",   icon: <GroupsIcon fontSize="small" />,   color: "#2563eb" },
-    { label: "Teachers",   path: "/school/teachers",   icon: <SchoolIcon fontSize="small" />,   color: "#7c3aed" },
-    { label: "Attendance", path: "/school/attendance", icon: <CalendarTodayIcon fontSize="small" />, color: "#059669" },
-    { label: "Classes",    path: "/school/class",      icon: <ClassIcon fontSize="small" />,    color: "#0f766e" },
-    { label: "Subjects",   path: "/school/subject",    icon: <MenuBookIcon fontSize="small" />, color: "#b45309" },
-  ];
-
-  const schoolInitials = schoolDetails?.school_name
-    ? schoolDetails.school_name.split(" ").slice(0, 2).map((w) => w[0]).join("").toUpperCase()
-    : "SC";
-
+// Summary Card Component
+function SummaryCard({ icon, value, label, color }) {
   return (
-    <Box sx={{ py: 3, minHeight: "100vh", bgcolor: isDark ? "#0f1117" : "#f8fafc" }}>
-      {message && <CustomizedSnackbars reset={resetMessage} type={type} message={message} />}
-
-      <Container maxWidth="xl">
-        <Stack spacing={3}>
-
-          {/* ── Page Header ── */}
-          <Stack direction={{ xs: "column", md: "row" }} spacing={2} alignItems={{ xs: "flex-start", md: "center" }} justifyContent="space-between">
-            <Box>
-              <Typography variant="h4" sx={{ fontWeight: 900, letterSpacing: -0.5, color: "text.primary" }}>
-                Dashboard
-              </Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.3 }}>
-                {schoolDetails?.school_name ? `Welcome back — ${schoolDetails.school_name}` : "School overview & quick actions"}
-              </Typography>
-            </Box>
-
-            {/* Quick nav pills */}
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-              {quickNav.map((n) => (
-                <Button
-                  key={n.label}
-                  size="small"
-                  startIcon={<Box sx={{ color: n.color, display: "flex" }}>{n.icon}</Box>}
-                  onClick={() => navigate(n.path)}
-                  sx={{
-                    borderRadius: "20px",
-                    textTransform: "none",
-                    fontWeight: 700,
-                    fontSize: 13,
-                    px: 1.5,
-                    py: 0.6,
-                    border: "1px solid",
-                    borderColor: "divider",
-                    color: "text.primary",
-                    bgcolor: "background.paper",
-                    "&:hover": { bgcolor: alpha(n.color, 0.07), borderColor: n.color },
-                  }}
-                >
-                  {n.label}
-                </Button>
-              ))}
-            </Stack>
-          </Stack>
-
-          {loadError && <Alert severity="warning" sx={{ borderRadius: 2 }}>{loadError}</Alert>}
-
-          {/* ── School Banner ── */}
-          <Card elevation={0} sx={{ borderRadius: 3, border: "1px solid", borderColor: "divider", overflow: "hidden" }}>
-            {loading ? (
-              <Skeleton variant="rectangular" height={200} />
-            ) : (
-              <Box sx={{ position: "relative", height: { xs: 160, sm: 200 } }}>
-                {schoolDetails?.school_image ? (
-                  <CardMedia
-                    component="img"
-                    image={getSchoolImageSrc(schoolDetails.school_image)}
-                    alt={`${schoolDetails.school_name || "School"} cover`}
-                    sx={{ height: "100%", width: "100%", objectFit: "cover" }}
-                  />
-                ) : (
-                  <Box sx={{ height: "100%", background: "linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 40%, #0891b2 100%)" }} />
-                )}
-
-                {/* Gradient overlay */}
-                <Box sx={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(2,6,23,0.05) 0%, rgba(2,6,23,0.65) 100%)" }} />
-
-                {/* Content */}
-                <Box sx={{ position: "absolute", inset: 0, display: "flex", alignItems: "flex-end", px: { xs: 2, sm: 3 }, pb: { xs: 2, sm: 2.5 } }}>
-                  <Stack direction={{ xs: "column", sm: "row" }} spacing={{ xs: 1.5, sm: 2 }} alignItems={{ xs: "flex-start", sm: "center" }} justifyContent="space-between" sx={{ width: "100%" }}>
-                    {/* School identity */}
-                    <Stack direction="row" spacing={1.5} alignItems="center">
-                      {/* School logo / initials avatar */}
-                      <Box sx={{
-                        width: { xs: 48, sm: 60 }, height: { xs: 48, sm: 60 },
-                        borderRadius: 2, border: "2.5px solid rgba(255,255,255,0.85)",
-                        bgcolor: "rgba(255,255,255,0.15)", backdropFilter: "blur(8px)",
-                        display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
-                      }}>
-                        <Typography sx={{ fontWeight: 900, fontSize: { xs: 16, sm: 20 }, color: "#fff" }}>
-                          {schoolInitials}
-                        </Typography>
-                      </Box>
-                      <Box>
-                        <Typography variant="h5" sx={{ fontWeight: 900, color: "#fff", lineHeight: 1.1, fontSize: { xs: 16, sm: 22 } }}>
-                          {schoolDetails?.school_name || "Your School"}
-                        </Typography>
-                        <Stack direction="row" spacing={1} alignItems="center" mt={0.3}>
-                          <PeopleAltIcon sx={{ fontSize: 13, color: "rgba(255,255,255,0.75)" }} />
-                          <Typography variant="caption" sx={{ color: "rgba(255,255,255,0.85)" }}>
-                            {totalStudents} Students · {totalTeachers} Teachers
-                          </Typography>
-                        </Stack>
-                      </Box>
-                    </Stack>
-
-                    {/* Action buttons */}
-                    <Stack direction="row" spacing={1} flexShrink={0}>
-                      <MuiTooltip title="Preview cover">
-                        <span>
-                          <IconButton
-                            onClick={() => setPreview(true)}
-                            disabled={!schoolDetails?.school_image}
-                            size="small"
-                            sx={{ bgcolor: "rgba(255,255,255,0.18)", color: "#fff", backdropFilter: "blur(6px)", "&:hover": { bgcolor: "rgba(255,255,255,0.30)" }, "&:disabled": { opacity: 0.4 } }}
-                          >
-                            <PreviewIcon fontSize="small" />
-                          </IconButton>
-                        </span>
-                      </MuiTooltip>
-                      <Button
-                        onClick={handleSchoolEdit}
-                        size="small"
-                        variant="contained"
-                        startIcon={<EditIcon fontSize="small" />}
-                        sx={{
-                          borderRadius: "20px", boxShadow: "none", textTransform: "none", fontWeight: 700,
-                          bgcolor: "rgba(255,255,255,0.92)", color: "#1e3a8a",
-                          "&:hover": { bgcolor: "#fff", boxShadow: "none" },
-                        }}
-                      >
-                        Edit Profile
-                      </Button>
-                    </Stack>
-                  </Stack>
-                </Box>
-              </Box>
-            )}
-          </Card>
-
-          {/* ── KPI Grid ── */}
-          <Grid2 container spacing={2}>
-            {kpis.map((kpi) => (
-              <Grid2 key={kpi.label} size={{ xs: 6, sm: 4, md: 2 }}>
-                <KpiCard
-                  label={kpi.label}
-                  value={kpi.value}
-                  icon={kpi.icon}
-                  color={kpi.color}
-                  loading={loading}
-                  onClick={() => navigate(kpi.path)}
-                />
-              </Grid2>
-            ))}
-          </Grid2>
-
-          {/* ── Attendance Overview + Stats ── */}
-          <Grid2 container spacing={2}>
-            {/* Donut chart */}
-            <Grid2 size={{ xs: 12, md: 4 }}>
-              <Card elevation={0} sx={{ borderRadius: 3, border: "1px solid", borderColor: "divider", height: "100%", p: 2.5 }}>
-                <SectionHeader
-                  title="Today's Attendance"
-                  subtitle={schoolAttendanceSummary.latestAttendanceDate
-                    ? `As of ${new Date(schoolAttendanceSummary.latestAttendanceDate).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}`
-                    : "No attendance recorded today"}
-                />
-
-                {loading ? (
-                  <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}>
-                    <Skeleton variant="circular" width={160} height={160} />
-                  </Box>
-                ) : (schoolAttendanceSummary.presentCount + schoolAttendanceSummary.absentCount) > 0 ? (
-                  <Box sx={{ position: "relative", maxWidth: 200, mx: "auto", my: 1 }}>
-                    <Doughnut
-                      data={attendanceDonutData}
-                      options={{
-                        cutout: "72%",
-                        plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx) => ` ${ctx.label}: ${ctx.parsed}` } } },
-                      }}
-                    />
-                    {/* Center label */}
-                    <Box sx={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
-                      <Typography variant="h4" sx={{ fontWeight: 900, lineHeight: 1, color: attendancePct >= 75 ? "#059669" : "#dc2626" }}>
-                        {attendancePct}%
-                      </Typography>
-                      <Typography variant="caption" sx={{ color: "text.secondary" }}>present</Typography>
-                    </Box>
-                  </Box>
-                ) : (
-                  <Box sx={{ py: 3, textAlign: "center" }}>
-                    <CalendarTodayIcon sx={{ fontSize: 40, color: "text.disabled", mb: 1 }} />
-                    <Typography variant="body2" color="text.secondary">No attendance data for today</Typography>
-                  </Box>
-                )}
-
-                {/* Present / Absent breakdown */}
-                <Divider sx={{ my: 1.5 }} />
-                <Stack spacing={1}>
-                  {[
-                    { label: "Present", value: schoolAttendanceSummary.presentCount, color: "#059669" },
-                    { label: "Absent",  value: schoolAttendanceSummary.absentCount,  color: "#dc2626" },
-                  ].map((row) => (
-                    <Stack key={row.label} direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
-                      <Stack direction="row" alignItems="center" spacing={0.8}>
-                        <Box sx={{ width: 10, height: 10, borderRadius: "50%", bgcolor: row.color }} />
-                        <Typography variant="body2" color="text.secondary">{row.label}</Typography>
-                      </Stack>
-                      <Typography variant="body2" sx={{ fontWeight: 700 }}>{row.value}</Typography>
-                    </Stack>
-                  ))}
-                  <Divider />
-                  <Stack direction="row" alignItems="center" justifyContent="space-between">
-                    <Typography variant="body2" color="text.secondary">Total</Typography>
-                    <Typography variant="body2" sx={{ fontWeight: 700 }}>{schoolAttendanceSummary.totalStudents}</Typography>
-                  </Stack>
-
-                  {/* Progress bar */}
-                  <Box>
-                    <LinearProgress
-                      variant="determinate"
-                      value={attendancePct}
-                      sx={{
-                        height: 8, borderRadius: 4,
-                        bgcolor: "#fee2e2",
-                        "& .MuiLinearProgress-bar": { bgcolor: "#059669", borderRadius: 4 },
-                      }}
-                    />
-                    <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: "block" }}>
-                      {attendancePct}% attendance rate
-                    </Typography>
-                  </Box>
-                </Stack>
-
-                <Button
-                  fullWidth size="small"
-                  endIcon={<ArrowForwardIcon fontSize="small" />}
-                  onClick={() => navigate("/school/attendance")}
-                  sx={{ mt: 2, borderRadius: 2, textTransform: "none", fontWeight: 700, border: "1px solid", borderColor: "divider" }}
-                >
-                  View Full Attendance
-                </Button>
-              </Card>
-            </Grid2>
-
-            {/* Classes chart */}
-            <Grid2 size={{ xs: 12, sm: 6, md: 4 }}>
-              <Card elevation={0} sx={{ borderRadius: 3, border: "1px solid", borderColor: "divider", p: 2.5, height: "100%" }}>
-                <SectionHeader
-                  title={`Classes`}
-                  subtitle={`${filteredClasses.length} of ${classes.length} total`}
-                  action={
-                    <TextField
-                      value={classesQuery}
-                      onChange={(e) => setClassesQuery(e.target.value)}
-                      size="small"
-                      placeholder="Search…"
-                      InputProps={{ startAdornment: <SearchIcon sx={{ fontSize: 16, mr: 0.5, color: "text.secondary" }} /> }}
-                      sx={{ width: 130 }}
-                    />
-                  }
-                />
-
-                {loading ? (
-                  <Skeleton variant="rectangular" height={180} sx={{ borderRadius: 2 }} />
-                ) : (
-                  <Box sx={{ height: 180 }}>
-                    <Bar data={classesChartData} options={chartBarOptions} />
-                  </Box>
-                )}
-
-                <Divider sx={{ my: 1.5 }} />
-
-                <Box sx={{ maxHeight: 100, overflow: "auto" }}>
-                  <Stack direction="row" spacing={0.7} flexWrap="wrap" useFlexGap>
-                    {filteredClasses.slice(0, 16).map((c) => (
-                      <Chip
-                        key={c._id || c.class_text}
-                        label={c.class_text}
-                        size="small"
-                        sx={{ fontSize: 11, height: 22, bgcolor: alpha("#2563eb", 0.08), color: "#2563eb", fontWeight: 600, mb: 0.5 }}
-                      />
-                    ))}
-                    {!loading && filteredClasses.length === 0 && (
-                      <Typography variant="caption" color="text.secondary">No classes match.</Typography>
-                    )}
-                  </Stack>
-                </Box>
-
-                <Button
-                  fullWidth size="small"
-                  endIcon={<ArrowForwardIcon fontSize="small" />}
-                  onClick={() => navigate("/school/class")}
-                  sx={{ mt: 1.5, borderRadius: 2, textTransform: "none", fontWeight: 700, border: "1px solid", borderColor: "divider" }}
-                >
-                  Manage Classes
-                </Button>
-              </Card>
-            </Grid2>
-
-            {/* Subjects chart */}
-            <Grid2 size={{ xs: 12, sm: 6, md: 4 }}>
-              <Card elevation={0} sx={{ borderRadius: 3, border: "1px solid", borderColor: "divider", p: 2.5, height: "100%" }}>
-                <SectionHeader
-                  title="Subjects"
-                  subtitle={`${filteredSubjects.length} of ${subjects.length} total`}
-                  action={
-                    <TextField
-                      value={subjectsQuery}
-                      onChange={(e) => setSubjectsQuery(e.target.value)}
-                      size="small"
-                      placeholder="Search…"
-                      InputProps={{ startAdornment: <SearchIcon sx={{ fontSize: 16, mr: 0.5, color: "text.secondary" }} /> }}
-                      sx={{ width: 130 }}
-                    />
-                  }
-                />
-
-                {loading ? (
-                  <Skeleton variant="rectangular" height={180} sx={{ borderRadius: 2 }} />
-                ) : (
-                  <Box sx={{ height: 180 }}>
-                    <Bar data={subjectsChartData} options={chartBarOptions} />
-                  </Box>
-                )}
-
-                <Divider sx={{ my: 1.5 }} />
-
-                <Box sx={{ maxHeight: 100, overflow: "auto" }}>
-                  <Stack direction="row" spacing={0.7} flexWrap="wrap" useFlexGap>
-                    {filteredSubjects.slice(0, 16).map((s) => (
-                      <Chip
-                        key={s._id || s.subject_name}
-                        label={s.subject_name}
-                        size="small"
-                        sx={{ fontSize: 11, height: 22, bgcolor: alpha("#d946ef", 0.08), color: "#a21caf", fontWeight: 600, mb: 0.5 }}
-                      />
-                    ))}
-                    {!loading && filteredSubjects.length === 0 && (
-                      <Typography variant="caption" color="text.secondary">No subjects match.</Typography>
-                    )}
-                  </Stack>
-                </Box>
-
-                <Button
-                  fullWidth size="small"
-                  endIcon={<ArrowForwardIcon fontSize="small" />}
-                  onClick={() => navigate("/school/subject")}
-                  sx={{ mt: 1.5, borderRadius: 2, textTransform: "none", fontWeight: 700, border: "1px solid", borderColor: "divider" }}
-                >
-                  Manage Subjects
-                </Button>
-              </Card>
-            </Grid2>
-          </Grid2>
-
-          {/* ── Quick Actions row ── */}
-          <Card elevation={0} sx={{ borderRadius: 3, border: "1px solid", borderColor: "divider", p: 2.5 }}>
-            <SectionHeader title="Quick Actions" subtitle="Jump to frequently used sections" />
-            <Grid2 container spacing={1.5}>
-              {[
-                { label: "Add Student",    path: "/school/students/add",   color: "#2563eb", icon: <GroupsIcon /> },
-                { label: "Add Teacher",    path: "/school/teachers/add",   color: "#7c3aed", icon: <SchoolIcon /> },
-                { label: "Mark Attendance",path: "/school/attendance",     color: "#059669", icon: <CalendarTodayIcon /> },
-                { label: "Add Class",      path: "/school/class",          color: "#0f766e", icon: <ClassIcon /> },
-                { label: "Add Subject",    path: "/school/subject",        color: "#b45309", icon: <MenuBookIcon /> },
-                { label: "View Reports",   path: "/school/reports",        color: "#0891b2", icon: <TrendingUpIcon /> },
-              ].map((action) => (
-                <Grid2 key={action.label} size={{ xs: 6, sm: 4, md: 2 }}>
-                  <Card
-                    elevation={0}
-                    onClick={() => navigate(action.path)}
-                    sx={{
-                      borderRadius: 2.5, border: "1px solid", borderColor: "divider",
-                      p: 1.8, textAlign: "center", cursor: "pointer",
-                      transition: "all 0.18s ease",
-                      "&:hover": { borderColor: action.color, bgcolor: alpha(action.color, 0.05), transform: "translateY(-2px)" },
-                    }}
-                  >
-                    <Box sx={{ color: action.color, display: "flex", justifyContent: "center", mb: 0.8 }}>{action.icon}</Box>
-                    <Typography variant="caption" sx={{ fontWeight: 700, color: "text.primary", display: "block", lineHeight: 1.2 }}>
-                      {action.label}
-                    </Typography>
-                  </Card>
-                </Grid2>
-              ))}
-            </Grid2>
-          </Card>
-
-        </Stack>
-      </Container>
-
-      {/* ── Preview Dialog ── */}
-      <Dialog open={preview} onClose={() => setPreview(false)} maxWidth="lg" fullWidth PaperProps={{ sx: { borderRadius: 3 } }}>
-        <DialogTitle sx={{ fontWeight: 800 }}>Cover Preview</DialogTitle>
-        <DialogContent dividers sx={{ p: 0, bgcolor: "#000" }}>
-          {schoolDetails?.school_image ? (
-            <CardMedia component="img" image={getSchoolImageSrc(schooImage)} alt="Preview" sx={{ width: "100%", maxHeight: "75vh", objectFit: "contain" }} />
-          ) : (
-            <Box sx={{ p: 3 }}><Alert severity="info">No cover image found.</Alert></Box>
-          )}
-        </DialogContent>
-        <DialogActions sx={{ p: 2 }}>
-          <Button onClick={() => setPreview(false)} variant="outlined" sx={{ borderRadius: 2, textTransform: "none", fontWeight: 700 }}>Close</Button>
-        </DialogActions>
-      </Dialog>
-
-      {/* ── Edit Dialog ── */}
-      <Dialog
-        open={schoolEdit}
-        onClose={() => (saving ? null : setSchoolEdit(false))}
-        maxWidth="sm" fullWidth
-        PaperProps={{ sx: { borderRadius: 3 } }}
-      >
-        <DialogTitle sx={{ fontWeight: 800 }}>Update School Profile</DialogTitle>
-        <DialogContent dividers>
-          <Stack spacing={2.5}>
-            <Alert severity="info" sx={{ borderRadius: 2 }}>
-              Updating the school name or cover image will reflect across the platform.
-            </Alert>
-
-            {/* Image upload zone */}
-            <Box>
-              <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>Cover Image</Typography>
-              <Box
-                component="label"
-                sx={{
-                  display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
-                  border: "2px dashed", borderColor: imageUrl ? "#2563eb" : "divider",
-                  borderRadius: 2.5, p: 3, cursor: "pointer",
-                  bgcolor: imageUrl ? alpha("#2563eb", 0.04) : "background.paper",
-                  transition: "all 0.2s", "&:hover": { borderColor: "#2563eb", bgcolor: alpha("#2563eb", 0.04) },
-                }}
-              >
-                <input type="file" hidden accept="image/*" ref={fileInputRef} onChange={addImage} />
-                <CloudUploadIcon sx={{ fontSize: 36, color: imageUrl ? "#2563eb" : "text.disabled", mb: 1 }} />
-                <Typography variant="body2" sx={{ fontWeight: 600, color: imageUrl ? "#2563eb" : "text.secondary" }}>
-                  {imageUrl ? "Change image" : "Click to upload cover image"}
-                </Typography>
-                <Typography variant="caption" color="text.secondary">PNG, JPG up to 5MB</Typography>
-              </Box>
-
-              {imageUrl && (
-                <Box sx={{ mt: 1.5, position: "relative" }}>
-                  <CardMedia
-                    component="img" image={imageUrl} alt="Preview"
-                    sx={{ borderRadius: 2, maxHeight: 220, objectFit: "cover", width: "100%" }}
-                  />
-                  <Button
-                    size="small" onClick={handleClearFile}
-                    sx={{ position: "absolute", top: 8, right: 8, minWidth: 0, borderRadius: "50%", width: 30, height: 30, bgcolor: "rgba(0,0,0,0.55)", color: "#fff", "&:hover": { bgcolor: "rgba(0,0,0,0.75)" }, fontSize: 16, p: 0 }}
-                  >✕</Button>
-                </Box>
-              )}
-            </Box>
-
-            <TextField
-              fullWidth value={schoolName} label="School Name" variant="outlined"
-              onChange={(e) => setSchoolName(e.target.value)}
-              InputProps={{ sx: { borderRadius: 2 } }}
-            />
-          </Stack>
-        </DialogContent>
-        <DialogActions sx={{ p: 2, gap: 1 }}>
-          <Button
-            onClick={() => setSchoolEdit(false)} variant="outlined" disabled={saving}
-            sx={{ borderRadius: 2, textTransform: "none", fontWeight: 700 }}
-          >Cancel</Button>
-          <Button
-            onClick={handleSubmit} variant="contained" disabled={saving}
-            startIcon={saving ? <CircularProgress size={16} color="inherit" /> : null}
-            sx={{ borderRadius: 2, boxShadow: "none", textTransform: "none", fontWeight: 800 }}
-          >
-            {saving ? "Saving…" : "Save Changes"}
-          </Button>
-        </DialogActions>
-      </Dialog>
+    <Box
+      sx={{
+        display: "flex",
+        alignItems: "center",
+        gap: 2,
+        p: 2,
+        borderRadius: 2,
+        bgcolor: alpha(color, 0.08),
+        border: `1px solid ${alpha(color, 0.15)}`,
+      }}
+    >
+      <Avatar sx={{ bgcolor: alpha(color, 0.15), color: color, width: 40, height: 40 }}>
+        {icon}
+      </Avatar>
+      <Box>
+        <Typography variant="h6" sx={{ fontWeight: 800, color: color }}>
+          {value ?? 0}
+        </Typography>
+        <Typography variant="caption" color="text.secondary">
+          {label}
+        </Typography>
+      </Box>
     </Box>
   );
-};
+}
 
-export default SchoolDashboard;
+export default function SchoolDashboard() {
+  const navigate = useNavigate();
+  const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState(null);
+  const [todayData, setTodayData] = useState(null);
+
+  useEffect(() => {
+    fetchDashboardData();
+  }, []);
+
+  const fetchDashboardData = async () => {
+    try {
+      setLoading(true);
+      const token = localStorage.getItem("token");
+      const authHeader = token?.startsWith("Bearer ") ? token : `Bearer ${token || ""}`;
+
+      const response = await axios.get(`${baseUrl}/dashboard/stats`, {
+        headers: { Authorization: authHeader },
+      });
+
+      if (response.data.success) {
+        setStats(response.data.data);
+      } else {
+        throw new Error(response.data.message || "Failed to load dashboard data");
+      }
+    } catch (error) {
+      console.error("Error fetching dashboard data:", error);
+      setStats(null);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const today = new Date().toLocaleDateString("en-US", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+
+  return (
+    <Box sx={{ p: 3, bgcolor: "#fafafa", minHeight: "100vh" }}>
+      {/* Header */}
+      <Box
+        sx={{
+          bgcolor: "white",
+          borderRadius: 3,
+          p: 3,
+          mb: 3,
+          border: "1px solid #f0f0f0",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: 2,
+        }}
+      >
+        <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
+          <Avatar
+            sx={{
+              width: 56,
+              height: 56,
+              bgcolor: alpha(THEME.primary, 0.12),
+              color: THEME.primary,
+            }}
+          >
+            <SchoolIcon sx={{ fontSize: 32 }} />
+          </Avatar>
+          <Box>
+            <Typography variant="h5" sx={{ fontWeight: 900, color: "#1a1a2e" }}>
+              WISDOM WORLD PUBLIC SCHOOL
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              Here's what's happening at your school today
+            </Typography>
+          </Box>
+        </Box>
+        <Stack direction="row" spacing={2}>
+          <Chip
+            icon={<CurrencyRupeeIcon />}
+            label="Collect Fee"
+            onClick={() => navigate("/school/fees/collect")}
+            sx={{
+              bgcolor: THEME.success,
+              color: "white",
+              fontWeight: 700,
+              "&:hover": { bgcolor: "#388e3c" },
+            }}
+          />
+          <Chip
+            icon={<EventIcon />}
+            label={today.split(",")[0] + ", " + today.split(",")[1].split(" ")[2] + " " + today.split(",")[1].split(" ")[1]}
+            sx={{
+              bgcolor: THEME.primary,
+              color: "white",
+              fontWeight: 700,
+            }}
+          />
+        </Stack>
+      </Box>
+
+      {/* Main Stats - Top Row */}
+      <Grid container spacing={2} mb={3}>
+        <Grid item xs={12} sm={6} md={2.4}>
+          <StatCard
+            icon={<PeopleIcon />}
+            title="Total Students"
+            value={stats?.totalStudents}
+            color={THEME.primary}
+            onClick={() => navigate("/school/students")}
+            loading={loading}
+          />
+        </Grid>
+        <Grid item xs={12} sm={6} md={2.4}>
+          <StatCard
+            icon={<CheckCircleIcon />}
+            title="Today's Attendance"
+            value={`${stats?.todayAttendancePercentage ?? 0}%`}
+            color={THEME.success}
+            onClick={() => navigate("/school/attendance")}
+            loading={loading}
+          />
+        </Grid>
+        <Grid item xs={12} sm={6} md={2.4}>
+          <StatCard
+            icon={<CurrencyRupeeIcon />}
+            title="Today's Collection"
+            value={`${((stats?.todayCollection ?? 0) / 1000).toFixed(1)} K`}
+            color={THEME.warning}
+            onClick={() => navigate("/school/fees/collect")}
+            loading={loading}
+          />
+        </Grid>
+        <Grid item xs={12} sm={6} md={2.4}>
+          <StatCard
+            icon={<WarningIcon />}
+            title="Absent Today"
+            value={stats?.absentToday}
+            color={THEME.error}
+            loading={loading}
+          />
+        </Grid>
+        <Grid item xs={12} sm={6} md={2.4}>
+          <StatCard
+            icon={<TrendingUpIcon />}
+            title="Fee Due Students"
+            value={stats?.feeDueStudents}
+            color={THEME.purple}
+            onClick={() => navigate("/school/fees/search-due")}
+            loading={loading}
+          />
+        </Grid>
+      </Grid>
+
+      {/* Second Row - Charts & Summary */}
+      <Grid container spacing={3} mb={3}>
+        {/* Weekly Attendance */}
+        <Grid item xs={12} md={6}>
+          <Card elevation={0} sx={{ border: "1px solid #f0f0f0", borderRadius: 2, height: "100%" }}>
+            <CardContent>
+              <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
+                <Typography variant="h6" sx={{ fontWeight: 800 }}>
+                  📊 Weekly Attendance
+                </Typography>
+                <Chip
+                  label="View All →"
+                  size="small"
+                  clickable
+                  onClick={() => navigate("/school/attendance")}
+                  sx={{ color: THEME.primary, fontWeight: 700 }}
+                />
+              </Stack>
+              <Box sx={{ height: 200, display: "flex", alignItems: "flex-end", justifyContent: "center", gap: 2 }}>
+                <Typography variant="body2" color="text.secondary" textAlign="center">
+                  📈 Attendance chart will be displayed here
+                  <br />
+                  (Integration with chart library needed)
+                </Typography>
+              </Box>
+              <Stack direction="row" spacing={3} justifyContent="center" mt={2}>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                  <Box sx={{ width: 12, height: 12, borderRadius: "50%", bgcolor: THEME.success }} />
+                  <Typography variant="caption">Present: 0</Typography>
+                </Box>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                  <Box sx={{ width: 12, height: 12, borderRadius: "50%", bgcolor: THEME.error }} />
+                  <Typography variant="caption">Absent: 0</Typography>
+                </Box>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                  <Box sx={{ width: 12, height: 12, borderRadius: "50%", bgcolor: THEME.warning }} />
+                  <Typography variant="caption">Leave: 0</Typography>
+                </Box>
+              </Stack>
+            </CardContent>
+          </Card>
+        </Grid>
+
+        {/* Today's Summary */}
+        <Grid item xs={12} md={6}>
+          <Card elevation={0} sx={{ border: "1px solid #f0f0f0", borderRadius: 2, height: "100%" }}>
+            <CardContent>
+              <Typography variant="h6" sx={{ fontWeight: 800, mb: 2 }}>
+                ☀️ Today's Summary
+              </Typography>
+              <Grid container spacing={2}>
+                <Grid item xs={6}>
+                  <SummaryCard
+                    icon={<CurrencyRupeeIcon fontSize="small" />}
+                    value={`${((stats?.todayCollection ?? 0) / 1000).toFixed(1)} K`}
+                    label="Fee Collected"
+                    color={THEME.success}
+                  />
+                </Grid>
+                <Grid item xs={6}>
+                  <SummaryCard
+                    icon={<PersonAddIcon fontSize="small" />}
+                    value={stats?.newAdmissions}
+                    label="New Admissions"
+                    color={THEME.info}
+                  />
+                </Grid>
+                <Grid item xs={6}>
+                  <SummaryCard
+                    icon={<WarningIcon fontSize="small" />}
+                    value={stats?.complaints}
+                    label="Complaints"
+                    color={THEME.warning}
+                  />
+                </Grid>
+                <Grid item xs={6}>
+                  <SummaryCard
+                    icon={<CakeIcon fontSize="small" />}
+                    value={stats?.birthdays}
+                    label="Birthdays"
+                    color={THEME.purple}
+                  />
+                </Grid>
+              </Grid>
+            </CardContent>
+          </Card>
+        </Grid>
+      </Grid>
+
+      {/* Third Row - Events, Birthdays, Exams */}
+      <Grid container spacing={2} mb={3}>
+        <Grid item xs={12} md={4}>
+          <Card elevation={0} sx={{ border: "1px solid #f0f0f0", borderRadius: 2, minHeight: 180 }}>
+            <CardContent>
+              <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 700, display: "flex", alignItems: "center", gap: 1 }}>
+                  <EventIcon sx={{ color: THEME.success }} /> Upcoming Events
+                </Typography>
+                <Chip label="View All →" size="small" clickable sx={{ fontSize: "0.7rem", color: THEME.primary }} />
+              </Stack>
+              <Box sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
+                <EventIcon sx={{ fontSize: 48, opacity: 0.3, mb: 1 }} />
+                <Typography variant="body2">No upcoming events</Typography>
+              </Box>
+            </CardContent>
+          </Card>
+        </Grid>
+
+        <Grid item xs={12} md={4}>
+          <Card elevation={0} sx={{ border: "1px solid #f0f0f0", borderRadius: 2, minHeight: 180 }}>
+            <CardContent>
+              <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 700, display: "flex", alignItems: "center", gap: 1 }}>
+                  <CakeIcon sx={{ color: THEME.error }} /> Today's Birthdays
+                </Typography>
+                <Chip label="View All →" size="small" clickable sx={{ fontSize: "0.7rem", color: THEME.primary }} />
+              </Stack>
+              <Box sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
+                <CakeIcon sx={{ fontSize: 48, opacity: 0.3, mb: 1 }} />
+                <Typography variant="body2">No birthdays today</Typography>
+              </Box>
+            </CardContent>
+          </Card>
+        </Grid>
+
+        <Grid item xs={12} md={4}>
+          <Card elevation={0} sx={{ border: "1px solid #f0f0f0", borderRadius: 2, minHeight: 180 }}>
+            <CardContent>
+              <Stack direction="row" justifyContent="space-between" alignItems="center" mb={2}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 700, display: "flex", alignItems: "center", gap: 1 }}>
+                  <AssignmentIcon sx={{ color: THEME.error }} /> Upcoming Exams
+                </Typography>
+                <Chip label="View All →" size="small" clickable sx={{ fontSize: "0.7rem", color: THEME.primary }} />
+              </Stack>
+              <Box sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
+                <AssignmentIcon sx={{ fontSize: 48, opacity: 0.3, mb: 1 }} />
+                <Typography variant="body2">No upcoming exams</Typography>
+              </Box>
+            </CardContent>
+          </Card>
+        </Grid>
+      </Grid>
+
+      {/* Fourth Row - Additional Stats */}
+      <Grid container spacing={2} mb={3}>
+        <Grid item xs={12} sm={6} md={3}>
+          <Card elevation={0} sx={{ border: "1px solid #f0f0f0", borderRadius: 2 }}>
+            <CardContent sx={{ textAlign: "center" }}>
+              <Avatar sx={{ width: 56, height: 56, bgcolor: alpha(THEME.success, 0.12), color: THEME.success, mx: "auto", mb: 1 }}>
+                <LocalLibraryIcon />
+              </Avatar>
+              <Typography variant="h5" sx={{ fontWeight: 800 }}>{stats?.totalStaff ?? 24}</Typography>
+              <Typography variant="body2" color="text.secondary">Total Staff</Typography>
+              <Typography variant="caption" sx={{ color: THEME.success }}>{stats?.totalTeachers ?? 20} Teachers</Typography>
+            </CardContent>
+          </Card>
+        </Grid>
+
+        <Grid item xs={12} sm={6} md={3}>
+          <Card elevation={0} sx={{ border: "1px solid #f0f0f0", borderRadius: 2 }}>
+            <CardContent sx={{ textAlign: "center" }}>
+              <Avatar sx={{ width: 56, height: 56, bgcolor: alpha(THEME.primary, 0.12), color: THEME.primary, mx: "auto", mb: 1 }}>
+                <MenuBookIcon />
+              </Avatar>
+              <Typography variant="h5" sx={{ fontWeight: 800 }}>{stats?.libraryBooks ?? 0}</Typography>
+              <Typography variant="body2" color="text.secondary">Library Books</Typography>
+              <Typography variant="caption" sx={{ color: THEME.primary }}>{stats?.libraryBooks ?? 0} Issued</Typography>
+            </CardContent>
+          </Card>
+        </Grid>
+
+        <Grid item xs={12} sm={6} md={3}>
+          <Card elevation={0} sx={{ border: "1px solid #f0f0f0", borderRadius: 2 }}>
+            <CardContent sx={{ textAlign: "center" }}>
+              <Avatar sx={{ width: 56, height: 56, bgcolor: alpha(THEME.warning, 0.12), color: THEME.warning, mx: "auto", mb: 1 }}>
+                <DirectionsBusIcon />
+              </Avatar>
+              <Typography variant="h5" sx={{ fontWeight: 800 }}>Vehicles</Typography>
+              <Typography variant="body2" color="text.secondary">{stats?.vehicles?.routes ?? 1} Routes · {stats?.vehicles?.students ?? 313} Students</Typography>
+            </CardContent>
+          </Card>
+        </Grid>
+
+        <Grid item xs={12} sm={6} md={3}>
+          <Card elevation={0} sx={{ border: "1px solid #f0f0f0", borderRadius: 2 }}>
+            <CardContent sx={{ textAlign: "center" }}>
+              <Avatar sx={{ width: 56, height: 56, bgcolor: alpha(THEME.info, 0.12), color: THEME.info, mx: "auto", mb: 1 }}>
+                <BeachAccessIcon />
+              </Avatar>
+              <Typography variant="h5" sx={{ fontWeight: 800 }}>{stats?.upcomingHolidays ?? 0}</Typography>
+              <Typography variant="body2" color="text.secondary">Upcoming Holidays</Typography>
+              <Typography variant="caption" sx={{ color: THEME.info }}>This Quarter</Typography>
+            </CardContent>
+          </Card>
+        </Grid>
+      </Grid>
+
+      {/* Fifth Row - Gender Ratio, Staff Today, Fee Collection, Pending Items */}
+      <Grid container spacing={2}>
+        <Grid item xs={12} sm={6} md={3}>
+          <Card elevation={0} sx={{ border: "1px solid #f0f0f0", borderRadius: 2 }}>
+            <CardContent>
+              <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 2, display: "flex", alignItems: "center", gap: 1 }}>
+                <PeopleIcon sx={{ fontSize: 18, color: THEME.primary }} /> Gender Ratio
+              </Typography>
+              <Stack direction="row" spacing={1} mb={1}>
+                <Box sx={{ flex: 1, height: 8, borderRadius: 1, bgcolor: THEME.info }} style={{ width: `${((stats?.genderRatio?.boys ?? 516) / ((stats?.genderRatio?.boys ?? 516) + (stats?.genderRatio?.girls ?? 13))) * 100}%` }} />
+                <Box sx={{ flex: 1, height: 8, borderRadius: 1, bgcolor: THEME.error }} style={{ width: `${((stats?.genderRatio?.girls ?? 13) / ((stats?.genderRatio?.boys ?? 516) + (stats?.genderRatio?.girls ?? 13))) * 100}%` }} />
+              </Stack>
+              <Stack direction="row" justifyContent="space-between">
+                <Box>
+                  <Typography variant="caption" sx={{ color: THEME.info }}>● 98%</Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 700 }}>{stats?.genderRatio?.boys ?? 516} Boys</Typography>
+                </Box>
+                <Box sx={{ textAlign: "right" }}>
+                  <Typography variant="caption" sx={{ color: THEME.error }}>● 2%</Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 700 }}>{stats?.genderRatio?.girls ?? 13} Girls</Typography>
+                </Box>
+              </Stack>
+            </CardContent>
+          </Card>
+        </Grid>
+
+        <Grid item xs={12} sm={6} md={3}>
+          <Card elevation={0} sx={{ border: "1px solid #f0f0f0", borderRadius: 2 }}>
+            <CardContent>
+              <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 2, display: "flex", alignItems: "center", gap: 1 }}>
+                <PeopleIcon sx={{ fontSize: 18, color: THEME.warning }} /> Staff Today
+              </Typography>
+              <Box sx={{ textAlign: "center", mb: 2 }}>
+                <Avatar sx={{ width: 60, height: 60, bgcolor: alpha(THEME.success, 0.15), color: THEME.success, mx: "auto", fontSize: "1.5rem", fontWeight: 800 }}>
+                  {stats?.staffPresent ?? 0}%
+                </Avatar>
+                <Typography variant="caption" color="text.secondary">Present</Typography>
+              </Box>
+              <Stack spacing={0.5}>
+                <Box sx={{ display: "flex", justifyContent: "space-between" }}>
+                  <Typography variant="caption">● Present: {stats?.staffPresent ?? 0}</Typography>
+                </Box>
+                <Box sx={{ display: "flex", justifyContent: "space-between" }}>
+                  <Typography variant="caption" sx={{ color: THEME.error }}>● Absent: {stats?.staffAbsent ?? 0}</Typography>
+                </Box>
+                <Box sx={{ display: "flex", justifyContent: "space-between" }}>
+                  <Typography variant="caption" sx={{ color: THEME.warning }}>● Leave: {stats?.staffLeave ?? 0}</Typography>
+                </Box>
+              </Stack>
+            </CardContent>
+          </Card>
+        </Grid>
+
+        <Grid item xs={12} sm={6} md={3}>
+          <Card elevation={0} sx={{ border: "1px solid #f0f0f0", borderRadius: 2 }}>
+            <CardContent>
+              <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 2, display: "flex", alignItems: "center", gap: 1 }}>
+                <CurrencyRupeeIcon sx={{ fontSize: 18, color: THEME.success }} /> Fee Collection
+              </Typography>
+              <LinearProgress
+                variant="determinate"
+                value={((stats?.feeCollected ?? 26.66) / ((stats?.feeCollected ?? 26.66) + (stats?.feePending ?? 35.57))) * 100}
+                sx={{
+                  height: 8,
+                  borderRadius: 1,
+                  mb: 2,
+                  bgcolor: alpha(THEME.error, 0.15),
+                  "& .MuiLinearProgress-bar": { bgcolor: THEME.success },
+                }}
+              />
+              <Stack direction="row" justifyContent="space-between">
+                <Box>
+                  <Typography variant="body2" sx={{ fontWeight: 700, color: THEME.success }}>{stats?.feeCollected ?? 26.66} L</Typography>
+                  <Typography variant="caption" color="text.secondary">Collected</Typography>
+                </Box>
+                <Box sx={{ textAlign: "right" }}>
+                  <Typography variant="body2" sx={{ fontWeight: 700, color: THEME.error }}>{stats?.feePending ?? 35.57} L</Typography>
+                  <Typography variant="caption" color="text.secondary">Pending</Typography>
+                </Box>
+              </Stack>
+            </CardContent>
+          </Card>
+        </Grid>
+
+        <Grid item xs={12} sm={6} md={3}>
+          <Card elevation={0} sx={{ border: "1px solid #f0f0f0", borderRadius: 2 }}>
+            <CardContent>
+              <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 2, display: "flex", alignItems: "center", gap: 1 }}>
+                <WarningIcon sx={{ fontSize: 18, color: THEME.warning }} /> Pending Items
+              </Typography>
+              <Stack spacing={1.5}>
+                <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <Typography variant="body2" color="text.secondary">Fee Dues</Typography>
+                  <Chip label={stats?.pendingItems?.feeDues ?? 526} size="small" sx={{ bgcolor: alpha(THEME.error, 0.12), color: THEME.error, fontWeight: 700 }} />
+                </Box>
+                <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <Typography variant="body2" color="text.secondary">Complaints</Typography>
+                  <Chip label={stats?.pendingItems?.complaints ?? 0} size="small" sx={{ bgcolor: alpha(THEME.warning, 0.12), color: THEME.warning, fontWeight: 700 }} />
+                </Box>
+                <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <Typography variant="body2" color="text.secondary">Overdue Docs</Typography>
+                  <Chip label={stats?.pendingItems?.overdueDocs ?? 0} size="small" sx={{ bgcolor: alpha(THEME.error, 0.12), color: THEME.error, fontWeight: 700 }} />
+                </Box>
+              </Stack>
+            </CardContent>
+          </Card>
+        </Grid>
+      </Grid>
+
+      {/* Complaint Overview */}
+      <Card elevation={0} sx={{ border: "1px solid #f0f0f0", borderRadius: 2, mt: 2 }}>
+        <CardContent>
+          <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 2, display: "flex", alignItems: "center", gap: 1 }}>
+            <WarningIcon sx={{ fontSize: 18, color: THEME.warning }} /> Complaint Overview
+          </Typography>
+          <Grid container spacing={2}>
+            <Grid item xs={6} sm={3}>
+              <Box sx={{ textAlign: "center" }}>
+                <Typography variant="h6" sx={{ fontWeight: 800, color: THEME.primary }}>0</Typography>
+                <Typography variant="caption" color="text.secondary">Total</Typography>
+              </Box>
+            </Grid>
+            <Grid item xs={6} sm={3}>
+              <Box sx={{ textAlign: "center" }}>
+                <Typography variant="h6" sx={{ fontWeight: 800, color: THEME.warning }}>0</Typography>
+                <Typography variant="caption" color="text.secondary">In Progress</Typography>
+              </Box>
+            </Grid>
+            <Grid item xs={6} sm={3}>
+              <Box sx={{ textAlign: "center" }}>
+                <Typography variant="h6" sx={{ fontWeight: 800, color: THEME.success }}>0</Typography>
+                <Typography variant="caption" color="text.secondary">Resolved</Typography>
+              </Box>
+            </Grid>
+            <Grid item xs={6} sm={3}>
+              <Box sx={{ textAlign: "center" }}>
+                <Typography variant="h6" sx={{ fontWeight: 800, color: THEME.error }}>0</Typography>
+                <Typography variant="caption" color="text.secondary">Critical</Typography>
+              </Box>
+            </Grid>
+          </Grid>
+          <Divider sx={{ my: 2 }} />
+          <Grid container spacing={2}>
+            <Grid item xs={6} sm={3}>
+              <Box sx={{ textAlign: "center" }}>
+                <Typography variant="h6" sx={{ fontWeight: 800, color: THEME.info }}>0</Typography>
+                <Typography variant="caption" color="text.secondary">Low</Typography>
+              </Box>
+            </Grid>
+            <Grid item xs={6} sm={3}>
+              <Box sx={{ textAlign: "center" }}>
+                <Typography variant="h6" sx={{ fontWeight: 800, color: THEME.info }}>0</Typography>
+                <Typography variant="caption" color="text.secondary">Medium</Typography>
+              </Box>
+            </Grid>
+            <Grid item xs={6} sm={3}>
+              <Box sx={{ textAlign: "center" }}>
+                <Typography variant="h6" sx={{ fontWeight: 800, color: THEME.warning }}>0</Typography>
+                <Typography variant="caption" color="text.secondary">High</Typography>
+              </Box>
+            </Grid>
+            <Grid item xs={6} sm={3}>
+              <Box sx={{ textAlign: "center" }}>
+                <Typography variant="h6" sx={{ fontWeight: 800, color: THEME.error }}>0</Typography>
+                <Typography variant="caption" color="text.secondary">Critical</Typography>
+              </Box>
+            </Grid>
+          </Grid>
+        </CardContent>
+      </Card>
+    </Box>
+  );
+}
