@@ -30,7 +30,7 @@ export default function TakeTest() {
   const [submitting, setSubmitting] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
-  const [answers, setAnswers] = useState({}); // { questionId: answer }
+  const [answers, setAnswers] = useState({}); // { questionId: answer     }
   const [currentIdx, setCurrentIdx] = useState(0);
   const [remaining, setRemaining] = useState(0);
   const [elapsed, setElapsed] = useState(0);
@@ -61,7 +61,7 @@ export default function TakeTest() {
         setStage("lobby");
       }
     } catch (e) {
-      setError(e.message || "Unable to load test link");
+      setError(e.message || "Unable to load test data. Please check your test link or contact your teacher.");
     } finally {
       setLoading(false);
     }
