@@ -38,6 +38,7 @@ import InboxOutlinedIcon from "@mui/icons-material/InboxOutlined";
 import { useNavigate } from "react-router-dom";
 import {
   fetchMasterConfig,
+  fetchAllMasterSettings,
   createMasterConfig,
   updateMasterConfig,
   deleteMasterConfig,
@@ -188,6 +189,7 @@ export default function SessionManagement() {
       }
       handleCloseDialog();
       dispatch(fetchMasterConfig("session"));
+      dispatch(fetchAllMasterSettings());
     } catch (error) {
       console.error("Error saving session:", error);
       setFormError("Failed to save session");
@@ -200,6 +202,7 @@ export default function SessionManagement() {
     try {
       await dispatch(deleteMasterConfig({ module: "session", id })).unwrap();
       dispatch(fetchMasterConfig("session"));
+      dispatch(fetchAllMasterSettings());
     } catch (error) {
       console.error("Error deleting session:", error);
       alert("Failed to delete session");
@@ -216,6 +219,7 @@ export default function SessionManagement() {
         })
       ).unwrap();
       dispatch(fetchMasterConfig("session"));
+      dispatch(fetchAllMasterSettings());
     } catch (error) {
       console.error("Error toggling session status:", error);
     }
@@ -234,6 +238,7 @@ export default function SessionManagement() {
         })
       ).unwrap();
       dispatch(fetchMasterConfig("session"));
+      dispatch(fetchAllMasterSettings());
     } catch (error) {
       console.error("Error toggling current session:", error);
     }
@@ -256,7 +261,7 @@ export default function SessionManagement() {
           position: "relative",
           overflow: "hidden",
           color: "#fff",
-          borderRadius: "18px",
+          borderRadius: "6px",
           border: "none",
           background: "linear-gradient(120deg, #f97316 0%, #ef4444 35%, #db2777 70%, #7c3aed 100%)",
           backgroundSize: "220% 220%",
@@ -307,7 +312,7 @@ export default function SessionManagement() {
                   textTransform: "none",
                   fontSize: 11,
                   fontWeight: 600,
-                  borderRadius: "10px",
+                  borderRadius: "6px",
                   bgcolor: "rgba(255,255,255,.16)",
                   backdropFilter: "blur(6px)",
                   border: "1px solid rgba(255,255,255,.28)",
@@ -322,7 +327,7 @@ export default function SessionManagement() {
                   sx={{
                     width: 38,
                     height: 38,
-                    borderRadius: "12px",
+                    borderRadius: "8px",
                     display: "grid",
                     placeItems: "center",
                     bgcolor: "rgba(255,255,255,.2)",
@@ -343,14 +348,14 @@ export default function SessionManagement() {
             <Stack direction="row" alignItems="center" gap={1.5} flexWrap="wrap">
               {!isInitialLoading && (
                 <Stack direction="row" gap={0.75}>
-                  <Box sx={{ px: 1.1, py: 0.4, borderRadius: "20px", fontSize: 10.5, fontWeight: 700, bgcolor: "rgba(255,255,255,.2)", border: "1px solid rgba(255,255,255,.3)" }}>
+                  <Box sx={{ px: 1.1, py: 0.4, borderRadius: "8px", fontSize: 10.5, fontWeight: 700, bgcolor: "rgba(255,255,255,.2)", border: "1px solid rgba(255,255,255,.3)" }}>
                     {sessions.length} total
                   </Box>
-                  <Box sx={{ px: 1.1, py: 0.4, borderRadius: "20px", fontSize: 10.5, fontWeight: 700, bgcolor: "rgba(255,255,255,.2)", border: "1px solid rgba(255,255,255,.3)" }}>
+                  <Box sx={{ px: 1.1, py: 0.4, borderRadius: "8px", fontSize: 10.5, fontWeight: 700, bgcolor: "rgba(255,255,255,.2)", border: "1px solid rgba(255,255,255,.3)" }}>
                     {activeCount} active
                   </Box>
                   {currentSessionName && (
-                    <Box sx={{ display: "inline-flex", alignItems: "center", gap: 0.4, px: 1.1, py: 0.4, borderRadius: "20px", fontSize: 10.5, fontWeight: 700, bgcolor: "rgba(255,255,255,.9)", color: "#c2410c" }}>
+                    <Box sx={{ display: "inline-flex", alignItems: "center", gap: 0.4, px: 1.1, py: 0.4, borderRadius: "8px", fontSize: 10.5, fontWeight: 700, bgcolor: "rgba(255,255,255,.9)", color: "#c2410c" }}>
                       <StarIcon sx={{ fontSize: 12 }} />
                       {currentSessionName}
                     </Box>
@@ -367,7 +372,7 @@ export default function SessionManagement() {
                   textTransform: "none",
                   fontWeight: 700,
                   fontSize: 12,
-                  borderRadius: "10px",
+                  borderRadius: "6px",
                   px: 1.75,
                   py: 0.6,
                   boxShadow: "0 6px 16px rgba(15,23,42,.18)",
@@ -388,7 +393,7 @@ export default function SessionManagement() {
         sx={{
           ...enter(120),
           overflow: "hidden",
-          borderRadius: "18px",
+          borderRadius: "6px",
           border: "1px solid rgba(148,163,184,.18)",
           boxShadow: "0 10px 30px rgba(244,81,44,.08)",
           bgcolor: "rgba(255,255,255,.92)",
@@ -402,7 +407,7 @@ export default function SessionManagement() {
                 sx={{
                   width: 26,
                   height: 26,
-                  borderRadius: "9px",
+                  borderRadius: "6px",
                   display: "grid",
                   placeItems: "center",
                   color: "#fff",
@@ -420,7 +425,7 @@ export default function SessionManagement() {
             sx={{
               overflowX: "auto",
               "&::-webkit-scrollbar": { height: 8 },
-              "&::-webkit-scrollbar-thumb": { background: "linear-gradient(135deg,#fdba74,#f9a8d4)", borderRadius: 8 },
+              "&::-webkit-scrollbar-thumb": { background: "linear-gradient(135deg,#fdba74,#f9a8d4)", borderRadius: 4.5 },
               "&::-webkit-scrollbar-track": { background: "#f8fafc" },
             }}
           >
@@ -483,7 +488,7 @@ export default function SessionManagement() {
                                   width: 26,
                                   height: 26,
                                   flexShrink: 0,
-                                  borderRadius: "9px",
+                                  borderRadius: "6px",
                                   display: "grid",
                                   placeItems: "center",
                                   fontSize: 10,
@@ -506,7 +511,7 @@ export default function SessionManagement() {
                             <Stack direction="row" alignItems="center" gap={0.75}>
                               <Switch size="small" checked={isCurrent} onChange={() => handleToggleCurrentSession(session)} sx={switchSx("#f97316", "#db2777")} />
                               {isCurrent && (
-                                <Box sx={{ display: "inline-flex", alignItems: "center", gap: 0.3, px: 0.8, py: 0.2, borderRadius: "20px", fontSize: 10, fontWeight: 700, color: "#c2410c", bgcolor: "#fff7ed" }}>
+                                <Box sx={{ display: "inline-flex", alignItems: "center", gap: 0.3, px: 0.8, py: 0.2, borderRadius: "8px", fontSize: 10, fontWeight: 700, color: "#c2410c", bgcolor: "#fff7ed" }}>
                                   <StarIcon sx={{ fontSize: 11 }} />
                                   Current
                                 </Box>
@@ -521,7 +526,7 @@ export default function SessionManagement() {
                                 sx={{
                                   px: 0.8,
                                   py: 0.2,
-                                  borderRadius: "20px",
+                                  borderRadius: "8px",
                                   fontSize: 10,
                                   fontWeight: 700,
                                   color: isActive ? "#059669" : "#94a3b8",
@@ -546,7 +551,7 @@ export default function SessionManagement() {
                                   fontWeight: 700,
                                   textTransform: "none",
                                   color: "#fff",
-                                  borderRadius: "8px",
+                                  borderRadius: "5px",
                                   background: "linear-gradient(135deg, #6366f1, #8b5cf6)",
                                   boxShadow: "0 4px 10px rgba(99,102,241,.3)",
                                   transition: `all .3s ${EASE}`,
@@ -564,7 +569,7 @@ export default function SessionManagement() {
                                   color: "#fff",
                                   width: 26,
                                   height: 26,
-                                  borderRadius: "8px",
+                                  borderRadius: "5px",
                                   background: "linear-gradient(135deg, #f43f5e, #ef4444)",
                                   boxShadow: "0 4px 10px rgba(244,63,94,.3)",
                                   transition: `all .3s ${EASE}`,
@@ -589,7 +594,7 @@ export default function SessionManagement() {
                                 mb: 1.5,
                                 width: 56,
                                 height: 56,
-                                borderRadius: "18px",
+                                borderRadius: "6px",
                                 display: "grid",
                                 placeItems: "center",
                                 color: "#f97316",
@@ -618,7 +623,7 @@ export default function SessionManagement() {
         fullWidth
         PaperProps={{
           sx: {
-            borderRadius: "18px",
+            borderRadius: "6px",
             overflow: "hidden",
             animation: `${dialogIn} .35s ${EASE}`,
             ...NO_MOTION,
@@ -658,7 +663,7 @@ export default function SessionManagement() {
 
         <DialogContent sx={{ pt: 3 }}>
           {formError && (
-            <Box sx={{ mb: 2, px: 1.5, py: 1, borderRadius: "10px", bgcolor: "#fff1f2", color: "#be123c", fontSize: 11.5, fontWeight: 600, animation: `${fadeUp} .3s ${EASE}`, ...NO_MOTION }}>
+            <Box sx={{ mb: 2, px: 1.5, py: 1, borderRadius: "6px", bgcolor: "#fff1f2", color: "#be123c", fontSize: 11.5, fontWeight: 600, animation: `${fadeUp} .3s ${EASE}`, ...NO_MOTION }}>
               {formError}
             </Box>
           )}
@@ -674,7 +679,7 @@ export default function SessionManagement() {
               sx={{
                 "& .MuiInputBase-input": { fontSize: 12.5 },
                 "& .MuiOutlinedInput-root": {
-                  borderRadius: "10px",
+                  borderRadius: "6px",
                   transition: "box-shadow .3s ease",
                   "&.Mui-focused": { boxShadow: "0 0 0 3px rgba(249,115,22,.15)" },
                   "&.Mui-focused fieldset": { borderColor: "#f97316" },
@@ -695,7 +700,7 @@ export default function SessionManagement() {
                       sx: {
                         "& .MuiInputBase-input": { fontSize: 12.5 },
                         "& .MuiOutlinedInput-root": {
-                          borderRadius: "10px",
+                          borderRadius: "6px",
                           "&.Mui-focused": { boxShadow: "0 0 0 3px rgba(249,115,22,.15)" },
                           "&.Mui-focused fieldset": { borderColor: "#f97316" },
                         },
@@ -715,7 +720,7 @@ export default function SessionManagement() {
                       sx: {
                         "& .MuiInputBase-input": { fontSize: 12.5 },
                         "& .MuiOutlinedInput-root": {
-                          borderRadius: "10px",
+                          borderRadius: "6px",
                           "&.Mui-focused": { boxShadow: "0 0 0 3px rgba(249,115,22,.15)" },
                           "&.Mui-focused fieldset": { borderColor: "#f97316" },
                         },
@@ -726,7 +731,7 @@ export default function SessionManagement() {
               </Stack>
             </LocalizationProvider>
 
-            <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ px: 1.5, py: 1, borderRadius: "10px", bgcolor: "#fff7ed" }}>
+            <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ px: 1.5, py: 1, borderRadius: "6px", bgcolor: "#fff7ed" }}>
               <Stack direction="row" alignItems="center" gap={0.75}>
                 <StarIcon sx={{ fontSize: 15, color: "#ea580c" }} />
                 <Typography sx={{ fontSize: 12, fontWeight: 600, color: "#9a3412" }}>Set as current session</Typography>
@@ -739,14 +744,14 @@ export default function SessionManagement() {
               />
             </Stack>
 
-            <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ px: 1.5, py: 1, borderRadius: "10px", bgcolor: "#ecfdf5" }}>
+            <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ px: 1.5, py: 1, borderRadius: "6px", bgcolor: "#ecfdf5" }}>
               <Typography sx={{ fontSize: 12, fontWeight: 600, color: "#065f46" }}>Active</Typography>
               <Switch size="small" checked={formData.active} onChange={(e) => setFormData({ ...formData, active: e.target.checked })} sx={switchSx("#10b981", "#059669")} />
             </Stack>
           </Stack>
         </DialogContent>
         <DialogActions sx={{ p: 2.5, pt: 1 }}>
-          <Button onClick={handleCloseDialog} sx={{ textTransform: "none", color: "#64748b", fontSize: 12, fontWeight: 600, borderRadius: "10px", px: 1.5 }}>
+          <Button onClick={handleCloseDialog} sx={{ textTransform: "none", color: "#64748b", fontSize: 12, fontWeight: 600, borderRadius: "6px", px: 1.5 }}>
             Cancel
           </Button>
           <Button
@@ -756,7 +761,7 @@ export default function SessionManagement() {
               textTransform: "none",
               fontSize: 12,
               fontWeight: 700,
-              borderRadius: "10px",
+              borderRadius: "6px",
               px: 2,
               background: "linear-gradient(135deg, #f97316, #db2777)",
               boxShadow: "0 6px 16px rgba(249,115,22,.35)",

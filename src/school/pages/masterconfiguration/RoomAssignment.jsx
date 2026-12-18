@@ -33,6 +33,7 @@ import axios from "axios";
 import { baseUrl } from "../../../environment";
 import {
   fetchMasterConfig,
+  fetchAllMasterSettings,
   createMasterConfig,
   updateMasterConfig,
   deleteMasterConfig,
@@ -86,6 +87,7 @@ export default function RoomAssignment() {
       setSections(sectionsRes.data.data || []);
 
       dispatch(fetchMasterConfig("rooms-assign"));
+      dispatch(fetchAllMasterSettings());
     } catch (error) {
       console.error("Error loading data:", error);
     } finally {
@@ -130,6 +132,7 @@ export default function RoomAssignment() {
 
       setFormData({ classId: "", sectionId: "", roomNo: "" });
       dispatch(fetchMasterConfig("rooms-assign"));
+      dispatch(fetchAllMasterSettings());
     } catch (error) {
       console.error("Error saving room assignment:", error);
       alert("Failed to save room assignment");
@@ -151,6 +154,7 @@ export default function RoomAssignment() {
     try {
       await dispatch(deleteMasterConfig({ module: "rooms-assign", id })).unwrap();
       dispatch(fetchMasterConfig("rooms-assign"));
+      dispatch(fetchAllMasterSettings());
     } catch (error) {
       console.error("Error deleting room assignment:", error);
       alert("Failed to delete room assignment");
@@ -200,11 +204,11 @@ export default function RoomAssignment() {
       <Card
         sx={{
           mb: 3,
-          borderRadius: "16px",
+          borderRadius: "6px",
           border: "1px solid #ede9fe",
           boxShadow: "0 4px 20px rgba(124,58,237,0.08)",
           background: "linear-gradient(135deg, #ffffff 0%, #fbfaff 100%)",
-          animation: "fadeSlideIn 0.4s ease",
+          animation: "fadeSlideIn 0.5s cubic-bezier(0.22, 1, 0.36, 1)",
         }}
       >
         <CardContent>
@@ -220,7 +224,7 @@ export default function RoomAssignment() {
                   fontSize: 11.5,
                   fontWeight: 600,
                   px: 1,
-                  borderRadius: "8px",
+                  borderRadius: "5px",
                   transition: "background-color 0.2s ease",
                   "&:hover": { bgcolor: "#f3e8ff" },
                 }}
@@ -232,7 +236,7 @@ export default function RoomAssignment() {
                   sx={{
                     width: 34,
                     height: 34,
-                    borderRadius: "10px",
+                    borderRadius: "6px",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
@@ -259,18 +263,18 @@ export default function RoomAssignment() {
         <Grow in timeout={400}>
           <Card
             sx={{
-              borderRadius: "16px",
+              borderRadius: "6px",
               border: "1px solid #ede9fe",
               boxShadow: "0 4px 20px rgba(124,58,237,0.08)",
               height: "fit-content",
-              transition: "box-shadow 0.25s ease",
-              "&:hover": { boxShadow: "0 8px 28px rgba(124,58,237,0.14)" },
+              transition: "all 0.3s cubic-bezier(0.22, 1, 0.36, 1)",
+              "&:hover": { boxShadow: "0 8px 28px rgba(124,58,237,0.16)", transform: "translateY(-2px)" },
             }}
           >
             <CardContent sx={{ p: 2.5 }}>
               <Stack direction="row" alignItems="center" gap={0.8} sx={{ mb: 2 }}>
-                <Box sx={{ width: 6, height: 16, borderRadius: "4px", background: "linear-gradient(180deg, #7c3aed, #06b6d4)" }} />
-                <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: "#7c3aed", letterSpacing: 0.2 }}>
+                <Box sx={{ width: 6, height: 16, borderRadius: "3px", background: "linear-gradient(180deg, #7c3aed, #06b6d4)" }} />
+                <Typography sx={{ fontSize: 12, fontWeight: 700, color: "#7c3aed", letterSpacing: 0.2 }}>
                   Class Room
                 </Typography>
               </Stack>
@@ -282,8 +286,8 @@ export default function RoomAssignment() {
                   sx={{
                     mb: 2,
                     "& .MuiOutlinedInput-root": {
-                      borderRadius: "10px",
-                      fontSize: 13,
+                      borderRadius: "6px",
+                      fontSize: 12,
                       transition: "border-color 0.2s ease",
                       "&:hover .MuiOutlinedInput-notchedOutline": { borderColor: "#a78bfa" },
                       "&.Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: "#7c3aed" },
@@ -313,8 +317,8 @@ export default function RoomAssignment() {
                   sx={{
                     mb: 2,
                     "& .MuiOutlinedInput-root": {
-                      borderRadius: "10px",
-                      fontSize: 13,
+                      borderRadius: "6px",
+                      fontSize: 12,
                       transition: "border-color 0.2s ease",
                       "&:hover .MuiOutlinedInput-notchedOutline": { borderColor: "#22d3ee" },
                       "&.Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: "#06b6d4" },
@@ -349,8 +353,8 @@ export default function RoomAssignment() {
                   sx={{
                     mb: 2,
                     "& .MuiOutlinedInput-root": {
-                      borderRadius: "10px",
-                      fontSize: 13,
+                      borderRadius: "6px",
+                      fontSize: 12,
                       transition: "border-color 0.2s ease",
                       "&:hover .MuiOutlinedInput-notchedOutline": { borderColor: "#f472b6" },
                       "&.Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: "#ec4899" },
@@ -368,8 +372,8 @@ export default function RoomAssignment() {
                       background: "linear-gradient(135deg, #7c3aed, #06b6d4)",
                       textTransform: "none",
                       fontWeight: 700,
-                      fontSize: 13,
-                      borderRadius: "10px",
+                      fontSize: 12,
+                      borderRadius: "6px",
                       py: 0.9,
                       boxShadow: "0 4px 12px rgba(124,58,237,0.3)",
                       transition: "transform 0.15s ease, box-shadow 0.15s ease",
@@ -389,8 +393,8 @@ export default function RoomAssignment() {
                       variant="outlined"
                       sx={{
                         textTransform: "none",
-                        fontSize: 13,
-                        borderRadius: "10px",
+                        fontSize: 12,
+                        borderRadius: "6px",
                         borderColor: "#e2e8f0",
                         color: "#64748b",
                         transition: "all 0.2s ease",
@@ -410,10 +414,12 @@ export default function RoomAssignment() {
         <Grow in timeout={550}>
           <Card
             sx={{
-              borderRadius: "16px",
+              borderRadius: "6px",
               border: "1px solid #ede9fe",
               boxShadow: "0 4px 20px rgba(124,58,237,0.08)",
               overflow: "hidden",
+              transition: "all 0.3s cubic-bezier(0.22, 1, 0.36, 1)",
+              "&:hover": { boxShadow: "0 8px 28px rgba(6,182,212,0.16)" },
             }}
           >
             <CardContent sx={{ p: 0 }}>
@@ -426,8 +432,8 @@ export default function RoomAssignment() {
               >
                 <Stack direction="row" justifyContent="space-between" alignItems="center">
                   <Stack direction="row" alignItems="center" gap={0.8}>
-                    <Box sx={{ width: 6, height: 16, borderRadius: "4px", background: "linear-gradient(180deg, #7c3aed, #06b6d4)" }} />
-                    <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: "#7c3aed", letterSpacing: 0.2 }}>
+                    <Box sx={{ width: 6, height: 16, borderRadius: "3px", background: "linear-gradient(180deg, #7c3aed, #06b6d4)" }} />
+                    <Typography sx={{ fontSize: 12, fontWeight: 700, color: "#7c3aed", letterSpacing: 0.2 }}>
                       Class Room List
                     </Typography>
                   </Stack>
@@ -438,7 +444,7 @@ export default function RoomAssignment() {
                       color: "#ec4899",
                       fontSize: 11.5,
                       fontWeight: 600,
-                      borderRadius: "8px",
+                      borderRadius: "5px",
                       transition: "background-color 0.2s ease",
                       "&:hover": { bgcolor: "#fce7f3" },
                     }}
@@ -483,14 +489,16 @@ export default function RoomAssignment() {
                               key={record._id}
                               hover
                               sx={{
-                                animation: "popIn 0.3s ease",
+                                animation: "popIn 0.45s cubic-bezier(0.22, 1, 0.36, 1)",
                                 animationFillMode: "backwards",
                                 animationDelay: `${Math.min(idx * 40, 300)}ms`,
-                                transition: "background-color 0.2s ease",
-                                "&:hover": { bgcolor: accent.bg },
+                                transition: "all 0.25s cubic-bezier(0.22, 1, 0.36, 1)",
+                                "& td:first-of-type": { borderLeft: `3px solid ${accent.text}` },
+                                "&:hover": { bgcolor: accent.bg, transform: "translateX(2px)" },
+                                "@media (prefers-reduced-motion: reduce)": { animation: "none", transition: "none" },
                               }}
                             >
-                              <TableCell sx={{ fontSize: 12.5, color: "#1e293b", fontWeight: 600, py: 1.1 }}>
+                              <TableCell sx={{ fontSize: 12, color: "#1e293b", fontWeight: 600, py: 1.1 }}>
                                 {record.data?.className || "-"}
                               </TableCell>
                               <TableCell sx={{ py: 1.1 }}>
@@ -506,7 +514,7 @@ export default function RoomAssignment() {
                                   }}
                                 />
                               </TableCell>
-                              <TableCell sx={{ fontSize: 12.5, color: "#334155", fontWeight: 600, py: 1.1 }}>
+                              <TableCell sx={{ fontSize: 12, color: "#334155", fontWeight: 600, py: 1.1 }}>
                                 {record.data?.roomNo || "-"}
                               </TableCell>
                               <TableCell sx={{ py: 1.1 }}>
@@ -515,7 +523,7 @@ export default function RoomAssignment() {
                                     display: "inline-block",
                                     px: 1.3,
                                     py: 0.35,
-                                    borderRadius: "10px",
+                                    borderRadius: "6px",
                                     fontSize: 10.5,
                                     fontWeight: 700,
                                     bgcolor: record.active ? "#dcfce7" : "#fee2e2",

@@ -119,7 +119,7 @@ export default function TimingConfiguration() {
 
       <Card
         sx={{
-          borderRadius: 3,
+          borderRadius: "4px",
           boxShadow: "0 4px 20px rgba(6,182,212,0.08)",
           border: "1px solid #e5fbff",
           maxWidth: 1280,
@@ -154,7 +154,7 @@ export default function TimingConfiguration() {
                   color: showInactive ? "#fff" : "#64748b",
                   textTransform: "none", 
                   fontSize: 12,
-                  borderRadius: 2,
+                  borderRadius: "3px",
                   boxShadow: showInactive ? "0 3px 10px rgba(245,158,11,0.3)" : "none",
                   transition: "all 0.2s ease",
                   "&:hover": { transform: "translateY(-1px)", bgcolor: showInactive ? undefined : "#e2e5ec" }
@@ -172,7 +172,7 @@ export default function TimingConfiguration() {
                   color: "#fff",
                   textTransform: "none", 
                   fontSize: 12,
-                  borderRadius: 2,
+                  borderRadius: "3px",
                   boxShadow: "0 3px 10px rgba(6,182,212,0.35)",
                   transition: "transform 0.15s ease, box-shadow 0.15s ease",
                   "&:hover": { transform: "translateY(-1px)", boxShadow: "0 5px 16px rgba(6,182,212,0.45)" },
@@ -236,7 +236,7 @@ export default function TimingConfiguration() {
                           <Chip
                             size="small"
                             label={row.status || "Active"}
-                            sx={{
+                            sx={{ borderRadius: "3px",
                               height: 19,
                               fontSize: 10,
                               fontWeight: 700,
@@ -257,7 +257,7 @@ export default function TimingConfiguration() {
                               textTransform: "none",
                               minWidth: 0,
                               fontSize: 11,
-                              borderRadius: 1.5,
+                              borderRadius: "2px",
                               transition: "background-color 0.15s ease",
                               "&:hover": { bgcolor: "#eef0fd" },
                             }}
@@ -273,7 +273,7 @@ export default function TimingConfiguration() {
                               textTransform: "none",
                               minWidth: 0,
                               fontSize: 11,
-                              borderRadius: 1.5,
+                              borderRadius: "2px",
                               transition: "background-color 0.15s ease",
                               "&:hover": { bgcolor: "#fdeeee" },
                             }}
@@ -306,7 +306,7 @@ export default function TimingConfiguration() {
         maxWidth="sm"
         fullWidth
         TransitionComponent={DialogTransition}
-        PaperProps={{ sx: { borderRadius: 3, boxShadow: "0 12px 40px rgba(6,182,212,0.2)" } }}
+        PaperProps={{ sx: { borderRadius: "4px", boxShadow: "0 12px 40px rgba(6,182,212,0.2)" } }}
       >
         <DialogTitle sx={{ color: "#0891b2", fontWeight: 800, fontSize: 14, pb: 1 }}>
           {editing ? "Edit timing" : "Add timing"}
@@ -330,7 +330,7 @@ export default function TimingConfiguration() {
                 sx={{
                   "& .MuiInputBase-input": { fontSize: 12.5 },
                   "& .MuiInputLabel-root": { fontSize: 12.5 },
-                  "& .MuiOutlinedInput-root": { borderRadius: 2 },
+                  "& .MuiOutlinedInput-root": { borderRadius: "3px" },
                 }}
               />
             </Grid>
@@ -348,7 +348,7 @@ export default function TimingConfiguration() {
                 sx={{
                   "& .MuiInputBase-input": { fontSize: 12.5 },
                   "& .MuiInputLabel-root": { fontSize: 12.5 },
-                  "& .MuiOutlinedInput-root": { borderRadius: 2 },
+                  "& .MuiOutlinedInput-root": { borderRadius: "3px" },
                 }}
               />
             </Grid>
@@ -366,7 +366,7 @@ export default function TimingConfiguration() {
                 sx={{
                   "& .MuiInputBase-input": { fontSize: 12.5 },
                   "& .MuiInputLabel-root": { fontSize: 12.5 },
-                  "& .MuiOutlinedInput-root": { borderRadius: 2 },
+                  "& .MuiOutlinedInput-root": { borderRadius: "3px" },
                 }}
               />
             </Grid>
@@ -378,7 +378,7 @@ export default function TimingConfiguration() {
                   value={formData.status}
                   label="Status"
                   onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                  sx={{ borderRadius: 2, fontSize: 12.5 }}
+                  sx={{ borderRadius: "3px", fontSize: 12.5 }}
                 >
                   <MenuItem value="Active" sx={{ fontSize: 12.5 }}>Active</MenuItem>
                   <MenuItem value="Inactive" sx={{ fontSize: 12.5 }}>Inactive</MenuItem>
@@ -405,7 +405,7 @@ export default function TimingConfiguration() {
               color: "#fff",
               textTransform: "none", 
               fontSize: 12.5,
-              borderRadius: 2,
+              borderRadius: "3px",
               boxShadow: "0 3px 10px rgba(6,182,212,0.35)",
               transition: "transform 0.15s ease, box-shadow 0.15s ease",
               "&:hover": { transform: "translateY(-1px)", boxShadow: "0 5px 16px rgba(6,182,212,0.45)" },

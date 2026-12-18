@@ -1,2 +1,2 @@
-import StudentInfoResource from "./StudentInfoResource";
-export default function Remarks() { return <StudentInfoResource fixedResource="remarks" />; }
+import RemarksPage from "./RemarksPage";
+export default RemarksPage;

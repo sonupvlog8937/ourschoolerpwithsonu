@@ -71,7 +71,7 @@ export default function TeacherTimetable() {
     >
       <Card
         sx={{
-          borderRadius: "16px",
+          borderRadius: "4px",
           border: "1px solid #ede9fe",
           boxShadow: "0 4px 20px rgba(124,58,237,0.08)",
           animation: "fadeSlideIn 0.4s ease",
@@ -79,7 +79,7 @@ export default function TeacherTimetable() {
       >
         <CardContent sx={{ p: 2.5 }}>
           <Stack direction="row" alignItems="center" gap={0.8} sx={{ mb: 3 }}>
-            <Box sx={{ width: 6, height: 16, borderRadius: "4px", background: "linear-gradient(180deg, #7c3aed, #06b6d4)" }} />
+            <Box sx={{ width: 6, height: 16, borderRadius: "3px", background: "linear-gradient(180deg, #7c3aed, #06b6d4)" }} />
             <Typography sx={{ fontSize: 14, fontWeight: 800, color: "#1e293b" }}>
               Teacher&apos;s Time Table
             </Typography>
@@ -96,7 +96,7 @@ export default function TeacherTimetable() {
                         cursor: "pointer",
                         background: TILE_ACCENTS[idx % TILE_ACCENTS.length],
                         color: "#fff",
-                        borderRadius: "14px",
+                        borderRadius: "4px",
                         py: 2.2,
                         px: 1.5,
                         textAlign: "center",

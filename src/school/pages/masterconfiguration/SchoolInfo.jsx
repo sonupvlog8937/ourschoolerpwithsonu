@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Box, Button, Card, CardContent, Divider, Grid, Skeleton, Stack, Switch, TextField, Typography } from "@mui/material";
 import { keyframes } from "@mui/material/styles";
@@ -11,6 +11,8 @@ import CloudUploadOutlinedIcon from "@mui/icons-material/CloudUploadOutlined";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import { useNavigate } from "react-router-dom";
 import { fetchSchoolData, updateSchoolData } from "../../../state/schoolSlice";
+import { fetchAllMasterSettings } from "../../../state/masterConfigurationSlice";
+import { AuthContext } from "../../../context/AuthContext";
 
 /* ---------- Animations ---------- */
 const fadeUp = keyframes`
@@ -75,7 +77,7 @@ const fieldSx = {
   "& .MuiInputBase-input, & .MuiInputBase-inputMultiline": { fontSize: 12.5 },
   "& .MuiInputLabel-root": { fontSize: 12.5 },
   "& .MuiOutlinedInput-root": {
-    borderRadius: "10px",
+    borderRadius: "6px",
     bgcolor: "#f8fafc",
     transition: "background .3s ease, box-shadow .3s ease",
     "& fieldset": { borderColor: "#e2e8f0", transition: "border-color .3s ease" },
@@ -88,6 +90,7 @@ const fieldSx = {
 export default function SchoolInfo() {
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const { user, login } = useContext(AuthContext);
   const school = useSelector((root) => root.school.data);
   const schoolState = useSelector((root) => root.school);
   const [form, setForm] = useState({});
@@ -130,8 +133,22 @@ export default function SchoolInfo() {
       if (form[`${key}File`]) payload.append(key === "logo" ? "image" : key, form[`${key}File`]);
     });
     try {
-      await dispatch(updateSchoolData(payload)).unwrap();
+      const updated = await dispatch(updateSchoolData(payload)).unwrap();
       dispatch(fetchSchoolData());
+      dispatch(fetchAllMasterSettings());
+      const updatedSchool = updated?.data || updated;
+      if (updatedSchool && user) {
+        const nextUser = {
+          ...user,
+          school_name: updatedSchool.school_name || user.school_name,
+          address: updatedSchool.address ?? user.address,
+          image_url: updatedSchool.school_image || user.image_url,
+        };
+        try {
+          localStorage.setItem("user", JSON.stringify(nextUser));
+        } catch {}
+        if (typeof login === "function") login(nextUser);
+      }
       setSavedPulse(true);
       setTimeout(() => setSavedPulse(false), 2200);
     } finally {
@@ -157,7 +174,7 @@ export default function SchoolInfo() {
           maxWidth: 1240,
           mx: "auto",
           overflow: "hidden",
-          borderRadius: "18px",
+          borderRadius: "6px",
           border: "1px solid rgba(148,163,184,.18)",
           boxShadow: "0 10px 30px rgba(244,81,44,.1)",
           bgcolor: "rgba(255,255,255,.92)",
@@ -219,7 +236,7 @@ export default function SchoolInfo() {
                   textTransform: "none",
                   fontSize: 11,
                   fontWeight: 600,
-                  borderRadius: "10px",
+                  borderRadius: "6px",
                   bgcolor: "rgba(255,255,255,.16)",
                   backdropFilter: "blur(6px)",
                   border: "1px solid rgba(255,255,255,.28)",
@@ -234,7 +251,7 @@ export default function SchoolInfo() {
                   sx={{
                     width: 36,
                     height: 36,
-                    borderRadius: "12px",
+                    borderRadius: "6px",
                     display: "grid",
                     placeItems: "center",
                     bgcolor: "rgba(255,255,255,.2)",
@@ -263,7 +280,7 @@ export default function SchoolInfo() {
                 textTransform: "none",
                 fontSize: 11.5,
                 fontWeight: 700,
-                borderRadius: "10px",
+                borderRadius: "6px",
                 bgcolor: "rgba(255,255,255,.16)",
                 backdropFilter: "blur(6px)",
                 border: "1px solid rgba(255,255,255,.28)",
@@ -283,7 +300,7 @@ export default function SchoolInfo() {
                 mb: 2,
                 px: 2,
                 py: 1,
-                borderRadius: "12px",
+                borderRadius: "6px",
                 bgcolor: "#fff1f2",
                 color: "#be123c",
                 border: "1px solid #fecdd3",
@@ -361,7 +378,7 @@ export default function SchoolInfo() {
                       sx={{
                         ...enter(680 + i * 40),
                         p: 1.75,
-                        borderRadius: "14px",
+                        borderRadius: "6px",
                         border: "1px solid rgba(148,163,184,.16)",
                         background: `linear-gradient(135deg, #ffffff 60%, ${from}0f 100%)`,
                         transition: `transform .3s ${EASE}, box-shadow .3s ${EASE}`,
@@ -374,7 +391,7 @@ export default function SchoolInfo() {
                             width: 26,
                             height: 26,
                             flexShrink: 0,
-                            borderRadius: "9px",
+                            borderRadius: "6px",
                             display: "grid",
                             placeItems: "center",
                             color: "#fff",
@@ -395,7 +412,7 @@ export default function SchoolInfo() {
                           fontSize: 11.5,
                           fontWeight: 700,
                           color: "#fff",
-                          borderRadius: "9px",
+                          borderRadius: "6px",
                           px: 1.5,
                           py: 0.5,
                           background: `linear-gradient(135deg, ${from}, ${to})`,
@@ -418,7 +435,7 @@ export default function SchoolInfo() {
                             maxWidth: "100%",
                             maxHeight: 120,
                             objectFit: "contain",
-                            borderRadius: "10px",
+                            borderRadius: "6px",
                             border: "1px solid #e2e8f0",
                             bgcolor: "#f8fafc",
                             animation: `${popIn} .4s ${EASE}`,
@@ -446,7 +463,7 @@ export default function SchoolInfo() {
                     textTransform: "none",
                     fontSize: 12.5,
                     fontWeight: 700,
-                    borderRadius: "10px",
+                    borderRadius: "6px",
                     px: 2.5,
                     py: 0.7,
                     background: "linear-gradient(135deg, #f4512c, #ec4899)",
@@ -479,7 +496,7 @@ function SectionLabel({ icon, text, from, to, delay }) {
         sx={{
           width: 26,
           height: 26,
-          borderRadius: "9px",
+          borderRadius: "6px",
           display: "grid",
           placeItems: "center",
           color: "#fff",
@@ -504,7 +521,7 @@ function SwitchField({ label, required, value, onChange }) {
         maxWidth: 320,
         px: 1.5,
         py: 1,
-        borderRadius: "10px",
+        borderRadius: "6px",
         bgcolor: "#f5f3ff",
         transition: `background .3s ${EASE}`,
       }}

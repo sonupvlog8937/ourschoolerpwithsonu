@@ -33,10 +33,62 @@ export const deleteImportExport = createAsyncThunk("importExport/delete", async 
   }
 });
 
+export const importStudentData = createAsyncThunk(
+  "importExport/importStudentData",
+  async ({ fileName, rows }, { rejectWithValue }) => {
+    try {
+      const response = await axios.post(
+        `${baseUrl}/import-export-resource/student-data/import`,
+        { fileName, rows },
+        config()
+      );
+      return {
+        ...response.data.data,
+        message: response.data.message || "Student data uploaded successfully",
+      };
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || "Unable to upload student data");
+    }
+  }
+);
+
+export const importStudentBiometric = createAsyncThunk(
+  "importExport/importStudentBiometric",
+  async ({ fileName, rows }, { rejectWithValue }) => {
+    try {
+      const response = await axios.post(
+        `${baseUrl}/import-export-resource/student-biometric/import`,
+        { fileName, rows },
+        config()
+      );
+      return {
+        ...response.data.data,
+        message: response.data.message || "Student biometric data uploaded successfully",
+      };
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || "Unable to upload biometric data");
+    }
+  }
+);
+
 const slice = createSlice({
   name: "importExport",
-  initialState: { resource: "", records: [], loading: false, saving: false, error: null, success: null },
-  reducers: { clearImportExportNotice: (state) => { state.error = null; state.success = null; } },
+  initialState: {
+    resource: "",
+    records: [],
+    importResult: null,
+    biometricResult: null,
+    loading: false,
+    saving: false,
+    error: null,
+    success: null,
+  },
+  reducers: {
+    clearImportExportNotice: (state) => {
+      state.error = null;
+      state.success = null;
+    },
+  },
   extraReducers: (builder) => {
     builder
       .addCase(fetchImportExport.pending, (state) => { state.loading = true; state.error = null; })
@@ -45,6 +97,40 @@ const slice = createSlice({
       .addCase(createImportExport.pending, (state) => { state.saving = true; })
       .addCase(createImportExport.fulfilled, (state, action) => { state.saving = false; state.records.unshift(action.payload); state.success = "Saved successfully"; })
       .addCase(createImportExport.rejected, (state, action) => { state.saving = false; state.error = action.payload; })
+      .addCase(importStudentData.pending, (state) => {
+        state.saving = true;
+        state.error = null;
+        state.importResult = null;
+      })
+      .addCase(importStudentData.fulfilled, (state, action) => {
+        state.saving = false;
+        state.importResult = action.payload;
+        if (action.payload.logRecord) {
+          state.records.unshift(action.payload.logRecord);
+        }
+        state.success = action.payload.message;
+      })
+      .addCase(importStudentData.rejected, (state, action) => {
+        state.saving = false;
+        state.error = action.payload;
+      })
+      .addCase(importStudentBiometric.pending, (state) => {
+        state.saving = true;
+        state.error = null;
+        state.biometricResult = null;
+      })
+      .addCase(importStudentBiometric.fulfilled, (state, action) => {
+        state.saving = false;
+        state.biometricResult = action.payload;
+        if (action.payload.logRecord) {
+          state.records.unshift(action.payload.logRecord);
+        }
+        state.success = action.payload.message;
+      })
+      .addCase(importStudentBiometric.rejected, (state, action) => {
+        state.saving = false;
+        state.error = action.payload;
+      })
       .addCase(deleteImportExport.fulfilled, (state, action) => { state.records = state.records.filter((record) => record._id !== action.payload); state.success = "Removed successfully"; })
       .addCase(deleteImportExport.rejected, (state, action) => { state.error = action.payload; });
   },

@@ -7,13 +7,10 @@ import {
   Typography,
   Button,
   CircularProgress,
-  Alert,
   Avatar,
-  Chip,
   Grid,
-  Divider,
-  IconButton,
 } from '@mui/material';
+import { keyframes } from '@mui/system';
 import {
   ArrowBack as ArrowBackIcon,
   CheckCircle as ApproveIcon,
@@ -34,6 +31,118 @@ import {
   rejectOnlineAdmission,
   clearMessages,
 } from '../../../state/studentManagementSlice';
+
+/* ───────────── Design tokens ───────────── */
+const RADIUS = '4px'; // sab boxes me sirf halka corner
+const C = {
+  violet: '#6a1b9a',
+  violetDark: '#4a148c',
+  blue: '#1565c0',
+  pink: '#d81b60',
+  orange: '#ef6c00',
+  teal: '#00897b',
+  green: '#2e7d32',
+  red: '#d32f2f',
+};
+const RAINBOW = `linear-gradient(90deg, ${C.violet}, ${C.blue}, ${C.teal}, ${C.orange}, ${C.pink})`;
+const FS = { xs: '0.7rem', sm: '0.75rem', md: '0.8rem' };
+
+const STATUS_STYLE = {
+  Pending: { bg: '#fff3e0', fg: '#e65100', accent: C.orange },
+  Approved: { bg: '#e8f5e9', fg: C.green, accent: C.green },
+  Rejected: { bg: '#ffebee', fg: C.red, accent: C.red },
+};
+const statusStyle = (status) => STATUS_STYLE[status] || { bg: '#eceff1', fg: '#546e7a', accent: '#78909c' };
+
+/* ───────────── Animations ───────────── */
+const fadeUp = keyframes`
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+`;
+const popIn = keyframes`
+  from { opacity: 0; transform: scale(0.94); }
+  to   { opacity: 1; transform: scale(1); }
+`;
+
+/* ───────────── Helpers ───────────── */
+const fmtDate = (date) =>
+  new Date(date).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+const fmtDateTime = (date) =>
+  new Date(date).toLocaleString('en-IN', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
+const sectionCardSx = (color, delay) => ({
+  mb: 2,
+  p: { xs: 1.5, sm: 2 },
+  borderRadius: RADIUS,
+  border: `1px solid ${color}26`,
+  borderLeft: `3px solid ${color}`,
+  backgroundColor: '#fff',
+  boxShadow: '0 1px 6px rgba(0,0,0,0.05)',
+  animation: `${fadeUp} .45s ease both`,
+  animationDelay: `${delay}ms`,
+});
+
+const SectionTitle = ({ children, color }) => (
+  <Typography sx={{ fontWeight: 700, fontSize: '0.88rem', color, mb: 1.5 }}>{children}</Typography>
+);
+
+const InfoItem = ({ icon: Icon, label, value, color, xs = 12, sm = 6 }) => (
+  <Grid item xs={xs} sm={sm}>
+    <Box
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 1.25,
+        p: 1,
+        borderRadius: RADIUS,
+        backgroundColor: `${color}0d`,
+        transition: 'transform .2s ease, box-shadow .2s ease, background-color .2s ease',
+        '&:hover': {
+          transform: 'translateY(-2px)',
+          boxShadow: `0 4px 10px ${color}30`,
+          backgroundColor: `${color}14`,
+        },
+        '&:hover .info-icon': { transform: 'scale(1.1) rotate(-6deg)' },
+      }}
+    >
+      <Box
+        className="info-icon"
+        sx={{
+          width: 32,
+          height: 32,
+          flexShrink: 0,
+          display: 'grid',
+          placeItems: 'center',
+          color: '#fff',
+          borderRadius: RADIUS,
+          backgroundColor: color,
+          transition: 'transform .25s ease',
+        }}
+      >
+        <Icon sx={{ fontSize: 17 }} />
+      </Box>
+      <Box sx={{ minWidth: 0 }}>
+        <Typography sx={{ fontSize: FS.xs, color: 'text.secondary', fontWeight: 600 }}>{label}</Typography>
+        <Typography sx={{ fontSize: FS.md, fontWeight: 600, wordBreak: 'break-word' }}>{value}</Typography>
+      </Box>
+    </Box>
+  </Grid>
+);
+
+const pageSx = {
+  p: { xs: 1.5, sm: 2.5 },
+  minHeight: '100vh',
+  background: 'linear-gradient(135deg, #f6f0fb 0%, #eef4fd 50%, #fdf0f5 100%)',
+  '@media (prefers-reduced-motion: reduce)': {
+    '& *': { animation: 'none !important', transition: 'none !important' },
+  },
+};
 
 const ViewOnlineApplication = () => {
   const { id } = useParams();
@@ -90,378 +199,289 @@ const ViewOnlineApplication = () => {
     dispatch(rejectOnlineAdmission({ applicationId: id, rejectionReason: reason }));
   };
 
-  const getStatusColor = (status) => {
-    switch (status) {
-      case 'Pending':
-        return 'warning';
-      case 'Approved':
-        return 'success';
-      case 'Rejected':
-        return 'error';
-      default:
-        return 'default';
-    }
-  };
+  const backButton = (
+    <Button
+      startIcon={<ArrowBackIcon sx={{ fontSize: '1rem !important' }} />}
+      onClick={() => navigate('/school/students/online-admission')}
+      size="small"
+      sx={{
+        mb: 1.5,
+        color: C.violet,
+        fontWeight: 600,
+        fontSize: FS.md,
+        textTransform: 'none',
+        borderRadius: RADIUS,
+        transition: 'all .2s ease',
+        '&:hover': { backgroundColor: '#f3e5f5', transform: 'translateX(-3px)' },
+      }}
+    >
+      Back to Applications
+    </Button>
+  );
 
   if (loadingApp) {
     return (
-      <Box
-        sx={{
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          minHeight: '100vh',
-          bgcolor: '#f5f5f5',
-        }}
-      >
-        <CircularProgress sx={{ color: '#6a1b9a' }} />
+      <Box sx={{ ...pageSx, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center' }}>
+        <CircularProgress size={30} thickness={4} sx={{ color: C.violet }} />
+        <Typography sx={{ fontSize: FS.sm, color: 'text.secondary', mt: 1 }}>Loading application...</Typography>
       </Box>
     );
   }
 
   if (!application) {
     return (
-      <Box sx={{ p: 3, backgroundColor: '#f5f5f5', minHeight: '100vh' }}>
-        <Alert severity="error">Application not found</Alert>
-        <Button
-          startIcon={<ArrowBackIcon />}
-          onClick={() => navigate('/school/students/online-admission')}
-          sx={{ mt: 2 }}
+      <Box sx={pageSx}>
+        <Box
+          sx={{
+            px: 1.5,
+            py: 1,
+            borderRadius: RADIUS,
+            backgroundColor: '#ffebee',
+            borderLeft: `3px solid ${C.red}`,
+            animation: `${fadeUp} .35s ease both`,
+          }}
         >
-          Back to Applications
-        </Button>
+          <Typography sx={{ fontSize: FS.md, fontWeight: 600, color: C.red }}>Application not found</Typography>
+        </Box>
+        <Box sx={{ mt: 1.5 }}>{backButton}</Box>
       </Box>
     );
   }
 
+  const st = statusStyle(application.status);
+  const fullName = `${application.firstName || ''} ${application.lastName || ''}`.trim();
+
   return (
-    <Box sx={{ p: 3, backgroundColor: '#f5f5f5', minHeight: '100vh' }}>
+    <Box sx={pageSx}>
       {/* Header */}
-      <Box sx={{ mb: 3 }}>
-        <Button
-          startIcon={<ArrowBackIcon />}
-          onClick={() => navigate('/school/students/online-admission')}
-          sx={{ mb: 2, color: '#6a1b9a', fontWeight: 600 }}
-        >
-          Back to Applications
-        </Button>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <SchoolIcon sx={{ color: '#6a1b9a', fontSize: 32 }} />
-          <Typography variant="h5" sx={{ fontWeight: 700, color: '#6a1b9a' }}>
+      <Box sx={{ mb: 2, animation: `${fadeUp} .4s ease both` }}>
+        {backButton}
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+          <Box
+            sx={{
+              width: 36,
+              height: 36,
+              display: 'grid',
+              placeItems: 'center',
+              color: '#fff',
+              borderRadius: RADIUS,
+              background: `linear-gradient(135deg, ${C.violet}, ${C.pink})`,
+              boxShadow: `0 4px 10px ${C.violet}40`,
+            }}
+          >
+            <SchoolIcon sx={{ fontSize: 20 }} />
+          </Box>
+          <Typography sx={{ fontWeight: 700, fontSize: { xs: '1rem', sm: '1.2rem' }, color: C.violetDark }}>
             Online Admission Application Details
           </Typography>
         </Box>
       </Box>
 
-      {/* Status Alert */}
-      <Alert severity={getStatusColor(application.status)} sx={{ mb: 3 }}>
-        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+      {/* Status banner */}
+      <Box
+        sx={{
+          mb: 2,
+          px: 1.5,
+          py: 1,
+          borderRadius: RADIUS,
+          backgroundColor: st.bg,
+          borderLeft: `3px solid ${st.accent}`,
+          animation: `${fadeUp} .4s ease .08s both`,
+        }}
+      >
+        <Typography sx={{ fontSize: FS.md, fontWeight: 600, color: st.fg }}>
           Status: {application.status}
         </Typography>
         {application.rejectionReason && (
-          <Typography variant="caption">Reason: {application.rejectionReason}</Typography>
+          <Typography sx={{ fontSize: FS.xs, color: st.fg }}>Reason: {application.rejectionReason}</Typography>
         )}
-      </Alert>
+      </Box>
 
       {/* Main Content */}
-      <Paper sx={{ p: 4, borderRadius: 3, borderTop: '4px solid #6a1b9a' }}>
-        {/* Student Photo */}
-        <Box sx={{ display: 'flex', justifyContent: 'center', mb: 4 }}>
+      <Paper
+        elevation={0}
+        sx={{
+          p: { xs: 1.5, sm: 2.5 },
+          borderRadius: RADIUS,
+          border: '1px solid #e9def2',
+          borderTop: '4px solid',
+          borderImage: `${RAINBOW} 1`,
+          boxShadow: '0 2px 12px rgba(106,27,154,0.08)',
+          animation: `${fadeUp} .5s ease .14s both`,
+        }}
+      >
+        {/* Student hero: photo + name + application number */}
+        <Box
+          sx={{
+            mb: 2.5,
+            p: 2,
+            display: 'flex',
+            flexDirection: { xs: 'column', sm: 'row' },
+            alignItems: 'center',
+            gap: 2,
+            borderRadius: RADIUS,
+            background: 'linear-gradient(90deg, #ede9fe 0%, #e3f2fd 50%, #fdeaf3 100%)',
+          }}
+        >
           <Avatar
             src={application.photo}
             alt={application.firstName}
-            sx={{ width: 120, height: 120, bgcolor: '#6a1b9a', fontSize: '3rem' }}
+            variant="rounded"
+            sx={{
+              width: 92,
+              height: 92,
+              borderRadius: RADIUS,
+              fontSize: '2.2rem',
+              background: `linear-gradient(135deg, ${C.violet}, ${C.pink})`,
+              boxShadow: `0 6px 16px ${C.violet}40`,
+              animation: `${popIn} .5s ease both`,
+              transition: 'transform .25s ease',
+              '&:hover': { transform: 'scale(1.04)' },
+            }}
           >
             {application.firstName?.charAt(0)}
           </Avatar>
-        </Box>
-
-        {/* Application Number */}
-        <Box
-          sx={{
-            mb: 4,
-            p: 2,
-            bgcolor: '#f3e5f5',
-            borderRadius: 2,
-            textAlign: 'center',
-          }}
-        >
-          <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
-            Application Number
-          </Typography>
-          <Typography variant="h5" sx={{ fontWeight: 700, color: '#6a1b9a' }}>
-            {application.applicationNo || 'N/A'}
-          </Typography>
+          <Box sx={{ textAlign: { xs: 'center', sm: 'left' } }}>
+            {fullName && (
+              <Typography sx={{ fontWeight: 700, fontSize: '1.05rem', color: C.violetDark }}>{fullName}</Typography>
+            )}
+            <Typography sx={{ fontSize: FS.xs, color: 'text.secondary', fontWeight: 600, mt: 0.5 }}>
+              Application Number
+            </Typography>
+            <Typography sx={{ fontWeight: 700, fontSize: '1.15rem', color: C.violet }}>
+              {application.applicationNo || 'N/A'}
+            </Typography>
+          </Box>
         </Box>
 
         {/* Personal Information */}
-        <Typography variant="h6" sx={{ fontWeight: 700, color: '#6a1b9a', mb: 3 }}>
-          📋 Personal Information
-        </Typography>
-        <Grid container spacing={3} sx={{ mb: 4 }}>
-          <Grid item xs={12} sm={6}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-              <PersonIcon sx={{ color: '#6a1b9a', fontSize: 24 }} />
-              <Box>
-                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
-                  First Name
-                </Typography>
-                <Typography variant="body1" sx={{ fontWeight: 600 }}>
-                  {application.firstName}
-                </Typography>
-              </Box>
-            </Box>
+        <Box sx={sectionCardSx(C.violet, 200)}>
+          <SectionTitle color={C.violet}>Personal Information</SectionTitle>
+          <Grid container spacing={1.25}>
+            <InfoItem icon={PersonIcon} label="First Name" value={application.firstName} color={C.violet} />
+            <InfoItem icon={PersonIcon} label="Last Name" value={application.lastName} color={C.pink} />
+            <InfoItem
+              icon={CakeIcon}
+              label="Date of Birth"
+              value={application.dateOfBirth ? fmtDate(application.dateOfBirth) : 'N/A'}
+              color={C.orange}
+            />
+            <InfoItem icon={GenderIcon} label="Gender" value={application.gender || 'N/A'} color={C.blue} />
+            <InfoItem
+              icon={SchoolIcon}
+              label="Class Applied For"
+              value={application.classApplied?.name || application.classApplied || 'N/A'}
+              color={C.teal}
+            />
           </Grid>
-          <Grid item xs={12} sm={6}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-              <PersonIcon sx={{ color: '#6a1b9a', fontSize: 24 }} />
-              <Box>
-                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
-                  Last Name
-                </Typography>
-                <Typography variant="body1" sx={{ fontWeight: 600 }}>
-                  {application.lastName}
-                </Typography>
-              </Box>
-            </Box>
-          </Grid>
-          <Grid item xs={12} sm={6}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-              <CakeIcon sx={{ color: '#6a1b9a', fontSize: 24 }} />
-              <Box>
-                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
-                  Date of Birth
-                </Typography>
-                <Typography variant="body1" sx={{ fontWeight: 600 }}>
-                  {application.dateOfBirth
-                    ? new Date(application.dateOfBirth).toLocaleDateString('en-IN', {
-                        day: 'numeric',
-                        month: 'long',
-                        year: 'numeric',
-                      })
-                    : 'N/A'}
-                </Typography>
-              </Box>
-            </Box>
-          </Grid>
-          <Grid item xs={12} sm={6}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-              <GenderIcon sx={{ color: '#6a1b9a', fontSize: 24 }} />
-              <Box>
-                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
-                  Gender
-                </Typography>
-                <Typography variant="body1" sx={{ fontWeight: 600 }}>
-                  {application.gender || 'N/A'}
-                </Typography>
-              </Box>
-            </Box>
-          </Grid>
-          <Grid item xs={12} sm={6}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-              <SchoolIcon sx={{ color: '#6a1b9a', fontSize: 24 }} />
-              <Box>
-                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
-                  Class Applied For
-                </Typography>
-                <Typography variant="body1" sx={{ fontWeight: 600 }}>
-                  {application.classApplied?.name || application.classApplied || 'N/A'}
-                </Typography>
-              </Box>
-            </Box>
-          </Grid>
-        </Grid>
-
-        <Divider sx={{ my: 3 }} />
+        </Box>
 
         {/* Contact Information */}
-        <Typography variant="h6" sx={{ fontWeight: 700, color: '#6a1b9a', mb: 3 }}>
-          📞 Contact Information
-        </Typography>
-        <Grid container spacing={3} sx={{ mb: 4 }}>
-          <Grid item xs={12} sm={6}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-              <EmailIcon sx={{ color: '#6a1b9a', fontSize: 24 }} />
-              <Box>
-                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
-                  Email
-                </Typography>
-                <Typography variant="body1" sx={{ fontWeight: 600 }}>
-                  {application.email || 'N/A'}
-                </Typography>
-              </Box>
-            </Box>
+        <Box sx={sectionCardSx(C.blue, 280)}>
+          <SectionTitle color={C.blue}>Contact Information</SectionTitle>
+          <Grid container spacing={1.25}>
+            <InfoItem icon={EmailIcon} label="Email" value={application.email || 'N/A'} color={C.blue} />
+            <InfoItem icon={PhoneIcon} label="Mobile Number" value={application.mobileNumber || 'N/A'} color={C.teal} />
+            <InfoItem
+              icon={HomeIcon}
+              label="Current Address"
+              value={application.currentAddress || 'N/A'}
+              color={C.orange}
+              sm={12}
+            />
           </Grid>
-          <Grid item xs={12} sm={6}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-              <PhoneIcon sx={{ color: '#6a1b9a', fontSize: 24 }} />
-              <Box>
-                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
-                  Mobile Number
-                </Typography>
-                <Typography variant="body1" sx={{ fontWeight: 600 }}>
-                  {application.mobileNumber || 'N/A'}
-                </Typography>
-              </Box>
-            </Box>
-          </Grid>
-          <Grid item xs={12}>
-            <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
-              <HomeIcon sx={{ color: '#6a1b9a', fontSize: 24, mt: 0.5 }} />
-              <Box>
-                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
-                  Current Address
-                </Typography>
-                <Typography variant="body1" sx={{ fontWeight: 600 }}>
-                  {application.currentAddress || 'N/A'}
-                </Typography>
-              </Box>
-            </Box>
-          </Grid>
-        </Grid>
-
-        <Divider sx={{ my: 3 }} />
+        </Box>
 
         {/* Parent/Guardian Information */}
-        <Typography variant="h6" sx={{ fontWeight: 700, color: '#6a1b9a', mb: 3 }}>
-          👨‍👩‍👧 Parent/Guardian Information
-        </Typography>
-        <Grid container spacing={3} sx={{ mb: 4 }}>
-          <Grid item xs={12} sm={6}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-              <PersonIcon sx={{ color: '#6a1b9a', fontSize: 24 }} />
-              <Box>
-                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
-                  Father's Name
-                </Typography>
-                <Typography variant="body1" sx={{ fontWeight: 600 }}>
-                  {application.fatherName || 'N/A'}
-                </Typography>
-              </Box>
-            </Box>
+        <Box sx={sectionCardSx(C.teal, 360)}>
+          <SectionTitle color={C.teal}>Parent/Guardian Information</SectionTitle>
+          <Grid container spacing={1.25}>
+            <InfoItem icon={PersonIcon} label="Father's Name" value={application.fatherName || 'N/A'} color={C.blue} />
+            <InfoItem icon={PersonIcon} label="Mother's Name" value={application.motherName || 'N/A'} color={C.pink} />
+            <InfoItem icon={PhoneIcon} label="Guardian Phone" value={application.guardianPhone || 'N/A'} color={C.teal} />
           </Grid>
-          <Grid item xs={12} sm={6}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-              <PersonIcon sx={{ color: '#6a1b9a', fontSize: 24 }} />
-              <Box>
-                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
-                  Mother's Name
-                </Typography>
-                <Typography variant="body1" sx={{ fontWeight: 600 }}>
-                  {application.motherName || 'N/A'}
-                </Typography>
-              </Box>
-            </Box>
-          </Grid>
-          <Grid item xs={12} sm={6}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-              <PhoneIcon sx={{ color: '#6a1b9a', fontSize: 24 }} />
-              <Box>
-                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
-                  Guardian Phone
-                </Typography>
-                <Typography variant="body1" sx={{ fontWeight: 600 }}>
-                  {application.guardianPhone || 'N/A'}
-                </Typography>
-              </Box>
-            </Box>
-          </Grid>
-        </Grid>
-
-        <Divider sx={{ my: 3 }} />
+        </Box>
 
         {/* Submission Details */}
-        <Typography variant="h6" sx={{ fontWeight: 700, color: '#6a1b9a', mb: 3 }}>
-          📅 Submission Details
-        </Typography>
-        <Grid container spacing={3} sx={{ mb: 4 }}>
-          <Grid item xs={12} sm={6}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-              <CalendarIcon sx={{ color: '#6a1b9a', fontSize: 24 }} />
-              <Box>
-                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
-                  Submitted On
-                </Typography>
-                <Typography variant="body1" sx={{ fontWeight: 600 }}>
-                  {application.createdAt
-                    ? new Date(application.createdAt).toLocaleString('en-IN', {
-                        day: 'numeric',
-                        month: 'long',
-                        year: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })
-                    : 'N/A'}
-                </Typography>
-              </Box>
-            </Box>
+        <Box sx={sectionCardSx(C.orange, 440)}>
+          <SectionTitle color={C.orange}>Submission Details</SectionTitle>
+          <Grid container spacing={1.25}>
+            <InfoItem
+              icon={CalendarIcon}
+              label="Submitted On"
+              value={application.createdAt ? fmtDateTime(application.createdAt) : 'N/A'}
+              color={C.violet}
+            />
+            {application.approvedAt && (
+              <InfoItem
+                icon={CalendarIcon}
+                label="Approved On"
+                value={fmtDateTime(application.approvedAt)}
+                color={C.green}
+              />
+            )}
+            {application.rejectedAt && (
+              <InfoItem
+                icon={CalendarIcon}
+                label="Rejected On"
+                value={fmtDateTime(application.rejectedAt)}
+                color={C.red}
+              />
+            )}
           </Grid>
-          {application.approvedAt && (
-            <Grid item xs={12} sm={6}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                <CalendarIcon sx={{ color: '#4caf50', fontSize: 24 }} />
-                <Box>
-                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
-                    Approved On
-                  </Typography>
-                  <Typography variant="body1" sx={{ fontWeight: 600 }}>
-                    {new Date(application.approvedAt).toLocaleString('en-IN', {
-                      day: 'numeric',
-                      month: 'long',
-                      year: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                  </Typography>
-                </Box>
-              </Box>
-            </Grid>
-          )}
-          {application.rejectedAt && (
-            <Grid item xs={12} sm={6}>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
-                <CalendarIcon sx={{ color: '#d32f2f', fontSize: 24 }} />
-                <Box>
-                  <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
-                    Rejected On
-                  </Typography>
-                  <Typography variant="body1" sx={{ fontWeight: 600 }}>
-                    {new Date(application.rejectedAt).toLocaleString('en-IN', {
-                      day: 'numeric',
-                      month: 'long',
-                      year: 'numeric',
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                  </Typography>
-                </Box>
-              </Box>
-            </Grid>
-          )}
-        </Grid>
+        </Box>
 
         {/* Action Buttons */}
         {application.status === 'Pending' && (
-          <Box sx={{ display: 'flex', gap: 2, justifyContent: 'flex-end', mt: 4 }}>
+          <Box
+            sx={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              gap: 1.5,
+              justifyContent: 'flex-end',
+              pt: 1.5,
+              borderTop: '1px solid #eceef3',
+              animation: `${fadeUp} .45s ease .52s both`,
+            }}
+          >
             <Button
               variant="outlined"
-              color="error"
-              startIcon={<RejectIcon />}
+              size="small"
+              startIcon={<RejectIcon sx={{ fontSize: '1rem !important' }} />}
               onClick={handleReject}
               disabled={loading}
-              sx={{ textTransform: 'none', fontWeight: 600 }}
+              sx={{
+                textTransform: 'none',
+                fontWeight: 600,
+                fontSize: FS.md,
+                borderRadius: RADIUS,
+                borderColor: C.red,
+                color: C.red,
+                transition: 'all .2s ease',
+                '&:hover': { borderColor: C.red, backgroundColor: '#ffebee', transform: 'translateY(-1px)' },
+              }}
             >
               Reject Application
             </Button>
             <Button
               variant="contained"
-              color="success"
-              startIcon={<ApproveIcon />}
+              disableElevation
+              size="small"
+              startIcon={<ApproveIcon sx={{ fontSize: '1rem !important' }} />}
               onClick={handleApprove}
               disabled={loading}
-              sx={{ textTransform: 'none', fontWeight: 600 }}
+              sx={{
+                textTransform: 'none',
+                fontWeight: 600,
+                fontSize: FS.md,
+                borderRadius: RADIUS,
+                background: `linear-gradient(135deg, ${C.green}, #43a047)`,
+                transition: 'transform .2s ease, box-shadow .2s ease',
+                '&:hover': { transform: 'translateY(-1px)', boxShadow: `0 4px 12px ${C.green}55` },
+                '&.Mui-disabled': { background: '#e5e7eb', color: '#9ca3af' },
+              }}
             >
-              {loading ? <CircularProgress size={20} color="inherit" /> : 'Approve Application'}
+              {loading ? <CircularProgress size={18} color="inherit" /> : 'Approve Application'}
             </Button>
           </Box>
         )}

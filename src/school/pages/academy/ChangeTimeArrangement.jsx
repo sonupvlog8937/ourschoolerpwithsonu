@@ -50,7 +50,7 @@ const ROW_ACCENTS = [
 
 const selectSx = {
   "& .MuiOutlinedInput-root": {
-    borderRadius: "10px",
+    borderRadius: "3px",
     fontSize: 13,
     transition: "border-color 0.2s ease",
     "&:hover .MuiOutlinedInput-notchedOutline": { borderColor: "#a78bfa" },
@@ -202,7 +202,7 @@ export default function ChangeTimeArrangement() {
           <Grow in timeout={400}>
             <Card
               sx={{
-                borderRadius: "16px",
+                borderRadius: "4px",
                 border: "1px solid #ede9fe",
                 boxShadow: "0 4px 20px rgba(124,58,237,0.08)",
                 animation: "fadeSlideIn 0.4s ease",
@@ -216,7 +216,7 @@ export default function ChangeTimeArrangement() {
                     sx={{
                       width: 30,
                       height: 30,
-                      borderRadius: "9px",
+                      borderRadius: "3px",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
@@ -338,7 +338,7 @@ export default function ChangeTimeArrangement() {
                         textTransform: "none",
                         fontSize: 13,
                         fontWeight: 700,
-                        borderRadius: "10px",
+                        borderRadius: "3px",
                         py: 0.9,
                         boxShadow: "0 4px 12px rgba(124,58,237,0.3)",
                         transition: "transform 0.15s ease, box-shadow 0.15s ease",
@@ -364,7 +364,7 @@ export default function ChangeTimeArrangement() {
           <Grow in timeout={550}>
             <Card
               sx={{
-                borderRadius: "16px",
+                borderRadius: "4px",
                 border: "1px solid #ede9fe",
                 boxShadow: "0 4px 20px rgba(124,58,237,0.08)",
                 overflow: "hidden",
@@ -373,7 +373,7 @@ export default function ChangeTimeArrangement() {
               <CardContent sx={{ p: 2.5 }}>
                 <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 2 }}>
                   <Stack direction="row" alignItems="center" gap={0.8}>
-                    <Box sx={{ width: 6, height: 16, borderRadius: "4px", background: "linear-gradient(180deg, #7c3aed, #06b6d4)" }} />
+                    <Box sx={{ width: 6, height: 16, borderRadius: "3px", background: "linear-gradient(180deg, #7c3aed, #06b6d4)" }} />
                     <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: "#7c3aed", letterSpacing: 0.2 }}>
                       Changed Timetable List
                     </Typography>
@@ -387,7 +387,7 @@ export default function ChangeTimeArrangement() {
                       textTransform: "none",
                       fontSize: 11.5,
                       fontWeight: 600,
-                      borderRadius: "8px",
+                      borderRadius: "3px",
                       boxShadow: showInactive ? "0 3px 8px rgba(236,72,153,0.3)" : "none",
                       transition: "transform 0.15s ease",
                       "&:hover": {
@@ -457,7 +457,7 @@ export default function ChangeTimeArrangement() {
                                   <Chip
                                     label={row.class?.class_text || row.class?.class_num || "-"}
                                     size="small"
-                                    sx={{
+                                    sx={{ borderRadius: "3px",
                                       fontSize: 11,
                                       fontWeight: 600,
                                       height: 22,
@@ -495,7 +495,7 @@ export default function ChangeTimeArrangement() {
                                         display: "inline-block",
                                         px: 1.1,
                                         py: 0.3,
-                                        borderRadius: "10px",
+                                        borderRadius: "3px",
                                         fontSize: 10.5,
                                         fontWeight: 700,
                                         bgcolor: row.status === "Active" ? "#dcfce7" : "#fee2e2",
@@ -518,7 +518,7 @@ export default function ChangeTimeArrangement() {
                                           minWidth: 0,
                                           px: 1,
                                           fontSize: 11.5,
-                                          borderRadius: "8px",
+                                          borderRadius: "3px",
                                           transition: "background-color 0.2s ease",
                                           "&:hover": { bgcolor: "#dbeafe" },
                                         }}
@@ -537,7 +537,7 @@ export default function ChangeTimeArrangement() {
                                           minWidth: 0,
                                           px: 1,
                                           fontSize: 11.5,
-                                          borderRadius: "8px",
+                                          borderRadius: "3px",
                                           transition: "background-color 0.2s ease",
                                           "&:hover": { bgcolor: "#fee2e2" },
                                         }}

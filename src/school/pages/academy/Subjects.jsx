@@ -186,7 +186,7 @@ export default function Subjects() {
         <Grid item xs={12} md={3}>
           <Card
             sx={{
-              borderRadius: 3,
+              borderRadius: "4px",
               boxShadow: "0 4px 20px rgba(99,102,241,0.08)",
               border: "1px solid #eef0fb",
               animation: "popIn 0.35s ease",
@@ -225,7 +225,7 @@ export default function Subjects() {
                     "& .MuiInputBase-input": { fontSize: 12.5 },
                     "& .MuiInputLabel-root": { fontSize: 12.5 },
                     "& .MuiOutlinedInput-root": {
-                      borderRadius: 2,
+                      borderRadius: "3px",
                       transition: "box-shadow 0.2s ease",
                       "&.Mui-focused": { boxShadow: "0 0 0 3px rgba(99,102,241,0.15)" },
                     },
@@ -243,7 +243,7 @@ export default function Subjects() {
                     "& .MuiInputBase-input": { fontSize: 12.5 },
                     "& .MuiInputLabel-root": { fontSize: 12.5 },
                     "& .MuiOutlinedInput-root": {
-                      borderRadius: 2,
+                      borderRadius: "3px",
                       transition: "box-shadow 0.2s ease",
                       "&.Mui-focused": { boxShadow: "0 0 0 3px rgba(20,184,166,0.15)" },
                     },
@@ -256,7 +256,7 @@ export default function Subjects() {
                     value={formData.subjectType}
                     onChange={(e) => setFormData({ ...formData, subjectType: e.target.value })}
                     label="* Subject Type"
-                    sx={{ borderRadius: 2, fontSize: 12.5 }}
+                    sx={{ borderRadius: "3px", fontSize: 12.5 }}
                   >
                     <MenuItem value="theory" sx={{ fontSize: 12.5 }}>Theory</MenuItem>
                     <MenuItem value="practical" sx={{ fontSize: 12.5 }}>Practical</MenuItem>
@@ -275,7 +275,7 @@ export default function Subjects() {
                       setFormData({ ...formData, boards: filteredValue });
                     }}
                     label="Boards"
-                    sx={{ borderRadius: 2 }}
+                    sx={{ borderRadius: "3px" }}
                     renderValue={(selected) => (
                       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                         {selected.length > 0 ? (
@@ -287,7 +287,7 @@ export default function Subjects() {
                                 key={value}
                                 label={boardName}
                                 size="small"
-                                sx={{
+                                sx={{ borderRadius: "3px",
                                   height: 20,
                                   fontSize: 10.5,
                                   fontWeight: 700,
@@ -319,7 +319,7 @@ export default function Subjects() {
                     mb: 3,
                     p: 1,
                     px: 1.5,
-                    borderRadius: 2,
+                    borderRadius: "3px",
                     bgcolor: formData.optional ? "#fff7ed" : "#f8fafc",
                     transition: "background-color 0.2s ease",
                   }}
@@ -347,7 +347,7 @@ export default function Subjects() {
                       background: "linear-gradient(90deg,#6366f1,#8b5cf6)",
                       textTransform: "none",
                       fontSize: 12.5,
-                      borderRadius: 2,
+                      borderRadius: "3px",
                       boxShadow: "0 3px 10px rgba(99,102,241,0.35)",
                       transition: "transform 0.15s ease, box-shadow 0.15s ease",
                       "&:hover": { transform: "translateY(-1px)", boxShadow: "0 5px 16px rgba(99,102,241,0.45)" },
@@ -374,7 +374,7 @@ export default function Subjects() {
         <Grid item xs={12} md={9}>
           <Card
             sx={{
-              borderRadius: 3,
+              borderRadius: "4px",
               boxShadow: "0 4px 20px rgba(20,184,166,0.08)",
               border: "1px solid #eafaf6",
               animation: "popIn 0.4s ease",
@@ -413,7 +413,7 @@ export default function Subjects() {
                           : "linear-gradient(90deg,#f59e0b,#f97316)",
                         textTransform: "none",
                         fontSize: 12,
-                        borderRadius: 2,
+                        borderRadius: "3px",
                         boxShadow: showInactive
                           ? "0 3px 10px rgba(16,185,129,0.3)"
                           : "0 3px 10px rgba(245,158,11,0.3)",
@@ -431,7 +431,7 @@ export default function Subjects() {
                         background: "linear-gradient(90deg,#6366f1,#8b5cf6)",
                         textTransform: "none",
                         fontSize: 12,
-                        borderRadius: 2,
+                        borderRadius: "3px",
                         boxShadow: "0 3px 10px rgba(99,102,241,0.35)",
                         transition: "transform 0.15s ease, box-shadow 0.15s ease",
                         "&:hover": { transform: "translateY(-1px)", boxShadow: "0 5px 16px rgba(99,102,241,0.45)" },
@@ -495,7 +495,7 @@ export default function Subjects() {
                               <Chip
                                 size="small"
                                 label={record.subject_type || "theory"}
-                                sx={{
+                                sx={{ borderRadius: "3px",
                                   height: 20,
                                   fontSize: 10.5,
                                   fontWeight: 700,
@@ -516,7 +516,7 @@ export default function Subjects() {
                                         key={boardId}
                                         label={boardName}
                                         size="small"
-                                        sx={{
+                                        sx={{ borderRadius: "3px",
                                           fontSize: 10,
                                           height: 19,
                                           fontWeight: 700,
@@ -535,7 +535,7 @@ export default function Subjects() {
                               <Chip
                                 label={record.optional ? "Optional" : "Core"}
                                 size="small"
-                                sx={{
+                                sx={{ borderRadius: "3px",
                                   fontSize: 10,
                                   height: 19,
                                   fontWeight: 700,
@@ -572,7 +572,7 @@ export default function Subjects() {
                                     fontSize: 11,
                                     minWidth: 0,
                                     px: 1,
-                                    borderRadius: 1.5,
+                                    borderRadius: "2px",
                                     transition: "background-color 0.15s ease",
                                     "&:hover": { bgcolor: "#eef0fd" },
                                   }}
@@ -589,7 +589,7 @@ export default function Subjects() {
                                     fontSize: 11,
                                     minWidth: 0,
                                     px: 1,
-                                    borderRadius: 1.5,
+                                    borderRadius: "2px",
                                     transition: "background-color 0.15s ease",
                                     "&:hover": { bgcolor: "#fdeeee" },
                                   }}

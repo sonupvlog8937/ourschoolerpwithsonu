@@ -165,7 +165,7 @@ export default function AssignClassTeacher() {
 
       <Card
         sx={{
-          borderRadius: 3,
+          borderRadius: "4px",
           boxShadow: "0 4px 20px rgba(244,63,94,0.08)",
           border: "1px solid #fdeef2",
           maxWidth: 1280,
@@ -206,7 +206,7 @@ export default function AssignClassTeacher() {
                   color: showInactive ? "#fff" : "#64748b",
                   textTransform: "none",
                   fontSize: 11.5,
-                  borderRadius: 2,
+                  borderRadius: "3px",
                   boxShadow: showInactive ? "0 3px 10px rgba(245,158,11,0.3)" : "none",
                   transition: "all 0.2s ease",
                   "&:hover": { transform: "translateY(-1px)", bgcolor: showInactive ? undefined : "#e2e5ec" },
@@ -225,7 +225,7 @@ export default function AssignClassTeacher() {
                   color: "#fff",
                   textTransform: "none",
                   fontSize: 11.5,
-                  borderRadius: 2,
+                  borderRadius: "3px",
                   boxShadow: "0 3px 10px rgba(99,102,241,0.35)",
                   transition: "transform 0.15s ease, box-shadow 0.15s ease",
                   "&:hover": { transform: "translateY(-1px)", boxShadow: "0 5px 16px rgba(99,102,241,0.45)" },
@@ -255,7 +255,7 @@ export default function AssignClassTeacher() {
                   <Box
                     key={row._id}
                     sx={{
-                      borderRadius: 2.5,
+                      borderRadius: "3px",
                       border: "1px solid #eef0f4",
                       borderLeft: `4px solid ${accent}`,
                       p: 1.5,
@@ -272,7 +272,7 @@ export default function AssignClassTeacher() {
                       <Chip
                         size="small"
                         label={row.status || "Active"}
-                        sx={{
+                        sx={{ borderRadius: "3px",
                           height: 19,
                           fontSize: 9.5,
                           fontWeight: 700,
@@ -293,7 +293,7 @@ export default function AssignClassTeacher() {
                             key={s._id || i}
                             label={s.name}
                             size="small"
-                            sx={{
+                            sx={{ borderRadius: "3px",
                               height: 18,
                               fontSize: 9.5,
                               fontWeight: 700,
@@ -354,7 +354,7 @@ export default function AssignClassTeacher() {
                                 key={s._id || i}
                                 label={s.name}
                                 size="small"
-                                sx={{
+                                sx={{ borderRadius: "3px",
                                   height: 19,
                                   fontSize: 10,
                                   fontWeight: 700,
@@ -381,7 +381,7 @@ export default function AssignClassTeacher() {
                           <Chip
                             size="small"
                             label={row.status || "Active"}
-                            sx={{
+                            sx={{ borderRadius: "3px",
                               height: 19,
                               fontSize: 10,
                               fontWeight: 700,
@@ -402,7 +402,7 @@ export default function AssignClassTeacher() {
                               textTransform: "none",
                               minWidth: 0,
                               fontSize: 11,
-                              borderRadius: 1.5,
+                              borderRadius: "2px",
                               transition: "background-color 0.15s ease",
                               "&:hover": { bgcolor: "#eef0fd" },
                             }}
@@ -418,7 +418,7 @@ export default function AssignClassTeacher() {
                               textTransform: "none",
                               minWidth: 0,
                               fontSize: 11,
-                              borderRadius: 1.5,
+                              borderRadius: "2px",
                               transition: "background-color 0.15s ease",
                               "&:hover": { bgcolor: "#fdeeee" },
                             }}
@@ -446,7 +446,7 @@ export default function AssignClassTeacher() {
         PaperProps={{
           sx: isMobile
             ? { borderTopLeftRadius: 20, borderTopRightRadius: 20 }
-            : { borderRadius: 3, boxShadow: "0 12px 40px rgba(99,102,241,0.2)" },
+            : { borderRadius: "4px", boxShadow: "0 12px 40px rgba(99,102,241,0.2)" },
         }}
       >
         <DialogTitle sx={{ color: "#4f46e5", fontWeight: 800, fontSize: 13.5, pb: 1 }}>
@@ -468,7 +468,7 @@ export default function AssignClassTeacher() {
                   label="Assign Classes *"
                   onChange={handleClassChange}
                   required
-                  sx={{ borderRadius: 2, fontSize: 12 }}
+                  sx={{ borderRadius: "3px", fontSize: 12 }}
                 >
                   {classes.map((cls) => (
                     <MenuItem key={cls._id} value={cls._id} sx={{ fontSize: 12 }}>
@@ -487,7 +487,7 @@ export default function AssignClassTeacher() {
                   value={formData.sections}
                   label="Assign Sections"
                   onChange={handleSectionChange}
-                  sx={{ borderRadius: 2 }}
+                  sx={{ borderRadius: "3px" }}
                   renderValue={(selected) => (
                     <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5 }}>
                       {selected.map((id, i) => {
@@ -497,7 +497,7 @@ export default function AssignClassTeacher() {
                             key={id}
                             size="small"
                             label={sec?.name || id}
-                            sx={{
+                            sx={{ borderRadius: "3px",
                               height: 19,
                               fontSize: 10,
                               fontWeight: 700,
@@ -527,7 +527,7 @@ export default function AssignClassTeacher() {
                   label="Teacher *"
                   onChange={(e) => setFormData({ ...formData, teacher: e.target.value })}
                   required
-                  sx={{ borderRadius: 2, fontSize: 12 }}
+                  sx={{ borderRadius: "3px", fontSize: 12 }}
                 >
                   {teachers.map((teacher) => (
                     <MenuItem key={teacher._id} value={teacher._id} sx={{ fontSize: 12 }}>
@@ -545,7 +545,7 @@ export default function AssignClassTeacher() {
                   value={formData.status}
                   label="Status"
                   onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                  sx={{ borderRadius: 2, fontSize: 12 }}
+                  sx={{ borderRadius: "3px", fontSize: 12 }}
                 >
                   <MenuItem value="Active" sx={{ fontSize: 12 }}>Active</MenuItem>
                   <MenuItem value="Inactive" sx={{ fontSize: 12 }}>Inactive</MenuItem>
@@ -572,7 +572,7 @@ export default function AssignClassTeacher() {
               color: "#fff",
               textTransform: "none",
               fontSize: 12,
-              borderRadius: 2,
+              borderRadius: "3px",
               boxShadow: "0 3px 10px rgba(99,102,241,0.35)",
               transition: "transform 0.15s ease, box-shadow 0.15s ease",
               "&:hover": { transform: "translateY(-1px)", boxShadow: "0 5px 16px rgba(99,102,241,0.45)" },

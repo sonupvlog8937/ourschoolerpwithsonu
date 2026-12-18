@@ -112,7 +112,7 @@ export default function StudentTimetableView() {
       <Grow in timeout={400}>
         <Card
           sx={{
-            borderRadius: "16px",
+            borderRadius: "4px",
             border: "1px solid #ede9fe",
             boxShadow: "0 4px 20px rgba(124,58,237,0.08)",
             animation: "fadeSlideIn 0.4s ease",
@@ -131,7 +131,7 @@ export default function StudentTimetableView() {
                     fontWeight: 600,
                     mb: 1,
                     px: 1,
-                    borderRadius: "8px",
+                    borderRadius: "3px",
                     transition: "background-color 0.2s ease",
                     "&:hover": { bgcolor: "#f3e8ff" },
                   }}
@@ -154,7 +154,7 @@ export default function StudentTimetableView() {
                   textTransform: "none",
                   fontSize: 12.5,
                   fontWeight: 700,
-                  borderRadius: "10px",
+                  borderRadius: "3px",
                   boxShadow: "0 4px 12px rgba(124,58,237,0.3)",
                   transition: "transform 0.15s ease, box-shadow 0.15s ease",
                   "&:hover": {
@@ -180,7 +180,7 @@ export default function StudentTimetableView() {
                           color: "#fff",
                           fontSize: 11,
                           fontWeight: 700,
-                          borderRadius: "8px 0 0 0",
+                          borderRadius: "4px 0 0 0",
                         }}
                       >
                         PERIOD

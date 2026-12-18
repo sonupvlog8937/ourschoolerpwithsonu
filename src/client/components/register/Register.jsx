@@ -30,6 +30,9 @@ import CheckCircleIcon from "@mui/icons-material/CheckCircle";
 import VerifiedUserIcon from "@mui/icons-material/VerifiedUser";
 import GroupsIcon from "@mui/icons-material/Groups";
 import PaymentIcon from "@mui/icons-material/Payment";
+import PhoneOutlinedIcon from "@mui/icons-material/PhoneOutlined";
+import BadgeOutlinedIcon from "@mui/icons-material/BadgeOutlined";
+import LanguageIcon from "@mui/icons-material/Language";
 
 // ─── Design tokens: white base, colourful multi-accent theme ───
 const C = {
@@ -86,9 +89,19 @@ export default function Register() {
 
   const initialValues = {
     school_name: "",
+    username: "",
+    shortName: "",
     email: "",
     owner_name: "",
+    phone: "",
+    officeNo: "",
+    registrationNo: "",
+    affiliationNo: "",
+    websiteAddress: "",
     address: "",
+    city: "",
+    state: "",
+    pincode: "",
     password: "",
     confirm_password: "",
   };
@@ -98,7 +111,7 @@ export default function Register() {
     validationSchema: registerSchema,
     onSubmit: (values) => {
       if (!file) {
-        setMessage("Please provide a school image.");
+        setMessage("Please provide a school logo / image.");
         setType("error");
         return;
       }
@@ -106,9 +119,19 @@ export default function Register() {
       const fd = new FormData();
       fd.append("image", file, file.name);
       fd.append("school_name", values.school_name);
+      fd.append("username", values.username);
+      fd.append("shortName", values.shortName);
       fd.append("email", values.email);
       fd.append("owner_name", values.owner_name);
+      fd.append("phone", values.phone);
+      fd.append("officeNo", values.officeNo);
+      fd.append("registrationNo", values.registrationNo);
+      fd.append("affiliationNo", values.affiliationNo);
+      fd.append("websiteAddress", values.websiteAddress);
       fd.append("address", values.address);
+      fd.append("city", values.city);
+      fd.append("state", values.state);
+      fd.append("pincode", values.pincode);
       fd.append("password", values.password);
 
       setSubmitting(true);
@@ -261,60 +284,148 @@ export default function Register() {
                 )}
               </Box>
 
+              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "2fr 1fr" }, gap: 1.5, mb: 2 }}>
+                <TextField
+                  fullWidth
+                  size="small"
+                  label="School Name *"
+                  variant="outlined"
+                  name="school_name"
+                  value={Formik.values.school_name}
+                  onChange={Formik.handleChange}
+                  onBlur={Formik.handleBlur}
+                  error={Formik.touched.school_name && Boolean(Formik.errors.school_name)}
+                  helperText={Formik.touched.school_name && Formik.errors.school_name}
+                  InputProps={{ startAdornment: <InputAdornment position="start"><SchoolIcon sx={{ fontSize: 19, color: C.muted }} /></InputAdornment> }}
+                />
+                <TextField
+                  fullWidth
+                  size="small"
+                  label="Username *"
+                  variant="outlined"
+                  name="username"
+                  value={Formik.values.username}
+                  onChange={Formik.handleChange}
+                  onBlur={Formik.handleBlur}
+                  error={Formik.touched.username && Boolean(Formik.errors.username)}
+                  helperText={Formik.touched.username && Formik.errors.username}
+                  InputProps={{ startAdornment: <InputAdornment position="start"><PersonOutlineIcon sx={{ fontSize: 19, color: C.muted }} /></InputAdornment> }}
+                />
+                <TextField
+                  fullWidth
+                  size="small"
+                  label="Short Name"
+                  variant="outlined"
+                  name="shortName"
+                  value={Formik.values.shortName}
+                  onChange={Formik.handleChange}
+                  onBlur={Formik.handleBlur}
+                />
+              </Box>
+
+              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 1.5, mb: 2 }}>
+                <TextField
+                  fullWidth
+                  size="small"
+                  label="Owner / Principal Name *"
+                  variant="outlined"
+                  name="owner_name"
+                  value={Formik.values.owner_name}
+                  onChange={Formik.handleChange}
+                  onBlur={Formik.handleBlur}
+                  error={Formik.touched.owner_name && Boolean(Formik.errors.owner_name)}
+                  helperText={Formik.touched.owner_name && Formik.errors.owner_name}
+                  InputProps={{ startAdornment: <InputAdornment position="start"><PersonOutlineIcon sx={{ fontSize: 19, color: C.muted }} /></InputAdornment> }}
+                />
+                <TextField
+                  fullWidth
+                  size="small"
+                  label="Email *"
+                  variant="outlined"
+                  name="email"
+                  value={Formik.values.email}
+                  onChange={Formik.handleChange}
+                  onBlur={Formik.handleBlur}
+                  error={Formik.touched.email && Boolean(Formik.errors.email)}
+                  helperText={Formik.touched.email && Formik.errors.email}
+                  InputProps={{ startAdornment: <InputAdornment position="start"><MailOutlineIcon sx={{ fontSize: 19, color: C.muted }} /></InputAdornment> }}
+                />
+              </Box>
+
+              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 1.5, mb: 2 }}>
+                <TextField
+                  fullWidth
+                  size="small"
+                  label="Phone Number *"
+                  variant="outlined"
+                  name="phone"
+                  value={Formik.values.phone}
+                  onChange={Formik.handleChange}
+                  onBlur={Formik.handleBlur}
+                  error={Formik.touched.phone && Boolean(Formik.errors.phone)}
+                  helperText={Formik.touched.phone && Formik.errors.phone}
+                  InputProps={{ startAdornment: <InputAdornment position="start"><PhoneOutlinedIcon sx={{ fontSize: 19, color: C.muted }} /></InputAdornment> }}
+                />
+                <TextField
+                  fullWidth
+                  size="small"
+                  label="Office Number"
+                  variant="outlined"
+                  name="officeNo"
+                  value={Formik.values.officeNo}
+                  onChange={Formik.handleChange}
+                  onBlur={Formik.handleBlur}
+                  InputProps={{ startAdornment: <InputAdornment position="start"><PhoneOutlinedIcon sx={{ fontSize: 19, color: C.muted }} /></InputAdornment> }}
+                />
+              </Box>
+
+              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 1.5, mb: 2 }}>
+                <TextField
+                  fullWidth
+                  size="small"
+                  label="Registration No."
+                  variant="outlined"
+                  name="registrationNo"
+                  value={Formik.values.registrationNo}
+                  onChange={Formik.handleChange}
+                  onBlur={Formik.handleBlur}
+                  InputProps={{ startAdornment: <InputAdornment position="start"><BadgeOutlinedIcon sx={{ fontSize: 19, color: C.muted }} /></InputAdornment> }}
+                />
+                <TextField
+                  fullWidth
+                  size="small"
+                  label="Affiliation No."
+                  variant="outlined"
+                  name="affiliationNo"
+                  value={Formik.values.affiliationNo}
+                  onChange={Formik.handleChange}
+                  onBlur={Formik.handleBlur}
+                  InputProps={{ startAdornment: <InputAdornment position="start"><BadgeOutlinedIcon sx={{ fontSize: 19, color: C.muted }} /></InputAdornment> }}
+                />
+              </Box>
+
               <TextField
                 fullWidth
                 size="small"
                 sx={{ mb: 2 }}
-                label="School Name"
+                label="Website URL"
                 variant="outlined"
-                name="school_name"
-                value={Formik.values.school_name}
+                name="websiteAddress"
+                value={Formik.values.websiteAddress}
                 onChange={Formik.handleChange}
                 onBlur={Formik.handleBlur}
-                error={Formik.touched.school_name && Boolean(Formik.errors.school_name)}
-                helperText={Formik.touched.school_name && Formik.errors.school_name}
-                InputProps={{ startAdornment: <InputAdornment position="start"><SchoolIcon sx={{ fontSize: 19, color: C.muted }} /></InputAdornment> }}
+                InputProps={{ startAdornment: <InputAdornment position="start"><LanguageIcon sx={{ fontSize: 19, color: C.muted }} /></InputAdornment> }}
               />
 
               <TextField
                 fullWidth
                 size="small"
                 sx={{ mb: 2 }}
-                label="Email"
-                variant="outlined"
-                name="email"
-                value={Formik.values.email}
-                onChange={Formik.handleChange}
-                onBlur={Formik.handleBlur}
-                error={Formik.touched.email && Boolean(Formik.errors.email)}
-                helperText={Formik.touched.email && Formik.errors.email}
-                InputProps={{ startAdornment: <InputAdornment position="start"><MailOutlineIcon sx={{ fontSize: 19, color: C.muted }} /></InputAdornment> }}
-              />
-
-              <TextField
-                fullWidth
-                size="small"
-                sx={{ mb: 2 }}
-                label="Your Name"
-                variant="outlined"
-                name="owner_name"
-                value={Formik.values.owner_name}
-                onChange={Formik.handleChange}
-                onBlur={Formik.handleBlur}
-                error={Formik.touched.owner_name && Boolean(Formik.errors.owner_name)}
-                helperText={Formik.touched.owner_name && Formik.errors.owner_name}
-                InputProps={{ startAdornment: <InputAdornment position="start"><PersonOutlineIcon sx={{ fontSize: 19, color: C.muted }} /></InputAdornment> }}
-              />
-
-              <TextField
-                fullWidth
-                size="small"
-                sx={{ mb: 2 }}
-                label="School Address"
+                label="School Address *"
                 variant="outlined"
                 name="address"
                 multiline
-                rows={3}
+                rows={2}
                 value={Formik.values.address}
                 onChange={Formik.handleChange}
                 onBlur={Formik.handleBlur}
@@ -322,6 +433,45 @@ export default function Register() {
                 helperText={Formik.touched.address && Formik.errors.address}
                 InputProps={{ startAdornment: <InputAdornment position="start" sx={{ alignSelf: "flex-start", mt: 1 }}><LocationOnOutlinedIcon sx={{ fontSize: 19, color: C.muted }} /></InputAdornment> }}
               />
+
+              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr 1fr" }, gap: 1.5, mb: 2 }}>
+                <TextField
+                  fullWidth
+                  size="small"
+                  label="City *"
+                  variant="outlined"
+                  name="city"
+                  value={Formik.values.city}
+                  onChange={Formik.handleChange}
+                  onBlur={Formik.handleBlur}
+                  error={Formik.touched.city && Boolean(Formik.errors.city)}
+                  helperText={Formik.touched.city && Formik.errors.city}
+                />
+                <TextField
+                  fullWidth
+                  size="small"
+                  label="State *"
+                  variant="outlined"
+                  name="state"
+                  value={Formik.values.state}
+                  onChange={Formik.handleChange}
+                  onBlur={Formik.handleBlur}
+                  error={Formik.touched.state && Boolean(Formik.errors.state)}
+                  helperText={Formik.touched.state && Formik.errors.state}
+                />
+                <TextField
+                  fullWidth
+                  size="small"
+                  label="Pincode *"
+                  variant="outlined"
+                  name="pincode"
+                  value={Formik.values.pincode}
+                  onChange={Formik.handleChange}
+                  onBlur={Formik.handleBlur}
+                  error={Formik.touched.pincode && Boolean(Formik.errors.pincode)}
+                  helperText={Formik.touched.pincode && Formik.errors.pincode}
+                />
+              </Box>
 
               <TextField
                 fullWidth

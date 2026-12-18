@@ -1,6 +1,13 @@
 import React from "react";
-import AccountResource from "./AccountResource";
+import AccountReportView from "./AccountReportView";
 
 export default function ExpenseReport() {
-  return <AccountResource fixedResource="expense-report" />;
+  return (
+    <AccountReportView
+      resource="expense-report"
+      title="EXPENSE REPORT"
+      breadcrumbLabel="Expense Report"
+      groupLabel="Group By Expense Category"
+    />
+  );
 }

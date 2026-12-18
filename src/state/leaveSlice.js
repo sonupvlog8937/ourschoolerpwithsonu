@@ -11,9 +11,13 @@ const config = () => {
   };
 };
 
-export const fetchLeave = createAsyncThunk("leave/fetch", async (resource, { rejectWithValue }) => {
+export const fetchLeave = createAsyncThunk("leave/fetch", async (arg, { rejectWithValue }) => {
   try {
-    const response = await axios.get(`${baseUrl}/leave-resource/${resource}`, config());
+    const resource = typeof arg === "string" ? arg : arg?.resource || "type";
+    const params = new URLSearchParams();
+    if (typeof arg === "object" && arg?.status) params.set("status", arg.status);
+    const qs = params.toString();
+    const response = await axios.get(`${baseUrl}/leave-resource/${resource}${qs ? `?${qs}` : ""}`, config());
     return { resource, records: response.data.data || [], summary: response.data.summary || {} };
   } catch (error) {
     return rejectWithValue(error.response?.data?.message || "Unable to load leave records");
@@ -37,12 +41,89 @@ export const deleteLeave = createAsyncThunk("leave/delete", async ({ resource, i
   }
 });
 
+export const updateLeave = createAsyncThunk(
+  "leave/update",
+  async ({ resource, id, data }, { rejectWithValue }) => {
+    try {
+      const response = await axios.put(`${baseUrl}/leave-resource/${resource}/${id}`, data, config());
+      return { record: response.data.data, message: response.data.message || "Updated successfully" };
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || "Unable to update leave record");
+    }
+  }
+);
+
+export const updateLeaveTypeStatus = createAsyncThunk(
+  "leave/updateLeaveTypeStatus",
+  async ({ id, status }, { rejectWithValue }) => {
+    try {
+      const response = await axios.patch(`${baseUrl}/leave-resource/type/${id}/status`, { status }, config());
+      return { record: response.data.data, message: response.data.message || "Status updated" };
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || "Unable to update leave type status");
+    }
+  }
+);
+
+export const fetchDefinePolicyOptions = createAsyncThunk(
+  "leave/fetchDefinePolicyOptions",
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await axios.get(`${baseUrl}/leave-resource/define-policy/options`, config());
+      return response.data.data || { leaveTypes: [], roles: [] };
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || "Unable to load policy options");
+    }
+  }
+);
+
+export const updateLeavePolicyStatus = createAsyncThunk(
+  "leave/updateLeavePolicyStatus",
+  async ({ id, status }, { rejectWithValue }) => {
+    try {
+      const response = await axios.patch(`${baseUrl}/leave-resource/define-policy/${id}/status`, { status }, config());
+      return { record: response.data.data, message: response.data.message || "Status updated" };
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || "Unable to update leave policy status");
+    }
+  }
+);
+
+export const updateStaffLeaveStatus = createAsyncThunk(
+  "leave/updateStaffLeaveStatus",
+  async ({ id, status, remark = "" }, { rejectWithValue }) => {
+    try {
+      const response = await axios.patch(
+        `${baseUrl}/leave-resource/staff-requests/${id}/status`,
+        { status, remark },
+        config()
+      );
+      return { record: response.data.data, message: response.data.message || `Leave ${status}` };
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || "Unable to update leave request");
+    }
+  }
+);
+
+export const initializeStaffBalances = createAsyncThunk(
+  "leave/initializeStaffBalances",
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await axios.post(`${baseUrl}/leave-resource/staff-balance/initialize`, {}, config());
+      return { records: response.data.data || [], message: response.data.message || "Balances initialized" };
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || "Unable to initialize balances");
+    }
+  }
+);
+
 const slice = createSlice({
   name: "leave",
   initialState: {
     resource: "",
     records: [],
     summary: {},
+    policyOptions: { leaveTypes: [], roles: [] },
     loading: false,
     saving: false,
     error: null,
@@ -87,6 +168,67 @@ const slice = createSlice({
         state.success = "Removed successfully";
       })
       .addCase(deleteLeave.rejected, (state, action) => {
+        state.error = action.payload;
+      })
+      .addCase(updateLeave.pending, (state) => {
+        state.saving = true;
+      })
+      .addCase(updateLeave.fulfilled, (state, action) => {
+        state.saving = false;
+        const updated = action.payload?.record;
+        if (updated?._id) {
+          state.records = state.records.map((r) => (r._id === updated._id ? updated : r));
+        }
+        state.success = action.payload?.message || "Updated successfully";
+      })
+      .addCase(updateLeave.rejected, (state, action) => {
+        state.saving = false;
+        state.error = action.payload;
+      })
+      .addCase(updateLeaveTypeStatus.fulfilled, (state, action) => {
+        const updated = action.payload?.record;
+        if (updated?._id) {
+          state.records = state.records.filter((r) => r._id !== updated._id);
+        }
+        state.success = action.payload?.message || "Status updated";
+      })
+      .addCase(updateLeaveTypeStatus.rejected, (state, action) => {
+        state.error = action.payload;
+      })
+      .addCase(fetchDefinePolicyOptions.fulfilled, (state, action) => {
+        state.policyOptions = action.payload || { leaveTypes: [], roles: [] };
+      })
+      .addCase(updateLeavePolicyStatus.fulfilled, (state, action) => {
+        const updated = action.payload?.record;
+        if (updated?._id) {
+          state.records = state.records.filter((r) => r._id !== updated._id);
+        }
+        state.success = action.payload?.message || "Status updated";
+      })
+      .addCase(updateLeavePolicyStatus.rejected, (state, action) => {
+        state.error = action.payload;
+      })
+      .addCase(updateStaffLeaveStatus.fulfilled, (state, action) => {
+        const updated = action.payload?.record;
+        if (updated?._id) {
+          state.records = state.records.map((r) => (r._id === updated._id ? updated : r));
+        }
+        state.success = action.payload?.message || "Leave request updated";
+      })
+      .addCase(updateStaffLeaveStatus.rejected, (state, action) => {
+        state.error = action.payload;
+      })
+      .addCase(initializeStaffBalances.pending, (state) => {
+        state.saving = true;
+        state.error = null;
+      })
+      .addCase(initializeStaffBalances.fulfilled, (state, action) => {
+        state.saving = false;
+        state.records = action.payload?.records || [];
+        state.success = action.payload?.message || "Balances initialized";
+      })
+      .addCase(initializeStaffBalances.rejected, (state, action) => {
+        state.saving = false;
         state.error = action.payload;
       });
   },

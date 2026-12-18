@@ -44,6 +44,32 @@ const fields = {
 
 const pretty = (value) => value.replace(/([A-Z])/g, " $1").replace(/^./, (char) => char.toUpperCase());
 
+const PAGE_SX = {
+  "& .MuiCard-root": { borderRadius: "4px", borderTop: "3px solid #4f46e5", boxShadow: "0 2px 10px rgba(15,23,42,0.07)" },
+  "& .MuiButton-root": { borderRadius: "3px", textTransform: "none", fontSize: 11.5, fontWeight: 600, transition: "all .18s ease" },
+  "& .MuiButton-root:hover:not(:disabled)": { filter: "brightness(1.05)", boxShadow: "0 3px 8px rgba(15,23,42,0.16)" },
+  "& .MuiOutlinedInput-root": { borderRadius: "3px", fontSize: 12, backgroundColor: "#fff" },
+  "& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline": { borderColor: "#4f46e5" },
+  "& .MuiOutlinedInput-root.Mui-focused": { boxShadow: "0 0 0 3px #4f46e522" },
+  "& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: "#4f46e5" },
+  "& .MuiTableContainer-root": { borderRadius: "3px" },
+  "& .MuiTableCell-root": { fontSize: 11.5 },
+  "& .MuiTableHead-root .MuiTableCell-root": { backgroundColor: "#4f46e5", color: "#fff", fontWeight: 600, whiteSpace: "nowrap" },
+  "& .MuiTableHead-root svg, & .MuiTableHead-root .MuiCheckbox-root": { color: "#fff" },
+  "& .MuiTableBody-root .MuiTableRow-root:nth-of-type(even)": { backgroundColor: "#eef2ff" },
+  "& .MuiChip-root, & .MuiAvatar-root": { borderRadius: "4px" },
+  "& .MuiFormControlLabel-label, & .MuiFormControlLabel-label .MuiTypography-root": { fontSize: 11.5 },
+  "& .MuiBreadcrumbs-root, & .MuiBreadcrumbs-root .MuiTypography-root": { fontSize: 11.5 },
+  "@media (prefers-reduced-motion: reduce)": { "& *": { transition: "none !important" } },
+};
+
+const DIALOG_SX = {
+  "& .MuiDialog-paper": { borderRadius: "4px", borderTop: "4px solid #4f46e5" },
+  "& .MuiDialogTitle-root, & .MuiDialogTitle-root .MuiTypography-root": { fontSize: 14, fontWeight: 700, color: "#4f46e5" },
+  "& .MuiButton-root": { borderRadius: "3px", textTransform: "none", fontSize: 11.5 },
+  "& .MuiOutlinedInput-root": { borderRadius: "3px", fontSize: 12 },
+};
+
 export default function HumanResourceResource({ fixedResource }) {
   const params = useParams();
   const resource = fixedResource || params.resource || "add-staff";
@@ -65,7 +91,7 @@ export default function HumanResourceResource({ fixedResource }) {
   };
 
   return (
-    <Box sx={{ p: { xs: 2, md: 4 }, background: "#f3f5f9", minHeight: "calc(100vh - 64px)" }}>
+    <Box sx={{ p: { xs: 1.5, md: 2.5 }, background: "#eef2ff", minHeight: "calc(100vh - 64px)", ...PAGE_SX }}>
       <Card sx={{ maxWidth: 1260, mx: "auto" }}>
         <CardContent>
           <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" alignItems={{ sm: "center" }} gap={1}>
@@ -77,8 +103,8 @@ export default function HumanResourceResource({ fixedResource }) {
           </Stack>
 
           <Stack direction={{ xs: "column", sm: "row" }} gap={2} sx={{ my: 2 }}>
-            {Object.entries(summary || {}).map(([key, value]) => (
-              <Box key={key} sx={{ flex: 1, p: 1.5, borderRadius: 1, background: "#f7f9fc" }}>
+            {Object.entries(summary || {}).map(([key, value], i) => (
+              <Box key={key} sx={{ flex: 1, p: 1.25, borderRadius: "3px", background: ["#eef2ff", "#ecfdf5", "#fff7ed", "#fdf2f8"][i % 4], borderLeft: `3px solid ${["#4f46e5", "#059669", "#ea580c", "#db2777"][i % 4]}` }}>
                 <Typography fontSize={12} color="text.secondary">{pretty(key)}</Typography>
                 <Typography fontWeight={700}>{value}</Typography>
               </Box>
@@ -132,7 +158,7 @@ export default function HumanResourceResource({ fixedResource }) {
         </CardContent>
       </Card>
 
-      <Dialog open={open} onClose={() => setOpen(false)} maxWidth="sm" fullWidth>
+      <Dialog sx={DIALOG_SX} open={open} onClose={() => setOpen(false)} maxWidth="sm" fullWidth>
         <DialogTitle>Add {titles[resource] || "Human Resource"}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>

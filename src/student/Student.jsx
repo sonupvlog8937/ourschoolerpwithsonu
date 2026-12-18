@@ -133,6 +133,7 @@ export default function Student() {
         { link: "/student/periods", component: "Periods", icon: CalendarMonthIcon },
         { link: "/student/attendance", component: "Attendance", icon:GradingIcon },
         { link: "/student/examinations", component: "Examination", icon: ExplicitIcon },
+        { link: "/student/profile", component: "My Profile", icon: TheatersIcon },
         {link:"/student/notice", component:"Notice", icon:CircleNotificationsIcon},
         {link:"/logout", component:"Log Out", icon: LogoutIcon}
     ]

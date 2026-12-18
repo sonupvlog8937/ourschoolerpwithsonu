@@ -1,12 +1,15 @@
 /* eslint-disable react/prop-types */
 import React, { createContext, useState, useEffect } from 'react';
+import { useDispatch } from 'react-redux';
 import axios from 'axios';
 import { baseUrl } from '../environment';
 import { isSessionValid, clearUserSession } from '../utils/authUtils';
+import { clearMyPermissions, fetchMyPermissions } from '../state/rbacSlice';
 
 export const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
+  const dispatch = useDispatch();
   const [authenticated, setAuthenticated] = useState(false);
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -71,6 +74,7 @@ export const AuthProvider = ({ children }) => {
             const storedUser = JSON.parse(userData);
             setAuthenticated(true);
             setUser(storedUser);
+            dispatch(fetchMyPermissions());
             console.log('✅ Session restored for:', storedUser.role);
           } else {
             // Token invalid or expired, clear session
@@ -97,12 +101,14 @@ export const AuthProvider = ({ children }) => {
   const login = (credentials) => {
     setAuthenticated(true);
     setUser(credentials);
+    dispatch(fetchMyPermissions());
     console.log("✅ User logged in:", credentials.role);
   };
 
   // Logout function
   const logout = () => {
     clearUserSession();
+    dispatch(clearMyPermissions());
     setUser(null);
     setAuthenticated(false);
     console.log("👋 User logged out");

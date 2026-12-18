@@ -1,2 +1,2 @@
-import StudentInfoResource from "./StudentInfoResource";
-export default function Performance() { return <StudentInfoResource fixedResource="performance" />; }
+import PerformancePage from "./PerformancePage";
+export default PerformancePage;

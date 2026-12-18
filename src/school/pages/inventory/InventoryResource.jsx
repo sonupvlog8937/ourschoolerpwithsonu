@@ -56,6 +56,53 @@ const fields = {
 
 const pretty = (value) => value.replace(/([A-Z])/g, " $1").replace(/^./, (char) => char.toUpperCase());
 
+// ---- UI theme (compact fonts, small radius, multi-colour accents) ----
+const PAL_SUMMARY = ["#4f46e5", "#0d9488", "#f05a28", "#7c3aed", "#0284c7"];
+const PAGE_SX = {
+  fontSize: 12,
+  "& .MuiOutlinedInput-root": {
+    fontSize: 12,
+    borderRadius: "3px",
+    backgroundColor: "#fff",
+    transition: "box-shadow .18s ease, border-color .18s ease",
+    "&:hover .MuiOutlinedInput-notchedOutline": { borderColor: "#818cf8" },
+    "&.Mui-focused": { boxShadow: "0 0 0 3px rgba(79,70,229,.14)" },
+    "&.Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: "#4f46e5", borderWidth: 1 },
+  },
+  "& .MuiInputBase-input": { fontSize: 12 },
+  "& .MuiInputBase-input::placeholder": { fontSize: 12, opacity: 0.6 },
+  "& .MuiSelect-select": { fontSize: 12 },
+  "& .MuiFormHelperText-root": { fontSize: 11, marginLeft: "2px" },
+  "& .MuiButton-root": { borderRadius: "3px", transition: "all .16s ease" },
+  "& .MuiButton-contained:not(.Mui-disabled):hover": { boxShadow: "0 3px 8px rgba(0,0,0,.18)", transform: "translateY(-1px)" },
+  "& .MuiButton-outlined:hover": { boxShadow: "0 1px 4px rgba(0,0,0,.08)" },
+  "& .MuiIconButton-root": { transition: "all .16s ease" },
+  "& .MuiTableContainer-root": { borderRadius: "3px", borderColor: "#dbe0f0", boxShadow: "0 1px 2px rgba(15,23,42,.04)" },
+  "& .MuiTableHead-root .MuiTableRow-root": { background: "linear-gradient(90deg, #eef2ff 0%, #ecfeff 100%)" },
+  "& .MuiTableHead-root .MuiTableCell-root": {
+    backgroundColor: "transparent",
+    color: "#312e81",
+    fontSize: 11.5,
+    fontWeight: 600,
+    borderBottom: "2px solid #c7d2fe",
+    whiteSpace: "nowrap",
+  },
+  "& .MuiTableBody-root .MuiTableCell-root": { fontSize: 12, borderBottom: "1px solid #eef0f6" },
+  "& .MuiTableBody-root .MuiTableRow-root": { transition: "background-color .15s ease" },
+  "& .MuiTableBody-root .MuiTableRow-hover:hover": { backgroundColor: "#f1f5ff" },
+  "& .MuiDivider-root": { borderColor: "#e2e8f0" },
+  "& .MuiChip-root": { borderRadius: "3px", fontSize: 11 },
+  "& .MuiPaginationItem-root": { borderRadius: "3px", fontSize: 11.5, transition: "all .15s ease" },
+  "& .MuiSwitch-root .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track": { backgroundColor: "#10b981", opacity: 1 },
+  "& .MuiAlert-root": { borderRadius: "3px", fontSize: 12 },
+  "& .MuiBreadcrumbs-root": { fontSize: 12 },
+  "& .MuiBreadcrumbs-li a": { color: "#0284c7" },
+  "& .MuiBreadcrumbs-li:last-of-type .MuiTypography-root": { color: "#4f46e5", fontWeight: 600 },
+  "& .MuiDialogTitle-root": { fontSize: 14, fontWeight: 600, color: "#1e1b4b" },
+  "& .MuiDialogActions-root": { backgroundColor: "#f8fafc", borderTop: "1px solid #e2e8f0" },
+};
+const PAPER_SX = { ...PAGE_SX, borderRadius: "4px", borderTop: "3px solid #f05a28" };
+
 export default function InventoryResource({ fixedResource }) {
   const params = useParams();
   const resource = fixedResource || params.resource || "item-category";
@@ -77,11 +124,11 @@ export default function InventoryResource({ fixedResource }) {
   };
 
   return (
-    <Box sx={{ p: { xs: 2, md: 4 }, background: "#f3f5f9", minHeight: "calc(100vh - 64px)" }}>
-      <Card sx={{ maxWidth: 1260, mx: "auto" }}>
+    <Box sx={{ p: { xs: 2, md: 4 }, background: "#eef1f8", minHeight: "calc(100vh - 64px)", ...PAGE_SX }}>
+      <Card sx={{ maxWidth: 1260, mx: "auto", borderTop: "3px solid #4f46e5", borderRadius: 0.5, boxShadow: "0 1px 3px rgba(15,23,42,.08)" }}>
         <CardContent>
           <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" alignItems={{ sm: "center" }} gap={1}>
-            <Typography variant="h6" color="warning.main" fontWeight={700}>{titles[resource] || "Inventory"}</Typography>
+            <Typography sx={{ fontSize: 14, color: "#4f46e5" }} fontWeight={700}>{titles[resource] || "Inventory"}</Typography>
             <Stack direction="row" gap={1}>
               <Button startIcon={<Refresh />} onClick={() => dispatch(fetchInventory(resource))}>Refresh</Button>
               <Button variant="contained" startIcon={<Add />} onClick={() => setOpen(true)}>Add</Button>
@@ -89,10 +136,10 @@ export default function InventoryResource({ fixedResource }) {
           </Stack>
 
           <Stack direction={{ xs: "column", sm: "row" }} gap={2} sx={{ my: 2 }}>
-            {Object.entries(summary || {}).map(([key, value]) => (
-              <Box key={key} sx={{ flex: 1, p: 1.5, borderRadius: 1, background: "#f7f9fc" }}>
-                <Typography fontSize={12} color="text.secondary">{pretty(key)}</Typography>
-                <Typography fontWeight={700}>{value}</Typography>
+            {Object.entries(summary || {}).map(([key, value], i) => (
+              <Box key={key} sx={{ flex: 1, p: 1.5, borderRadius: 0.5, background: "#f8fafc", border: "1px solid #e2e8f0", borderLeft: `3px solid ${PAL_SUMMARY[i % 5]}` }}>
+                <Typography fontSize={11.5} color="text.secondary">{pretty(key)}</Typography>
+                <Typography fontSize={14} fontWeight={700} color="#1e293b">{value}</Typography>
               </Box>
             ))}
           </Stack>
@@ -144,7 +191,7 @@ export default function InventoryResource({ fixedResource }) {
         </CardContent>
       </Card>
 
-      <Dialog open={open} onClose={() => setOpen(false)} maxWidth="sm" fullWidth>
+      <Dialog PaperProps={{ sx: PAPER_SX }} open={open} onClose={() => setOpen(false)} maxWidth="sm" fullWidth>
         <DialogTitle>Add {titles[resource] || "Inventory"}</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>

@@ -1,6 +1,6 @@
 import React from "react";
-import AccountResource from "./AccountResource";
+import CategoryManager from "./CategoryManager";
 
 export default function ExpenseCategory() {
-  return <AccountResource fixedResource="expense-category" />;
+  return <CategoryManager resource="expense-category" label="Expense Category" />;
 }

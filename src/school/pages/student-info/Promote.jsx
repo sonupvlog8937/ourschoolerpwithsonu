@@ -1,2 +1,2 @@
-import StudentInfoResource from "./StudentInfoResource";
-export default function Promote() { return <StudentInfoResource fixedResource="promote" />; }
+import PromotePage from "./PromotePage";
+export default PromotePage;

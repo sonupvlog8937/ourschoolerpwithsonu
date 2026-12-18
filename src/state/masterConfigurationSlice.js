@@ -7,6 +7,19 @@ const authConfig = () => {
   return { headers: { Authorization: token?.startsWith("Bearer ") ? token : `Bearer ${token || ""}` } };
 };
 
+// Fetch global school setup settings (applied across the software)
+export const fetchAllMasterSettings = createAsyncThunk(
+  "masterConfiguration/fetchAllSettings",
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await axios.get(`${baseUrl}/master-config/all-settings`, authConfig());
+      return response.data?.data || {};
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || "Unable to load global school setup");
+    }
+  }
+);
+
 // Fetch all records for a module
 export const fetchMasterConfig = createAsyncThunk(
   "masterConfiguration/fetch",
@@ -46,6 +59,19 @@ export const updateMasterConfig = createAsyncThunk(
   }
 );
 
+// Set a record as the default/current for its module (unsets siblings)
+export const setMasterConfigDefault = createAsyncThunk(
+  "masterConfiguration/setDefault",
+  async ({ module, id, key = "isDefault" }, { rejectWithValue }) => {
+    try {
+      const response = await axios.post(`${baseUrl}/master-config/${module}/${id}/set-default`, { key }, authConfig());
+      return { module, record: response.data.data, key };
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || "Unable to set default");
+    }
+  }
+);
+
 // Delete record
 export const deleteMasterConfig = createAsyncThunk(
   "masterConfiguration/delete",
@@ -70,6 +96,12 @@ const slice = createSlice({
   name: "masterConfiguration",
   initialState: {
     sessions: [],
+    allSettings: {
+      schoolInfo: null,
+      modules: {},
+      defaultSession: null,
+      dynamicOptions: {},
+    },
     loading: false,
     error: null,
     modules: {}, // Generic storage for other modules
@@ -138,6 +170,18 @@ const slice = createSlice({
           const index = current.records.findIndex((r) => r._id === id);
           if (index !== -1) current.records[index] = record;
         }
+      }
+    });
+
+    builder.addCase(fetchAllMasterSettings.fulfilled, (state, action) => {
+      state.allSettings = {
+        schoolInfo: action.payload?.schoolInfo || null,
+        modules: action.payload?.modules || {},
+        defaultSession: action.payload?.defaultSession || null,
+        dynamicOptions: action.payload?.dynamicOptions || {},
+      };
+      if (Array.isArray(action.payload?.modules?.session)) {
+        state.sessions = action.payload.modules.session;
       }
     });
 

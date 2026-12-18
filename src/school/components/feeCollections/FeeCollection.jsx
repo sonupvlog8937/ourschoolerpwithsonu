@@ -33,6 +33,7 @@ import {
   Card,
   CardContent,
   Divider,
+  Grow,
 } from "@mui/material";
 import Grid2 from "@mui/material/Grid2";
 import {
@@ -42,14 +43,11 @@ import {
   AccountBalance as AccountBalanceIcon,
   Payments as PaymentsIcon,
   Close as CloseIcon,
-  Print as PrintIcon,
   Receipt as ReceiptIcon,
   FilterList as FilterListIcon,
   Download as DownloadIcon,
   Person as PersonIcon,
   School as SchoolIcon,
-  Phone as PhoneIcon,
-  CalendarToday as CalendarTodayIcon,
   TrendingUp as TrendingUpIcon,
   Layers as LayersIcon,
   PeopleAlt as PeopleAltIcon,
@@ -65,120 +63,149 @@ import {
   getStudentFeeDetails,
   getStudentFeesForCollection,
 } from "../../../state/feeCollectionSlice";
-import PrintReceipt from "./PrintReceipt";
 
-// ─── Design Tokens ────────────────────────────────────────────────────────────
+// ─── Design Tokens (multi-colour palette) ─────────────────────────────────────
 const T = {
-  purple900: "#3B0764",
-  purple800: "#4C1D95",
-  purple700: "#5B21B6",
-  purple600: "#7C3AED",
-  purple500: "#8B5CF6",
-  purple400: "#A78BFA",
-  purple300: "#C4B5FD",
-  purple100: "#EDE9FE",
-  purple50:  "#F5F3FF",
-  white:     "#FFFFFF",
-  gray900:   "#111827",
-  gray700:   "#374151",
-  gray500:   "#6B7280",
-  gray300:   "#D1D5DB",
-  gray100:   "#F3F4F6",
-  emerald:   "#059669",
-  amber:     "#D97706",
-  rose:      "#DC2626",
-  sky:       "#0284C7",
+  violet: "#7C3AED",
+  violetDark: "#5B21B6",
+  indigo: "#4F46E5",
+  sky: "#0284C7",
+  teal: "#0D9488",
+  emerald: "#059669",
+  amber: "#D97706",
+  orange: "#EA580C",
+  rose: "#E11D48",
+  pink: "#DB2777",
+  white: "#FFFFFF",
+  ink: "#1E1B4B",
+  gray700: "#374151",
+  gray500: "#6B7280",
+  gray300: "#D1D5DB",
+  gray100: "#F3F4F6",
 };
 
+const ROW_COLORS = [T.violet, T.sky, T.emerald, T.amber, T.pink, T.teal, T.indigo, T.orange];
+const colorFor = (s = "") => ROW_COLORS[(s.charCodeAt(0) || 0) % ROW_COLORS.length];
+
+const RADIUS = 6; // small, consistent corner radius
+
 // ─── Animations ───────────────────────────────────────────────────────────────
-const fadeUp = keyframes`from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}`;
-const slideRight = keyframes`from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}`;
-const shimmer = keyframes`0%{background-position:-200% 0}100%{background-position:200% 0}`;
+const fadeUp = keyframes`from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}`;
+const slideRight = keyframes`from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:translateX(0)}`;
+const flow = keyframes`0%{background-position:0% 50%}100%{background-position:200% 50%}`;
+const pop = keyframes`0%{transform:scale(.85);opacity:0}100%{transform:scale(1);opacity:1}`;
+const floaty = keyframes`0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}`;
 
 // ─── Styled Components ────────────────────────────────────────────────────────
 const Root = styled(Box)({
-  padding: "clamp(12px,2.5vw,28px)",
+  padding: "clamp(12px,2.5vw,26px)",
   minHeight: "100vh",
-  background: `linear-gradient(160deg, ${T.purple50} 0%, ${T.white} 45%, ${T.purple50} 100%)`,
   fontFamily: "'DM Sans', sans-serif",
+  background: `
+    radial-gradient(circle at 8% 10%, ${alpha(T.violet, 0.12)} 0, transparent 40%),
+    radial-gradient(circle at 92% 18%, ${alpha(T.sky, 0.12)} 0, transparent 38%),
+    radial-gradient(circle at 80% 92%, ${alpha(T.pink, 0.1)} 0, transparent 40%),
+    radial-gradient(circle at 10% 88%, ${alpha(T.emerald, 0.1)} 0, transparent 38%),
+    #FBFAFF`,
 });
 
 const Surface = styled(Paper)({
   background: T.white,
-  border: `1px solid ${alpha(T.purple600, 0.12)}`,
-  borderRadius: 12,
-  boxShadow: `0 1px 3px ${alpha(T.purple800, 0.06)}, 0 4px 16px ${alpha(T.purple800, 0.04)}`,
-  animation: `${fadeUp} 0.35s ease`,
+  border: `1px solid ${alpha(T.violet, 0.12)}`,
+  borderRadius: RADIUS,
+  boxShadow: `0 1px 2px ${alpha(T.ink, 0.05)}, 0 6px 20px ${alpha(T.ink, 0.05)}`,
+  animation: `${fadeUp} 0.4s cubic-bezier(.2,.8,.2,1)`,
+  transition: "box-shadow .25s ease, transform .25s ease",
 });
 
-const StatCard = styled(Card)(({ gradient }) => ({
-  background: gradient || `linear-gradient(135deg, ${T.purple600} 0%, ${T.purple800} 100%)`,
+const StatCard = styled(Card, { shouldForwardProp: (p) => p !== "gradient" })(({ gradient }) => ({
+  background: gradient,
   color: T.white,
-  borderRadius: 12,
+  borderRadius: RADIUS,
   border: "none",
-  boxShadow: `0 4px 20px ${alpha(T.purple800, 0.2)}`,
-  transition: "transform 0.2s ease, box-shadow 0.2s ease",
-  cursor: "default",
+  position: "relative",
+  overflow: "hidden",
+  boxShadow: `0 4px 16px ${alpha(T.ink, 0.15)}`,
+  transition: "transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s ease",
+  "&::after": {
+    content: '""',
+    position: "absolute",
+    right: -22,
+    top: -22,
+    width: 80,
+    height: 80,
+    borderRadius: "50%",
+    background: alpha(T.white, 0.14),
+  },
   "&:hover": {
-    transform: "translateY(-2px)",
-    boxShadow: `0 8px 28px ${alpha(T.purple800, 0.28)}`,
+    transform: "translateY(-3px)",
+    boxShadow: `0 10px 26px ${alpha(T.ink, 0.25)}`,
   },
 }));
 
-const FilterInput = styled(TextField)({
+const inputSx = {
   "& .MuiOutlinedInput-root": {
-    borderRadius: 8,
-    fontSize: "0.78rem",
+    borderRadius: `${RADIUS}px`,
+    fontSize: "0.76rem",
     background: T.white,
-    "& fieldset": { borderColor: alpha(T.purple600, 0.2) },
-    "&:hover fieldset": { borderColor: alpha(T.purple600, 0.4) },
-    "&.Mui-focused fieldset": { borderColor: T.purple600, borderWidth: 1.5 },
+    transition: "box-shadow .2s ease",
+    "& fieldset": { borderColor: alpha(T.violet, 0.22), transition: "border-color .2s" },
+    "&:hover fieldset": { borderColor: alpha(T.violet, 0.5) },
+    "&.Mui-focused": { boxShadow: `0 0 0 3px ${alpha(T.violet, 0.12)}` },
+    "&.Mui-focused fieldset": { borderColor: T.violet, borderWidth: 1.5 },
   },
-  "& .MuiInputLabel-root": { fontSize: "0.78rem" },
-});
-
-const FilterSelect = styled(FormControl)({
-  "& .MuiOutlinedInput-root": {
-    borderRadius: 8,
-    fontSize: "0.78rem",
-    background: T.white,
-    "& fieldset": { borderColor: alpha(T.purple600, 0.2) },
-    "&:hover fieldset": { borderColor: alpha(T.purple600, 0.4) },
-    "&.Mui-focused fieldset": { borderColor: T.purple600, borderWidth: 1.5 },
-  },
-  "& .MuiInputLabel-root": { fontSize: "0.78rem" },
-  "& .MuiMenuItem-root": { fontSize: "0.78rem" },
-});
+  "& .MuiInputLabel-root": { fontSize: "0.76rem" },
+};
+const FilterInput = styled(TextField)(inputSx);
+const FilterSelect = styled(FormControl)(inputSx);
 
 const PrimaryBtn = styled(Button)({
-  borderRadius: 8,
+  borderRadius: RADIUS,
   textTransform: "none",
   fontWeight: 600,
-  fontSize: "0.78rem",
-  letterSpacing: 0.2,
-  background: `linear-gradient(135deg, ${T.purple600} 0%, ${T.purple700} 100%)`,
+  fontSize: "0.76rem",
   color: T.white,
-  boxShadow: `0 2px 8px ${alpha(T.purple600, 0.3)}`,
+  backgroundSize: "200% 100%",
+  backgroundImage: `linear-gradient(90deg, ${T.violet}, ${T.indigo}, ${T.sky}, ${T.violet})`,
+  boxShadow: `0 3px 10px ${alpha(T.violet, 0.35)}`,
+  transition: "transform .2s ease, box-shadow .2s ease",
   "&:hover": {
-    background: `linear-gradient(135deg, ${T.purple700} 0%, ${T.purple800} 100%)`,
-    boxShadow: `0 4px 12px ${alpha(T.purple600, 0.4)}`,
+    animation: `${flow} 2.2s linear infinite`,
+    transform: "translateY(-1px)",
+    boxShadow: `0 6px 16px ${alpha(T.violet, 0.45)}`,
   },
-  "&:disabled": { opacity: 0.5 },
+  "&:disabled": { opacity: 0.5, color: T.white },
 });
 
-const GhostBtn = styled(IconButton)({
-  borderRadius: 8,
-  border: `1px solid ${alpha(T.purple600, 0.18)}`,
-  color: T.purple600,
-  padding: "6px",
-  transition: "all 0.15s ease",
+const GhostBtn = styled(IconButton, { shouldForwardProp: (p) => p !== "tone" })(({ tone = T.violet }) => ({
+  borderRadius: RADIUS,
+  border: `1px solid ${alpha(tone, 0.25)}`,
+  color: tone,
+  padding: 6,
+  background: alpha(tone, 0.04),
+  transition: "all .2s ease",
   "&:hover": {
-    background: alpha(T.purple600, 0.07),
-    borderColor: alpha(T.purple600, 0.35),
+    background: alpha(tone, 0.12),
+    borderColor: alpha(tone, 0.5),
+    transform: "translateY(-2px) rotate(-3deg)",
   },
-});
+}));
 
-// ─── Helper Functions ─────────────────────────────────────────────────────────
+const ActionBtn = styled(IconButton, { shouldForwardProp: (p) => p !== "tone" })(({ tone }) => ({
+  background: alpha(tone, 0.1),
+  color: tone,
+  borderRadius: 5,
+  padding: 6,
+  transition: "all .2s cubic-bezier(.2,.8,.2,1)",
+  "&:hover": {
+    background: tone,
+    color: T.white,
+    transform: "translateY(-2px) scale(1.08)",
+    boxShadow: `0 4px 10px ${alpha(tone, 0.4)}`,
+  },
+}));
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
 const fmt = (n) =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 0 }).format(n || 0);
 
@@ -187,22 +214,22 @@ const fmtDate = (d) => {
   return new Date(d).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
 };
 
-// ─── Stat Card Component ──────────────────────────────────────────────────────
+const statusTone = (s) => (s === "Paid" ? T.emerald : s === "Partial" ? T.amber : T.rose);
+
+// ─── KPI Card ─────────────────────────────────────────────────────────────────
 function KPICard({ label, value, icon: Icon, gradient, delay = 0 }) {
   return (
-    <StatCard gradient={gradient} sx={{ animation: `${slideRight} 0.4s ease ${delay}s both` }}>
-      <CardContent sx={{ p: "14px 16px !important" }}>
+    <StatCard gradient={gradient} sx={{ animation: `${slideRight} 0.5s cubic-bezier(.2,.8,.2,1) ${delay}s both` }}>
+      <CardContent sx={{ p: "12px 14px !important", position: "relative", zIndex: 1 }}>
         <Stack direction="row" justifyContent="space-between" alignItems="flex-start">
           <Box>
-            <Typography sx={{ fontSize: "0.68rem", opacity: 0.82, fontWeight: 500, letterSpacing: 0.5, textTransform: "uppercase", mb: 0.5 }}>
+            <Typography sx={{ fontSize: "0.62rem", opacity: 0.9, fontWeight: 600, letterSpacing: 0.6, textTransform: "uppercase", mb: 0.4 }}>
               {label}
             </Typography>
-            <Typography sx={{ fontSize: "1.45rem", fontWeight: 800, lineHeight: 1.1 }}>
-              {value}
-            </Typography>
+            <Typography sx={{ fontSize: "1.3rem", fontWeight: 800, lineHeight: 1.1 }}>{value}</Typography>
           </Box>
-          <Box sx={{ p: 0.8, borderRadius: 2, bgcolor: alpha(T.white, 0.18) }}>
-            <Icon sx={{ fontSize: 20 }} />
+          <Box sx={{ p: 0.7, borderRadius: "50%", bgcolor: alpha(T.white, 0.22), animation: `${floaty} 3s ease-in-out infinite` }}>
+            <Icon sx={{ fontSize: 18, display: "block" }} />
           </Box>
         </Stack>
       </CardContent>
@@ -210,13 +237,19 @@ function KPICard({ label, value, icon: Icon, gradient, delay = 0 }) {
   );
 }
 
+const dialogHeader = (gradient) => ({
+  background: gradient,
+  color: T.white,
+  py: 1.6,
+});
+
 // ─── Main Component ───────────────────────────────────────────────────────────
 export default function FeeCollection() {
   useDocumentTitle("Collect Fees");
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  const { students, studentsPagination, studentsLoading, classes, error, successMsg, studentFeesForCollection, feeAssignments } =
+  const { students, studentsPagination, studentsLoading, classes, error, successMsg, feeAssignments } =
     useSelector((s) => s.feeCollection);
   const filters = useSelector(selectFeeCollectionFilters);
 
@@ -226,7 +259,6 @@ export default function FeeCollection() {
   const [selectedStudentForFee, setSelectedStudentForFee] = useState(null);
   const [selectedStudentForDetails, setSelectedStudentForDetails] = useState(null);
   const [showFilters, setShowFilters] = useState(true);
-  const [printDialog, setPrintDialog] = useState(false);
   const debounceRef = useRef(null);
 
   useEffect(() => { dispatch(getAllClasses()); }, [dispatch]);
@@ -271,108 +303,147 @@ export default function FeeCollection() {
       s.mobileNumber || "N/A",
     ]);
     const csv = [headers, ...rows].map((r) => r.join(",")).join("\n");
-    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([csv], { type: "text/csv" })), download: `fee-students-${Date.now()}.csv` });
+    const a = Object.assign(document.createElement("a"), {
+      href: URL.createObjectURL(new Blob([csv], { type: "text/csv" })),
+      download: `fee-students-${Date.now()}.csv`,
+    });
     a.click();
   };
 
   useEffect(() => {
-    if (error || successMsg) { const t = setTimeout(() => dispatch(clearFeeMessages()), 3500); return () => clearTimeout(t); }
+    if (error || successMsg) {
+      const t = setTimeout(() => dispatch(clearFeeMessages()), 3500);
+      return () => clearTimeout(t);
+    }
   }, [error, successMsg, dispatch]);
 
   const sections = [...new Set(students.map((s) => s.section).filter(Boolean))];
   const activeFilters = [filters.classId, filters.section, filters.search].filter(Boolean).length;
 
+  const closeDetails = () => { setStudentDetailsDialog(false); setSelectedStudentForDetails(null); };
+  const closeReceipts = () => { setReceiptsDialog(false); setSelectedStudentForFee(null); };
+
   return (
     <Root>
+      {/* ── Animated colour strip ── */}
+      <Box
+        sx={{
+          height: 3,
+          borderRadius: 1,
+          mb: 2,
+          backgroundSize: "200% 100%",
+          backgroundImage: `linear-gradient(90deg, ${T.violet}, ${T.sky}, ${T.emerald}, ${T.amber}, ${T.pink}, ${T.violet})`,
+          animation: `${flow} 6s linear infinite`,
+        }}
+      />
+
       {/* ── Header ── */}
-      <Stack direction="row" alignItems="center" justifyContent="space-between" mb={2.5}>
-        <Stack direction="row" alignItems="center" spacing={1.5}>
-          <Box sx={{ p: 1, borderRadius: 2, background: `linear-gradient(135deg, ${T.purple600}, ${T.purple800})`, boxShadow: `0 3px 12px ${alpha(T.purple600, 0.35)}` }}>
-            <AccountBalanceIcon sx={{ fontSize: 20, color: T.white }} />
+      <Stack direction="row" alignItems="center" justifyContent="space-between" mb={2.2}>
+        <Stack direction="row" alignItems="center" spacing={1.4}>
+          <Box
+            sx={{
+              p: 0.9,
+              borderRadius: RADIUS,
+              background: `linear-gradient(135deg, ${T.violet}, ${T.pink})`,
+              boxShadow: `0 4px 14px ${alpha(T.violet, 0.4)}`,
+              animation: `${pop} .5s cubic-bezier(.2,.8,.2,1)`,
+            }}
+          >
+            <AccountBalanceIcon sx={{ fontSize: 19, color: T.white, display: "block" }} />
           </Box>
           <Box>
-            <Typography sx={{ fontWeight: 800, color: T.purple700, fontSize: "1.05rem", letterSpacing: "-0.3px" }}>
+            <Typography
+              sx={{
+                fontWeight: 800,
+                fontSize: "1rem",
+                letterSpacing: "-0.2px",
+                backgroundImage: `linear-gradient(90deg, ${T.violetDark}, ${T.pink})`,
+                WebkitBackgroundClip: "text",
+                WebkitTextFillColor: "transparent",
+              }}
+            >
               Fee Collection
             </Typography>
-            <Typography sx={{ fontSize: "0.7rem", color: T.gray500 }}>
-              Search and collect student fees
-            </Typography>
+            <Typography sx={{ fontSize: "0.68rem", color: T.gray500 }}>Search and collect student fees</Typography>
           </Box>
         </Stack>
 
-        <Stack direction="row" spacing={0.75}>
+        <Stack direction="row" spacing={0.7}>
           <Tooltip title={showFilters ? "Hide Filters" : "Show Filters"}>
-            <GhostBtn onClick={() => setShowFilters(!showFilters)}>
-              <FilterListIcon sx={{ fontSize: 18 }} />
+            <GhostBtn tone={T.indigo} onClick={() => setShowFilters(!showFilters)}>
+              <FilterListIcon sx={{ fontSize: 17 }} />
             </GhostBtn>
           </Tooltip>
           <Tooltip title="Export CSV">
-            <GhostBtn onClick={handleExport} disabled={students.length === 0}>
-              <DownloadIcon sx={{ fontSize: 18 }} />
-            </GhostBtn>
+            <span>
+              <GhostBtn tone={T.emerald} onClick={handleExport} disabled={students.length === 0}>
+                <DownloadIcon sx={{ fontSize: 17 }} />
+              </GhostBtn>
+            </span>
           </Tooltip>
           <Tooltip title="Refresh">
-            <GhostBtn onClick={fetchData}>
-              <RefreshIcon sx={{ fontSize: 18 }} />
+            <GhostBtn tone={T.sky} onClick={fetchData}>
+              <RefreshIcon sx={{ fontSize: 17, transition: "transform .5s", ".MuiIconButton-root:hover &": { transform: "rotate(180deg)" } }} />
             </GhostBtn>
           </Tooltip>
         </Stack>
       </Stack>
 
       {/* ── KPI Cards ── */}
-      <Grid2 container spacing={1.5} mb={2.5}>
+      <Grid2 container spacing={1.4} mb={2.2}>
         <Grid2 size={{ xs: 6, sm: 3 }}>
-          <KPICard label="Total Students" value={studentsPagination.total || 0} icon={PeopleAltIcon} delay={0} />
+          <KPICard label="Total Students" value={studentsPagination.total || 0} icon={PeopleAltIcon} delay={0}
+            gradient={`linear-gradient(135deg, ${T.violet} 0%, ${T.indigo} 100%)`} />
         </Grid2>
         <Grid2 size={{ xs: 6, sm: 3 }}>
-          <KPICard label="Page" value={`${studentsPagination.page || 1} / ${studentsPagination.pages || 1}`} icon={LayersIcon}
-            gradient={`linear-gradient(135deg, ${T.emerald} 0%, #047857 100%)`} delay={0.07} />
+          <KPICard label="Page" value={`${studentsPagination.page || 1} / ${studentsPagination.pages || 1}`} icon={LayersIcon} delay={0.07}
+            gradient={`linear-gradient(135deg, ${T.emerald} 0%, ${T.teal} 100%)`} />
         </Grid2>
         <Grid2 size={{ xs: 6, sm: 3 }}>
-          <KPICard label="Showing" value={students.length} icon={TrendingUpIcon}
-            gradient={`linear-gradient(135deg, ${T.sky} 0%, #0369A1 100%)`} delay={0.14} />
+          <KPICard label="Showing" value={students.length} icon={TrendingUpIcon} delay={0.14}
+            gradient={`linear-gradient(135deg, ${T.sky} 0%, ${T.indigo} 100%)`} />
         </Grid2>
         <Grid2 size={{ xs: 6, sm: 3 }}>
-          <KPICard label="Active Filters" value={activeFilters} icon={FilterListIcon}
-            gradient={`linear-gradient(135deg, ${T.amber} 0%, #B45309 100%)`} delay={0.21} />
+          <KPICard label="Active Filters" value={activeFilters} icon={FilterListIcon} delay={0.21}
+            gradient={`linear-gradient(135deg, ${T.amber} 0%, ${T.rose} 100%)`} />
         </Grid2>
       </Grid2>
 
       {/* ── Alerts ── */}
-      {error && <Alert severity="error" sx={{ mb: 1.5, borderRadius: 2, fontSize: "0.78rem" }} onClose={() => dispatch(clearFeeMessages())}>{error}</Alert>}
-      {successMsg && <Alert severity="success" sx={{ mb: 1.5, borderRadius: 2, fontSize: "0.78rem" }} onClose={() => dispatch(clearFeeMessages())}>{successMsg}</Alert>}
+      {error && <Alert severity="error" sx={{ mb: 1.4, borderRadius: `${RADIUS}px`, fontSize: "0.74rem", animation: `${fadeUp} .3s ease` }} onClose={() => dispatch(clearFeeMessages())}>{error}</Alert>}
+      {successMsg && <Alert severity="success" sx={{ mb: 1.4, borderRadius: `${RADIUS}px`, fontSize: "0.74rem", animation: `${fadeUp} .3s ease` }} onClose={() => dispatch(clearFeeMessages())}>{successMsg}</Alert>}
 
       {/* ── Filters Panel ── */}
       {showFilters && (
-        <Surface elevation={0} sx={{ p: 2, mb: 2, animation: `${fadeUp} 0.25s ease` }}>
-          <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1.5}>
-            <Typography sx={{ fontWeight: 700, fontSize: "0.8rem", color: T.purple700, letterSpacing: 0.3 }}>
+        <Surface elevation={0} sx={{ p: 1.8, mb: 1.8, borderTop: `3px solid ${T.violet}` }}>
+          <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1.3}>
+            <Typography sx={{ fontWeight: 700, fontSize: "0.72rem", color: T.violetDark, letterSpacing: 0.6 }}>
               FILTER CRITERIA
             </Typography>
             <Chip
               label={`${studentsPagination.total || 0} results`}
               size="small"
-              sx={{ bgcolor: alpha(T.purple600, 0.1), color: T.purple700, fontWeight: 700, fontSize: "0.68rem", height: 22 }}
+              sx={{ bgcolor: alpha(T.pink, 0.1), color: T.pink, fontWeight: 700, fontSize: "0.64rem", height: 20 }}
             />
           </Stack>
 
-          <Grid2 container spacing={1.5} alignItems="flex-end">
+          <Grid2 container spacing={1.3} alignItems="flex-end">
             <Grid2 size={{ xs: 12, sm: 6, md: 3 }}>
               <FilterSelect fullWidth size="small">
-                <InputLabel sx={{ fontSize: "0.78rem" }}>Class</InputLabel>
-                <Select value={filters.classId || ""} label="Class" onChange={(e) => handleFilterChange("classId", e.target.value)} sx={{ fontSize: "0.78rem" }}>
-                  <MenuItem value="" sx={{ fontSize: "0.78rem" }}>All Classes</MenuItem>
-                  {classes.map((c) => <MenuItem key={c._id} value={c._id} sx={{ fontSize: "0.78rem" }}>{c.class_text}</MenuItem>)}
+                <InputLabel>Class</InputLabel>
+                <Select value={filters.classId || ""} label="Class" onChange={(e) => handleFilterChange("classId", e.target.value)}>
+                  <MenuItem value="" sx={{ fontSize: "0.76rem" }}>All Classes</MenuItem>
+                  {classes.map((c) => <MenuItem key={c._id} value={c._id} sx={{ fontSize: "0.76rem" }}>{c.class_text}</MenuItem>)}
                 </Select>
               </FilterSelect>
             </Grid2>
 
             <Grid2 size={{ xs: 12, sm: 6, md: 2 }}>
               <FilterSelect fullWidth size="small">
-                <InputLabel sx={{ fontSize: "0.78rem" }}>Section</InputLabel>
-                <Select value={filters.section || ""} label="Section" onChange={(e) => handleFilterChange("section", e.target.value)} sx={{ fontSize: "0.78rem" }}>
-                  <MenuItem value="" sx={{ fontSize: "0.78rem" }}>All</MenuItem>
-                  {sections.map((s) => <MenuItem key={s} value={s} sx={{ fontSize: "0.78rem" }}>{s}</MenuItem>)}
+                <InputLabel>Section</InputLabel>
+                <Select value={filters.section || ""} label="Section" onChange={(e) => handleFilterChange("section", e.target.value)}>
+                  <MenuItem value="" sx={{ fontSize: "0.76rem" }}>All</MenuItem>
+                  {sections.map((s) => <MenuItem key={s} value={s} sx={{ fontSize: "0.76rem" }}>{s}</MenuItem>)}
                 </Select>
               </FilterSelect>
             </Grid2>
@@ -387,12 +458,12 @@ export default function FeeCollection() {
                   input: {
                     startAdornment: (
                       <InputAdornment position="start">
-                        {studentsLoading ? <CircularProgress size={14} sx={{ color: T.purple600 }} /> : <SearchIcon sx={{ fontSize: 17, color: T.gray500 }} />}
+                        {studentsLoading ? <CircularProgress size={14} sx={{ color: T.violet }} /> : <SearchIcon sx={{ fontSize: 16, color: T.violet }} />}
                       </InputAdornment>
                     ),
                     endAdornment: searchInput ? (
                       <InputAdornment position="end">
-                        <IconButton size="small" onClick={() => handleSearchChange("")}><ClearIcon sx={{ fontSize: 15 }} /></IconButton>
+                        <IconButton size="small" onClick={() => handleSearchChange("")}><ClearIcon sx={{ fontSize: 14 }} /></IconButton>
                       </InputAdornment>
                     ) : null,
                   },
@@ -401,7 +472,7 @@ export default function FeeCollection() {
             </Grid2>
 
             <Grid2 size={{ xs: 12, md: 2 }}>
-              <PrimaryBtn fullWidth onClick={fetchData} startIcon={<SearchIcon sx={{ fontSize: 16 }} />}>
+              <PrimaryBtn fullWidth onClick={fetchData} startIcon={<SearchIcon sx={{ fontSize: 15 }} />}>
                 Search
               </PrimaryBtn>
             </Grid2>
@@ -410,13 +481,11 @@ export default function FeeCollection() {
       )}
 
       {/* ── Student Table ── */}
-      <Surface elevation={0} sx={{ overflow: "hidden" }}>
-        <Box sx={{ px: 2, py: 1.25, borderBottom: `1px solid ${alpha(T.purple600, 0.08)}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <Typography sx={{ fontWeight: 700, fontSize: "0.8rem", color: T.purple700, letterSpacing: 0.3 }}>
-            STUDENT LIST
-          </Typography>
+      <Surface elevation={0} sx={{ overflow: "hidden", borderTop: `3px solid ${T.sky}` }}>
+        <Box sx={{ px: 2, py: 1.1, borderBottom: `1px solid ${alpha(T.violet, 0.08)}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <Typography sx={{ fontWeight: 700, fontSize: "0.72rem", color: T.sky, letterSpacing: 0.6 }}>STUDENT LIST</Typography>
           {students.length > 0 && (
-            <Typography sx={{ fontSize: "0.68rem", color: T.gray500 }}>
+            <Typography sx={{ fontSize: "0.64rem", color: T.gray500 }}>
               {((studentsPagination.page - 1) * studentsPagination.limit) + 1}–{Math.min(studentsPagination.page * studentsPagination.limit, studentsPagination.total)} of {studentsPagination.total}
             </Typography>
           )}
@@ -424,98 +493,106 @@ export default function FeeCollection() {
 
         {studentsLoading && students.length === 0 ? (
           <Box sx={{ p: 6, display: "flex", justifyContent: "center" }}>
-            <CircularProgress size={32} sx={{ color: T.purple600 }} />
+            <CircularProgress size={30} sx={{ color: T.violet }} />
           </Box>
         ) : students.length === 0 ? (
           <Box sx={{ p: 6, textAlign: "center" }}>
-            <Box sx={{ width: 52, height: 52, borderRadius: 3, bgcolor: T.purple100, display: "flex", alignItems: "center", justifyContent: "center", mx: "auto", mb: 1.5 }}>
-              <PersonIcon sx={{ fontSize: 26, color: T.purple400 }} />
+            <Box sx={{ width: 50, height: 50, borderRadius: "50%", bgcolor: alpha(T.violet, 0.1), display: "flex", alignItems: "center", justifyContent: "center", mx: "auto", mb: 1.4, animation: `${floaty} 3s ease-in-out infinite` }}>
+              <PersonIcon sx={{ fontSize: 24, color: T.violet }} />
             </Box>
-            <Typography sx={{ fontWeight: 600, fontSize: "0.85rem", color: T.gray700, mb: 0.5 }}>No students found</Typography>
-            <Typography sx={{ fontSize: "0.73rem", color: T.gray500 }}>Try different filter criteria</Typography>
+            <Typography sx={{ fontWeight: 600, fontSize: "0.82rem", color: T.gray700, mb: 0.4 }}>No students found</Typography>
+            <Typography sx={{ fontSize: "0.7rem", color: T.gray500 }}>Try different filter criteria</Typography>
           </Box>
         ) : (
-          <>
-            <TableContainer>
-              <Table size="medium">
-                <TableHead>
-                  <TableRow sx={{ bgcolor: alpha(T.purple600, 0.04) }}>
-                    {["Class", "Section", "Admission No", "Student Name", "Father Name", "Date of Birth", "Mobile", "Actions"].map((h, i) => (
-                      <TableCell key={h} align={i === 7 ? "center" : "left"}
-                        sx={{ fontWeight: 700, fontSize: "0.68rem", color: T.gray500, py: 1.25, letterSpacing: 0.4, textTransform: "uppercase", borderBottom: `1px solid ${alpha(T.purple600, 0.1)}` }}>
-                        {h}
+          <TableContainer>
+            <Table size="medium">
+              <TableHead>
+                <TableRow sx={{ background: `linear-gradient(90deg, ${alpha(T.violet, 0.07)}, ${alpha(T.sky, 0.07)}, ${alpha(T.emerald, 0.07)})` }}>
+                  {["Class", "Section", "Admission No", "Student Name", "Father Name", "Date of Birth", "Mobile", "Actions"].map((h, i) => (
+                    <TableCell key={h} align={i === 7 ? "center" : "left"}
+                      sx={{ fontWeight: 700, fontSize: "0.62rem", color: T.gray700, py: 1.1, letterSpacing: 0.5, textTransform: "uppercase", borderBottom: `1px solid ${alpha(T.violet, 0.12)}` }}>
+                      {h}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {students.map((student, i) => {
+                  const name = student.firstName ? `${student.firstName} ${student.lastName || ""}`.trim() : student.studentName || "—";
+                  const tone = ROW_COLORS[i % ROW_COLORS.length];
+                  const avatarTone = colorFor(student.firstName);
+                  return (
+                    <TableRow key={student._id} hover
+                      sx={{
+                        borderLeft: "3px solid transparent",
+                        transition: "all .2s ease",
+                        animation: `${fadeUp} .35s cubic-bezier(.2,.8,.2,1) ${i * 0.03}s both`,
+                        "&:hover": { bgcolor: alpha(tone, 0.05), borderLeftColor: tone, transform: "translateX(2px)" },
+                      }}>
+                      <TableCell sx={{ fontSize: "0.78rem", py: 1, color: T.gray700 }}>
+                        <Chip label={student.class?.class_text || "—"} size="small"
+                          sx={{ height: 20, fontSize: "0.68rem", fontWeight: 600, bgcolor: alpha(T.indigo, 0.1), color: T.indigo, borderRadius: "4px" }} />
                       </TableCell>
-                    ))}
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {students.map((student, i) => {
-                    const name = student.firstName ? `${student.firstName} ${student.lastName || ""}`.trim() : student.studentName || "—";
-                    return (
-                      <TableRow key={student._id} hover
-                        sx={{ "&:hover": { bgcolor: alpha(T.purple600, 0.025) }, animation: `${fadeUp} 0.25s ease ${i * 0.025}s both`, borderBottom: `1px solid ${alpha(T.gray300, 0.5)}` }}>
-                        <TableCell sx={{ fontSize: "0.85rem", py: 1.1, color: T.gray700 }}>{student.class?.class_text || "—"}</TableCell>
-                        <TableCell sx={{ fontSize: "0.85rem", py: 1.1, color: T.gray700 }}>{student.section || "—"}</TableCell>
-                        <TableCell sx={{ fontSize: "0.85rem", py: 1.1, color: T.gray700, fontFamily: "monospace" }}>{student.admissionNo || student.admissionNumber || "—"}</TableCell>
-                        <TableCell sx={{ fontSize: "0.85rem", py: 1.1 }}>
-                          <Stack direction="row" alignItems="center" spacing={0.75}>
-                            <Avatar sx={{ width: 24, height: 24, fontSize: "0.62rem", bgcolor: T.purple100, color: T.purple700, fontWeight: 700 }}>
-                              {(student.firstName || "?").charAt(0).toUpperCase()}
-                            </Avatar>
-                            <Typography sx={{ fontSize: "0.85rem", fontWeight: 600, color: T.purple700 }}>{name}</Typography>
-                          </Stack>
-                        </TableCell>
-                        <TableCell sx={{ fontSize: "0.85rem", py: 1.1, color: T.gray700 }}>{student.fatherName || "—"}</TableCell>
-                        <TableCell sx={{ fontSize: "0.85rem", py: 1.1, color: T.gray700 }}>{fmtDate(student.dateOfBirth)}</TableCell>
-                        <TableCell sx={{ fontSize: "0.85rem", py: 1.1, color: T.gray700 }}>{student.mobileNumber || "—"}</TableCell>
-                        <TableCell align="center" sx={{ py: 1.1 }}>
-                          <Stack direction="row" spacing={0.5} justifyContent="center">
-                            <Tooltip title="Collect Fees">
-                              <IconButton size="small" onClick={() => handleCollectFeesClick(student)}
-                                sx={{ bgcolor: alpha(T.purple600, 0.08), color: T.purple600, borderRadius: 1.5, p: 0.6, "&:hover": { bgcolor: alpha(T.purple600, 0.16) } }}>
-                                <PaymentsIcon sx={{ fontSize: 15 }} />
-                              </IconButton>
-                            </Tooltip>
-                            <Tooltip title="Student Details">
-                              <IconButton size="small" onClick={() => handleViewDetails(student)}
-                                sx={{ bgcolor: alpha(T.sky, 0.08), color: T.sky, borderRadius: 1.5, p: 0.6, "&:hover": { bgcolor: alpha(T.sky, 0.16) } }}>
-                                <PersonIcon sx={{ fontSize: 15 }} />
-                              </IconButton>
-                            </Tooltip>
-                            <Tooltip title="View Receipts">
-                              <IconButton size="small" onClick={() => handleViewReceipts(student)}
-                                sx={{ bgcolor: alpha(T.emerald, 0.08), color: T.emerald, borderRadius: 1.5, p: 0.6, "&:hover": { bgcolor: alpha(T.emerald, 0.16) } }}>
-                                <ReceiptIcon sx={{ fontSize: 15 }} />
-                              </IconButton>
-                            </Tooltip>
-                          </Stack>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          </>
+                      <TableCell sx={{ fontSize: "0.78rem", py: 1, color: T.gray700 }}>
+                        <Chip label={student.section || "—"} size="small"
+                          sx={{ height: 20, fontSize: "0.68rem", fontWeight: 600, bgcolor: alpha(T.teal, 0.1), color: T.teal, borderRadius: "4px" }} />
+                      </TableCell>
+                      <TableCell sx={{ fontSize: "0.76rem", py: 1, color: T.gray700, fontFamily: "monospace" }}>{student.admissionNo || student.admissionNumber || "—"}</TableCell>
+                      <TableCell sx={{ py: 1 }}>
+                        <Stack direction="row" alignItems="center" spacing={0.8}>
+                          <Avatar sx={{ width: 24, height: 24, fontSize: "0.62rem", bgcolor: alpha(avatarTone, 0.15), color: avatarTone, fontWeight: 700 }}>
+                            {(student.firstName || "?").charAt(0).toUpperCase()}
+                          </Avatar>
+                          <Typography sx={{ fontSize: "0.78rem", fontWeight: 600, color: T.ink }}>{name}</Typography>
+                        </Stack>
+                      </TableCell>
+                      <TableCell sx={{ fontSize: "0.78rem", py: 1, color: T.gray700 }}>{student.fatherName || "—"}</TableCell>
+                      <TableCell sx={{ fontSize: "0.76rem", py: 1, color: T.gray700 }}>{fmtDate(student.dateOfBirth)}</TableCell>
+                      <TableCell sx={{ fontSize: "0.76rem", py: 1, color: T.gray700 }}>{student.mobileNumber || "—"}</TableCell>
+                      <TableCell align="center" sx={{ py: 1 }}>
+                        <Stack direction="row" spacing={0.6} justifyContent="center">
+                          <Tooltip title="Collect Fees">
+                            <ActionBtn tone={T.violet} size="small" onClick={() => handleCollectFeesClick(student)}>
+                              <PaymentsIcon sx={{ fontSize: 15 }} />
+                            </ActionBtn>
+                          </Tooltip>
+                          <Tooltip title="Student Details">
+                            <ActionBtn tone={T.sky} size="small" onClick={() => handleViewDetails(student)}>
+                              <PersonIcon sx={{ fontSize: 15 }} />
+                            </ActionBtn>
+                          </Tooltip>
+                          <Tooltip title="View Receipts">
+                            <ActionBtn tone={T.emerald} size="small" onClick={() => handleViewReceipts(student)}>
+                              <ReceiptIcon sx={{ fontSize: 15 }} />
+                            </ActionBtn>
+                          </Tooltip>
+                        </Stack>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </TableContainer>
         )}
       </Surface>
 
       {/* ── Pagination ── */}
       {studentsPagination.pages > 1 && (
-        <Surface elevation={0} sx={{ p: 1.5, mt: 1.5 }}>
+        <Surface elevation={0} sx={{ p: 1.3, mt: 1.4 }}>
           <Stack direction="row" justifyContent="space-between" alignItems="center">
-            <Typography sx={{ fontSize: "0.7rem", color: T.gray500 }}>
+            <Typography sx={{ fontSize: "0.68rem", color: T.gray500 }}>
               Page {studentsPagination.page} of {studentsPagination.pages}
             </Typography>
             <Pagination
               count={studentsPagination.pages}
               page={studentsPagination.page}
               onChange={(_, p) => handleFilterChange("page", p)}
-              color="primary"
               size="small"
               sx={{
-                "& .MuiPaginationItem-root": { borderRadius: 2, fontSize: "0.72rem", fontWeight: 600, minWidth: 28, height: 28 },
-                "& .Mui-selected": { background: `${T.purple600} !important`, color: `${T.white} !important` },
+                "& .MuiPaginationItem-root": { borderRadius: "5px", fontSize: "0.7rem", fontWeight: 600, minWidth: 28, height: 28, transition: "all .2s" },
+                "& .MuiPaginationItem-root:hover": { bgcolor: alpha(T.violet, 0.1), transform: "translateY(-1px)" },
+                "& .Mui-selected": { backgroundImage: `linear-gradient(135deg, ${T.violet}, ${T.pink}) !important`, color: `${T.white} !important` },
               }}
             />
           </Stack>
@@ -523,53 +600,52 @@ export default function FeeCollection() {
       )}
 
       {/* ── Student Details Dialog ── */}
-      <Dialog open={studentDetailsDialog} onClose={() => { setStudentDetailsDialog(false); setSelectedStudentForDetails(null); }}
-        maxWidth="md" fullWidth slotProps={{ paper: { sx: { borderRadius: 3, overflow: "hidden" } } }}>
-        <DialogTitle sx={{ background: `linear-gradient(135deg, ${T.purple600} 0%, ${T.purple800} 100%)`, color: T.white, py: 2 }}>
+      <Dialog open={studentDetailsDialog} onClose={closeDetails} maxWidth="md" fullWidth
+        slots={{ transition: Grow }}
+        slotProps={{ paper: { sx: { borderRadius: `${RADIUS + 2}px`, overflow: "hidden" } } }}>
+        <DialogTitle sx={dialogHeader(`linear-gradient(120deg, ${T.violet} 0%, ${T.indigo} 55%, ${T.sky} 100%)`)}>
           <Stack direction="row" justifyContent="space-between" alignItems="center">
-            <Stack direction="row" spacing={1.5} alignItems="center">
-              <Box sx={{ p: 0.75, borderRadius: 1.5, bgcolor: alpha(T.white, 0.2) }}><PersonIcon sx={{ fontSize: 20 }} /></Box>
+            <Stack direction="row" spacing={1.3} alignItems="center">
+              <Box sx={{ p: 0.7, borderRadius: "50%", bgcolor: alpha(T.white, 0.2) }}><PersonIcon sx={{ fontSize: 18, display: "block" }} /></Box>
               <Box>
-                <Typography sx={{ fontWeight: 700, fontSize: "0.95rem" }}>Student Details</Typography>
-                <Typography sx={{ fontSize: "0.68rem", opacity: 0.85 }}>Complete profile information</Typography>
+                <Typography sx={{ fontWeight: 700, fontSize: "0.88rem" }}>Student Details</Typography>
+                <Typography sx={{ fontSize: "0.64rem", opacity: 0.88 }}>Complete profile information</Typography>
               </Box>
             </Stack>
-            <GhostBtn size="small" onClick={() => { setStudentDetailsDialog(false); setSelectedStudentForDetails(null); }}
-              sx={{ color: T.white, border: `1px solid ${alpha(T.white, 0.3)}`, "&:hover": { bgcolor: alpha(T.white, 0.15) } }}>
-              <CloseIcon sx={{ fontSize: 16 }} />
+            <GhostBtn size="small" onClick={closeDetails}
+              sx={{ color: T.white, border: `1px solid ${alpha(T.white, 0.35)}`, "&:hover": { bgcolor: alpha(T.white, 0.18) } }}>
+              <CloseIcon sx={{ fontSize: 15 }} />
             </GhostBtn>
           </Stack>
         </DialogTitle>
 
-        <DialogContent sx={{ pt: 2.5, pb: 2.5 }}>
+        <DialogContent sx={{ pt: 2.5, pb: 2.2 }}>
           {selectedStudentForDetails && (
-            <Stack spacing={2.5}>
-              {/* Profile Header */}
-              <Box sx={{ p: 2, borderRadius: 2.5, background: alpha(T.purple50, 0.8), border: `1px solid ${alpha(T.purple600, 0.15)}` }}>
+            <Stack spacing={2.2}>
+              <Box sx={{ mt: 1, p: 1.8, borderRadius: `${RADIUS}px`, background: `linear-gradient(120deg, ${alpha(T.violet, 0.08)}, ${alpha(T.pink, 0.08)})`, border: `1px solid ${alpha(T.violet, 0.15)}`, animation: `${fadeUp} .4s ease` }}>
                 <Stack direction="row" spacing={2} alignItems="center">
                   <Avatar src={selectedStudentForDetails.photo}
-                    sx={{ width: 72, height: 72, bgcolor: T.purple600, fontSize: "1.8rem", fontWeight: 700, border: `3px solid ${T.white}`, boxShadow: `0 3px 10px ${alpha(T.purple800, 0.25)}` }}>
+                    sx={{ width: 66, height: 66, bgcolor: T.violet, fontSize: "1.6rem", fontWeight: 700, border: `3px solid ${T.white}`, boxShadow: `0 3px 12px ${alpha(T.violet, 0.35)}` }}>
                     {selectedStudentForDetails.firstName?.charAt(0)}
                   </Avatar>
                   <Box flex={1}>
-                    <Typography sx={{ fontWeight: 800, color: T.purple700, fontSize: "1rem", mb: 0.5 }}>
+                    <Typography sx={{ fontWeight: 800, color: T.ink, fontSize: "0.95rem", mb: 0.5 }}>
                       {selectedStudentForDetails.firstName} {selectedStudentForDetails.lastName}
                     </Typography>
-                    <Stack direction="row" spacing={0.75} flexWrap="wrap" sx={{ gap: 0.5 }}>
-                      <Chip icon={<SchoolIcon sx={{ fontSize: 13 }} />}
+                    <Stack direction="row" flexWrap="wrap" sx={{ gap: 0.6 }}>
+                      <Chip icon={<SchoolIcon sx={{ fontSize: 12, color: `${T.indigo} !important` }} />}
                         label={`${selectedStudentForDetails.class?.class_text || "N/A"} — ${selectedStudentForDetails.section || "N/A"}`}
-                        size="small" sx={{ bgcolor: alpha(T.purple600, 0.1), color: T.purple700, fontWeight: 600, fontSize: "0.68rem", height: 22 }} />
+                        size="small" sx={{ bgcolor: alpha(T.indigo, 0.1), color: T.indigo, fontWeight: 600, fontSize: "0.64rem", height: 20 }} />
                       <Chip label={`Roll: ${selectedStudentForDetails.rollNumber || "N/A"}`}
-                        size="small" sx={{ bgcolor: alpha(T.sky, 0.1), color: T.sky, fontWeight: 600, fontSize: "0.68rem", height: 22 }} />
+                        size="small" sx={{ bgcolor: alpha(T.sky, 0.1), color: T.sky, fontWeight: 600, fontSize: "0.64rem", height: 20 }} />
                     </Stack>
                   </Box>
                 </Stack>
               </Box>
 
-              {/* Info Grid */}
               {[
                 {
-                  title: "Personal Information",
+                  title: "Personal Information", tone: T.violet,
                   fields: [
                     ["Full Name", `${selectedStudentForDetails.firstName || ""} ${selectedStudentForDetails.middleName || ""} ${selectedStudentForDetails.lastName || ""}`.trim()],
                     ["Date of Birth", fmtDate(selectedStudentForDetails.dateOfBirth)],
@@ -580,7 +656,7 @@ export default function FeeCollection() {
                   ],
                 },
                 {
-                  title: "Parent Information",
+                  title: "Parent Information", tone: T.emerald,
                   fields: [
                     ["Father's Name", selectedStudentForDetails.fatherName],
                     ["Father's Phone", selectedStudentForDetails.fatherPhone],
@@ -591,7 +667,7 @@ export default function FeeCollection() {
                   ],
                 },
                 {
-                  title: "Academic Information",
+                  title: "Academic Information", tone: T.amber,
                   fields: [
                     ["Admission No", selectedStudentForDetails.admissionNo || selectedStudentForDetails.admissionNumber],
                     ["Admission Date", fmtDate(selectedStudentForDetails.admissionDate)],
@@ -599,111 +675,109 @@ export default function FeeCollection() {
                     ["Current Address", selectedStudentForDetails.currentAddress, true],
                   ],
                 },
-              ].map(({ title, fields }) => (
-                <Box key={title}>
-                  <Typography sx={{ fontWeight: 700, fontSize: "0.72rem", color: T.purple600, letterSpacing: 0.5, textTransform: "uppercase", mb: 1.25 }}>
+              ].map(({ title, fields, tone }, si) => (
+                <Box key={title} sx={{ animation: `${fadeUp} .4s ease ${0.08 * (si + 1)}s both` }}>
+                  <Typography sx={{ fontWeight: 700, fontSize: "0.68rem", color: tone, letterSpacing: 0.6, textTransform: "uppercase", mb: 1, pl: 1, borderLeft: `3px solid ${tone}` }}>
                     {title}
                   </Typography>
                   <Grid2 container spacing={1}>
                     {fields.map(([label, value, wide]) => (
                       <Grid2 key={label} size={{ xs: 12, sm: wide ? 12 : 6 }}>
-                        <Box sx={{ p: 1.25, borderRadius: 2, bgcolor: T.gray100, border: `1px solid ${alpha(T.gray300, 0.6)}` }}>
-                          <Typography sx={{ fontSize: "0.64rem", color: T.gray500, mb: 0.3, letterSpacing: 0.3, textTransform: "uppercase" }}>{label}</Typography>
-                          <Typography sx={{ fontWeight: 600, fontSize: "0.75rem", color: T.gray900 }}>{value || "—"}</Typography>
+                        <Box sx={{ p: 1.1, borderRadius: "5px", bgcolor: alpha(tone, 0.05), border: `1px solid ${alpha(tone, 0.15)}`, transition: "all .2s", "&:hover": { bgcolor: alpha(tone, 0.1), transform: "translateY(-1px)" } }}>
+                          <Typography sx={{ fontSize: "0.6rem", color: T.gray500, mb: 0.25, letterSpacing: 0.4, textTransform: "uppercase" }}>{label}</Typography>
+                          <Typography sx={{ fontWeight: 600, fontSize: "0.72rem", color: T.ink }}>{value || "—"}</Typography>
                         </Box>
                       </Grid2>
                     ))}
                   </Grid2>
-                  <Divider sx={{ mt: 2 }} />
+                  <Divider sx={{ mt: 1.8 }} />
                 </Box>
               ))}
             </Stack>
           )}
         </DialogContent>
 
-        <DialogActions sx={{ px: 2.5, py: 1.75, borderTop: `1px solid ${alpha(T.purple600, 0.1)}`, bgcolor: alpha(T.purple50, 0.5) }}>
-          <Button onClick={() => { setStudentDetailsDialog(false); setSelectedStudentForDetails(null); }}
-            sx={{ textTransform: "none", fontSize: "0.78rem", color: T.gray700, fontWeight: 600 }}>Close</Button>
-          <PrimaryBtn onClick={() => handleCollectFeesClick(selectedStudentForDetails)} startIcon={<PaymentsIcon sx={{ fontSize: 15 }} />}>
+        <DialogActions sx={{ px: 2.4, py: 1.5, borderTop: `1px solid ${alpha(T.violet, 0.1)}`, bgcolor: alpha(T.violet, 0.03) }}>
+          <Button onClick={closeDetails} sx={{ textTransform: "none", fontSize: "0.76rem", color: T.gray700, fontWeight: 600 }}>Close</Button>
+          <PrimaryBtn onClick={() => handleCollectFeesClick(selectedStudentForDetails)} startIcon={<PaymentsIcon sx={{ fontSize: 14 }} />}>
             Collect Fees
           </PrimaryBtn>
         </DialogActions>
       </Dialog>
 
       {/* ── Receipts Dialog ── */}
-      <Dialog open={receiptsDialog} onClose={() => { setReceiptsDialog(false); setSelectedStudentForFee(null); }}
-        maxWidth="lg" fullWidth slotProps={{ paper: { sx: { borderRadius: 3, overflow: "hidden" } } }}>
-        <DialogTitle sx={{ background: `linear-gradient(135deg, ${T.emerald} 0%, #047857 100%)`, color: T.white, py: 2 }}>
+      <Dialog open={receiptsDialog} onClose={closeReceipts} maxWidth="lg" fullWidth
+        slots={{ transition: Grow }}
+        slotProps={{ paper: { sx: { borderRadius: `${RADIUS + 2}px`, overflow: "hidden" } } }}>
+        <DialogTitle sx={dialogHeader(`linear-gradient(120deg, ${T.emerald} 0%, ${T.teal} 55%, ${T.sky} 100%)`)}>
           <Stack direction="row" justifyContent="space-between" alignItems="center">
-            <Stack direction="row" spacing={1.5} alignItems="center">
-              <Box sx={{ p: 0.75, borderRadius: 1.5, bgcolor: alpha(T.white, 0.2) }}><ReceiptIcon sx={{ fontSize: 20 }} /></Box>
+            <Stack direction="row" spacing={1.3} alignItems="center">
+              <Box sx={{ p: 0.7, borderRadius: "50%", bgcolor: alpha(T.white, 0.2) }}><ReceiptIcon sx={{ fontSize: 18, display: "block" }} /></Box>
               <Box>
-                <Typography sx={{ fontWeight: 700, fontSize: "0.95rem" }}>Fee Summary</Typography>
+                <Typography sx={{ fontWeight: 700, fontSize: "0.88rem" }}>Fee Summary</Typography>
                 {selectedStudentForFee && (
-                  <Typography sx={{ fontSize: "0.68rem", opacity: 0.85 }}>
+                  <Typography sx={{ fontSize: "0.64rem", opacity: 0.9 }}>
                     {selectedStudentForFee.firstName} {selectedStudentForFee.lastName} · {selectedStudentForFee.admissionNo || selectedStudentForFee.admissionNumber}
                   </Typography>
                 )}
               </Box>
             </Stack>
-            <GhostBtn size="small" onClick={() => { setReceiptsDialog(false); setSelectedStudentForFee(null); }}
-              sx={{ color: T.white, border: `1px solid ${alpha(T.white, 0.3)}`, "&:hover": { bgcolor: alpha(T.white, 0.15) } }}>
-              <CloseIcon sx={{ fontSize: 16 }} />
+            <GhostBtn size="small" onClick={closeReceipts}
+              sx={{ color: T.white, border: `1px solid ${alpha(T.white, 0.35)}`, "&:hover": { bgcolor: alpha(T.white, 0.18) } }}>
+              <CloseIcon sx={{ fontSize: 15 }} />
             </GhostBtn>
           </Stack>
         </DialogTitle>
 
-        <DialogContent sx={{ pt: 2.5, minHeight: 250 }}>
+        <DialogContent sx={{ pt: 2.4, minHeight: 250 }}>
           {studentsLoading ? (
-            <Box sx={{ display: "flex", justifyContent: "center", py: 6 }}><CircularProgress size={36} sx={{ color: T.emerald }} /></Box>
+            <Box sx={{ display: "flex", justifyContent: "center", py: 6 }}><CircularProgress size={34} sx={{ color: T.emerald }} /></Box>
           ) : !feeAssignments || feeAssignments.length === 0 ? (
             <Box sx={{ textAlign: "center", py: 5 }}>
-              <ReceiptIcon sx={{ fontSize: 48, color: T.gray300, mb: 1.5 }} />
-              <Typography sx={{ fontWeight: 600, fontSize: "0.85rem", color: T.gray500 }}>No fee records found</Typography>
+              <ReceiptIcon sx={{ fontSize: 46, color: T.gray300, mb: 1.2, animation: `${floaty} 3s ease-in-out infinite` }} />
+              <Typography sx={{ fontWeight: 600, fontSize: "0.82rem", color: T.gray500 }}>No fee records found</Typography>
             </Box>
           ) : (
-            <Box>
-              <Grid2 container spacing={1.5} sx={{ mb: 2.5 }}>
+            <Box sx={{ mt: 1 }}>
+              <Grid2 container spacing={1.3} sx={{ mb: 2.2 }}>
                 {[
-                  ["Total", feeAssignments.reduce((s, f) => s + f.amount, 0), T.purple600],
+                  ["Total", feeAssignments.reduce((s, f) => s + f.amount, 0), T.violet],
                   ["Paid", feeAssignments.reduce((s, f) => s + f.paidAmount, 0), T.emerald],
                   ["Discount", feeAssignments.reduce((s, f) => s + f.discountAmount, 0), T.amber],
                   ["Balance", feeAssignments.reduce((s, f) => s + f.balance, 0), T.rose],
-                ].map(([label, val, color]) => (
+                ].map(([label, val, color], i) => (
                   <Grid2 key={label} size={{ xs: 6, sm: 3 }}>
-                    <Box sx={{ p: 1.5, borderRadius: 2, bgcolor: alpha(color, 0.06), border: `1px solid ${alpha(color, 0.2)}` }}>
-                      <Typography sx={{ fontSize: "0.65rem", color: T.gray500, mb: 0.25 }}>{label}</Typography>
-                      <Typography sx={{ fontWeight: 800, fontSize: "0.95rem", color }}>{fmt(val)}</Typography>
+                    <Box sx={{ p: 1.3, borderRadius: `${RADIUS}px`, bgcolor: alpha(color, 0.07), border: `1px solid ${alpha(color, 0.22)}`, borderTop: `3px solid ${color}`, animation: `${slideRight} .45s ease ${i * 0.07}s both`, transition: "transform .2s", "&:hover": { transform: "translateY(-2px)" } }}>
+                      <Typography sx={{ fontSize: "0.62rem", color: T.gray500, mb: 0.2, textTransform: "uppercase", letterSpacing: 0.4 }}>{label}</Typography>
+                      <Typography sx={{ fontWeight: 800, fontSize: "0.92rem", color }}>{fmt(val)}</Typography>
                     </Box>
                   </Grid2>
                 ))}
               </Grid2>
 
-              <TableContainer component={Paper} elevation={0} sx={{ border: `1px solid ${alpha(T.gray300, 0.7)}`, borderRadius: 2 }}>
+              <TableContainer component={Paper} elevation={0} sx={{ border: `1px solid ${alpha(T.gray300, 0.7)}`, borderRadius: `${RADIUS}px` }}>
                 <Table size="small">
                   <TableHead>
-                    <TableRow sx={{ bgcolor: alpha(T.purple600, 0.04) }}>
+                    <TableRow sx={{ background: `linear-gradient(90deg, ${alpha(T.emerald, 0.09)}, ${alpha(T.sky, 0.09)})` }}>
                       {["Fees Group", "Fees Code", "Due Date", "Status", "Amount", "Paid", "Discount", "Fine", "Balance"].map((h, i) => (
                         <TableCell key={h} align={i > 3 ? "right" : "left"}
-                          sx={{ fontWeight: 700, fontSize: "0.65rem", color: T.gray500, py: 1, letterSpacing: 0.4, textTransform: "uppercase" }}>{h}</TableCell>
+                          sx={{ fontWeight: 700, fontSize: "0.6rem", color: T.gray700, py: 1, letterSpacing: 0.4, textTransform: "uppercase" }}>{h}</TableCell>
                       ))}
                     </TableRow>
                   </TableHead>
                   <TableBody>
                     {feeAssignments.map((fee, i) => (
-                      <TableRow key={i} hover>
-                        <TableCell sx={{ fontSize: "0.72rem", py: 1 }}>{fee.feeMaster?.feesGroup || "—"}</TableCell>
-                        <TableCell sx={{ fontSize: "0.72rem", py: 1 }}>{fee.feeMaster?.feesCode || "—"}</TableCell>
-                        <TableCell sx={{ fontSize: "0.72rem", py: 1 }}>{fmtDate(fee.dueDate)}</TableCell>
-                        <TableCell sx={{ py: 1 }}>
+                      <TableRow key={i} hover sx={{ animation: `${fadeUp} .3s ease ${i * 0.03}s both` }}>
+                        <TableCell sx={{ fontSize: "0.7rem", py: 0.9 }}>{fee.feeMaster?.feesGroup || "—"}</TableCell>
+                        <TableCell sx={{ fontSize: "0.7rem", py: 0.9 }}>{fee.feeMaster?.feesCode || "—"}</TableCell>
+                        <TableCell sx={{ fontSize: "0.7rem", py: 0.9 }}>{fmtDate(fee.dueDate)}</TableCell>
+                        <TableCell sx={{ py: 0.9 }}>
                           <Chip label={fee.status} size="small"
-                            sx={{ height: 18, fontSize: "0.62rem", fontWeight: 700,
-                              bgcolor: fee.status === "Paid" ? alpha(T.emerald, 0.1) : fee.status === "Partial" ? alpha(T.amber, 0.1) : alpha(T.rose, 0.1),
-                              color: fee.status === "Paid" ? T.emerald : fee.status === "Partial" ? T.amber : T.rose }} />
+                            sx={{ height: 18, fontSize: "0.6rem", fontWeight: 700, borderRadius: "4px", bgcolor: alpha(statusTone(fee.status), 0.12), color: statusTone(fee.status) }} />
                         </TableCell>
                         {[fee.amount, fee.paidAmount, fee.discountAmount, fee.fineAmount, fee.balance].map((v, vi) => (
-                          <TableCell key={vi} align="right" sx={{ fontSize: "0.72rem", py: 1, fontWeight: vi === 4 ? 700 : 400,
-                            color: vi === 1 ? T.emerald : vi === 4 ? T.rose : "inherit" }}>{fmt(v)}</TableCell>
+                          <TableCell key={vi} align="right" sx={{ fontSize: "0.7rem", py: 0.9, fontWeight: vi === 4 || vi === 1 ? 700 : 400,
+                            color: vi === 1 ? T.emerald : vi === 2 ? T.amber : vi === 3 ? T.orange : vi === 4 ? T.rose : "inherit" }}>{fmt(v)}</TableCell>
                         ))}
                       </TableRow>
                     ))}
@@ -714,9 +788,8 @@ export default function FeeCollection() {
           )}
         </DialogContent>
 
-        <DialogActions sx={{ px: 2, py: 1.5, borderTop: `1px solid ${alpha(T.gray300, 0.5)}` }}>
-          <Button onClick={() => { setReceiptsDialog(false); setSelectedStudentForFee(null); }}
-            sx={{ textTransform: "none", fontSize: "0.78rem" }}>Close</Button>
+        <DialogActions sx={{ px: 2, py: 1.4, borderTop: `1px solid ${alpha(T.gray300, 0.5)}` }}>
+          <Button onClick={closeReceipts} sx={{ textTransform: "none", fontSize: "0.76rem" }}>Close</Button>
         </DialogActions>
       </Dialog>
     </Root>

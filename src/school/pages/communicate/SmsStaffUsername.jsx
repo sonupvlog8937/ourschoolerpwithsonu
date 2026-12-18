@@ -1,2 +1,2 @@
-import CommunicationPage from "./CommunicationPage";
-export default function SmsStaffUsername() { return <CommunicationPage resource="sms-staff-username" />; }
+import SmsUsernames from "./SmsUsernames";
+export default function SmsStaffUsername() { return <SmsUsernames kind="staff" />; }

@@ -1,0 +1,98 @@
+// Field types: text | textarea | date | boolean | select | number
+// options: static array or { from: "classes" | "sections" | "students" | "teachers" | "groups" | "months" }
+export const resourceConfigs = {
+  holidays: {
+    title: "Holidays",
+    subtitle: "Manage school holidays and auto-notify students & staff",
+    fields: [
+      { key: "holidayName", label: "Holiday Name", required: true },
+      { key: "fromDate", label: "From Date", type: "date", required: true },
+      { key: "toDate", label: "To Date", type: "date", required: true },
+      { key: "noOfDays", label: "No. of Days", type: "number" },
+      { key: "notify", label: "Notify Students and Staff", type: "boolean", defaultValue: true },
+      { key: "description", label: "Description", type: "textarea" },
+    ],
+    columns: ["holidayName", "fromDate", "toDate", "noOfDays", "status"],
+    filters: ["status"],
+  },
+  events: {
+    title: "Events",
+    subtitle: "School events shown on the academic calendar",
+    fields: [
+      { key: "eventName", label: "Event Name", required: true },
+      { key: "fromDate", label: "From Date", type: "date", required: true },
+      { key: "toDate", label: "To Date", type: "date", required: true },
+      { key: "noOfDays", label: "No. of Days", type: "number" },
+      { key: "imageUrl", label: "Event Image URL" },
+      { key: "description", label: "Description", type: "textarea" },
+    ],
+    columns: ["eventName", "fromDate", "toDate", "noOfDays", "status"],
+    filters: ["status"],
+  },
+  gallery: {
+    title: "Photo Gallery",
+    subtitle: "Upload and manage school photos",
+    fields: [
+      { key: "title", label: "Title", required: true },
+      { key: "imageUrl", label: "Image URL", required: true },
+      { key: "description", label: "Description", type: "textarea" },
+    ],
+    columns: ["title", "imageUrl", "description", "status"],
+    filters: ["status"],
+    imageColumn: "imageUrl",
+  },
+  "hobby-group-members": {
+    title: "Student Hobby Group",
+    subtitle: "Assign students to hobby / activity groups",
+    fields: [
+      { key: "studentId", label: "Select Student", type: "select", options: { from: "students" }, required: true },
+      { key: "studentName", label: "Student Name" },
+      { key: "groupName", label: "Group Name", type: "select", options: { from: "groups" }, required: true },
+    ],
+    columns: ["studentName", "groupName", "status"],
+    filters: ["status", "groupName"],
+  },
+  popups: {
+    title: "App Popups",
+    subtitle: "Configure popup messages shown inside the app",
+    fields: [
+      { key: "title", label: "Title", required: true },
+      { key: "message", label: "Message", type: "textarea", required: true },
+      { key: "fromDate", label: "From Date", type: "date" },
+      { key: "toDate", label: "To Date", type: "date" },
+      { key: "isAppPopup", label: "Is App Popup", type: "boolean", defaultValue: true },
+    ],
+    columns: ["title", "message", "fromDate", "toDate", "isAppPopup", "status"],
+    filters: ["status"],
+  },
+  "home-content": {
+    title: "Home Content",
+    subtitle: "Banners and content blocks on the app home screen",
+    fields: [
+      { key: "title", label: "Title", required: true },
+      { key: "type", label: "Content Type", type: "select", options: ["Banner", "Notice", "Event", "Announcement", "Image"], required: true },
+      { key: "placement", label: "Placement", type: "select", options: ["Top", "Middle", "Bottom", "Popup"] },
+      { key: "target", label: "Target", type: "select", options: ["All", "Students", "Parents", "Staff", "Teachers"] },
+      { key: "description", label: "Description", type: "textarea" },
+      { key: "linkUrl", label: "Link URL" },
+      { key: "startDate", label: "Start Date", type: "date" },
+      { key: "endDate", label: "End Date", type: "date" },
+      { key: "active", label: "Active", type: "boolean", defaultValue: true },
+    ],
+    columns: ["title", "type", "target", "placement", "startDate", "endDate", "status"],
+    filters: ["status", "type", "target"],
+  },
+  "academic-calendar": {
+    title: "Academic Calendar",
+    subtitle: "Term-wise academic events and exam schedule",
+    fields: [
+      { key: "title", label: "Title", required: true },
+      { key: "type", label: "Type", type: "select", options: ["Exam", "Event", "Holiday", "Meeting", "Other"], required: true },
+      { key: "fromDate", label: "From Date", type: "date", required: true },
+      { key: "toDate", label: "To Date", type: "date" },
+      { key: "description", label: "Description", type: "textarea" },
+    ],
+    columns: ["title", "type", "fromDate", "toDate", "status"],
+    filters: ["status", "type"],
+  },
+};

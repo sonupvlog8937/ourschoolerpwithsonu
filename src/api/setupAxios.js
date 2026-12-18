@@ -17,8 +17,9 @@ export function setupAxios() {
       const url = String(config.url || "");
       
       // Skip token for public routes
-      const isPublicRoute = 
+      const isPublicRoute =
         url.includes("/api/school/public/") ||
+        url.includes("/api/school-activity/public/") ||
         url.includes("/api/students/dropdown-options-public") ||
         url.includes("/login") ||
         url.includes("/register");
@@ -45,6 +46,7 @@ export function setupAxios() {
       
       const isPublicRoute = 
         url.includes("/api/school/public/") ||
+        url.includes("/api/school-activity/public/") ||
         url.includes("/api/students/dropdown-options-public");
 
       console.log('❌ Axios Error:', { status, url, isAuthRoute, isPublicRoute });

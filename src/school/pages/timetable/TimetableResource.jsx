@@ -23,9 +23,17 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import { Add, Delete, Refresh } from "@mui/icons-material";
+import { Add, Delete, Refresh, WarningAmber } from "@mui/icons-material";
+import axios from "axios";
+import { baseUrl } from "../../../environment";
 import { useDispatch, useSelector } from "react-redux";
 import { useParams } from "react-router-dom";
+import {
+  clearTimetableNotice,
+  createTimetable,
+  deleteTimetable,
+  fetchTimetable,
+} from "../../../state/timetableSlice";
 
 const titles = {
   configurations: "Configurations",
@@ -52,17 +60,34 @@ export default function TimetableResource({ fixedResource }) {
   const { records = [], summary = {}, loading = false, saving = false, error = null, success = null } = useSelector((state) => state.timetable || {});
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({});
+  const [conflictForm, setConflictForm] = useState({ className: "", section: "", teacherName: "", day: "", period: "" });
+  const [conflicts, setConflicts] = useState(null);
+  const [checking, setChecking] = useState(false);
+
+  const checkConflicts = async () => {
+    setChecking(true);
+    try {
+      const token = localStorage.getItem("token");
+      const res = await axios.get(`${baseUrl}/timetable-resource/conflicts`, {
+        headers: { Authorization: token?.startsWith("Bearer ") ? token : `Bearer ${token || ""}` },
+        params: conflictForm,
+      });
+      setConflicts(res.data?.data || { conflicts: [] });
+    } catch {
+      setConflicts({ conflicts: [], error: "Unable to check conflicts" });
+    } finally {
+      setChecking(false);
+    }
+  };
 
   const list = useMemo(() => fields[resource] || fields.configurations, [resource]);
 
   useEffect(() => {
-    if (dispatch && typeof dispatch === "function") {
-      dispatch({ type: "timetable/fetch", payload: resource });
-    }
+    dispatch(fetchTimetable(resource));
   }, [dispatch, resource]);
 
   const save = () => {
-    dispatch({ type: "timetable/create", payload: { resource, data: form } });
+    dispatch(createTimetable({ resource, data: form }));
     setForm({});
     setOpen(false);
   };
@@ -74,7 +99,7 @@ export default function TimetableResource({ fixedResource }) {
           <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" alignItems={{ sm: "center" }} gap={1}>
             <Typography variant="h6" color="primary.main" fontWeight={700}>{titles[resource] || "Timetable"}</Typography>
             <Stack direction="row" gap={1}>
-              <Button startIcon={<Refresh />} onClick={() => dispatch({ type: "timetable/fetch", payload: resource })}>Refresh</Button>
+              <Button startIcon={<Refresh />} onClick={() => dispatch(fetchTimetable(resource))}>Refresh</Button>
               <Button variant="contained" startIcon={<Add />} onClick={() => setOpen(true)}>Add</Button>
             </Stack>
           </Stack>
@@ -89,6 +114,45 @@ export default function TimetableResource({ fixedResource }) {
           </Stack>
 
           <Divider sx={{ my: 2 }} />
+
+          {resource === "generate" && (
+            <Card variant="outlined" sx={{ mb: 2, borderColor: "#e2e8f0", bgcolor: "#fafbff" }}>
+              <CardContent sx={{ p: 2, "&:last-child": { pb: 2 } }}>
+                <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1.5 }}>
+                  <WarningAmber sx={{ fontSize: 18, color: "#d97706" }} />
+                  <Typography fontWeight={700} fontSize={13} color="#1e293b">Conflict Checker</Typography>
+                  <Typography fontSize={11} color="text.secondary">Check if a class/teacher is free on a day & period before assigning</Typography>
+                </Stack>
+                <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ mb: 1.5 }}>
+                  {["className", "section", "teacherName", "day", "period"].map((f) => (
+                    <TextField key={f} size="small" label={pretty(f)} value={conflictForm[f]} fullWidth
+                      onChange={(e) => setConflictForm((p) => ({ ...p, [f]: e.target.value }))} />
+                  ))}
+                  <Button variant="contained" size="small" onClick={checkConflicts} disabled={checking} sx={{ whiteSpace: "nowrap" }}>
+                    {checking ? "Checking..." : "Check"}
+                  </Button>
+                </Stack>
+                {conflicts && (
+                  <Alert severity={conflicts.conflicts?.length ? "warning" : "success"} sx={{ fontSize: 12 }}>
+                    {conflicts.error
+                      ? conflicts.error
+                      : conflicts.conflicts?.length
+                        ? `${conflicts.conflicts.length} conflict(s) found — slot already booked`
+                        : "No conflicts — slot is free"}
+                  </Alert>
+                )}
+                {conflicts?.conflicts?.length > 0 && (
+                  <Stack spacing={0.5} sx={{ mt: 1 }}>
+                    {conflicts.conflicts.slice(0, 5).map((c, i) => (
+                      <Typography key={i} fontSize={11} color="#92400e">
+                        {c.className || "Class"} {c.section ? `- ${c.section}` : ""} · {c.teacherName || "Teacher"} · {c.subject || "Subject"} · {c.day} P{c.period}
+                      </Typography>
+                    ))}
+                  </Stack>
+                )}
+              </CardContent>
+            </Card>
+          )}
 
           {loading ? (
             <Box sx={{ display: "grid", placeItems: "center", minHeight: 220 }}>
@@ -116,7 +180,7 @@ export default function TimetableResource({ fixedResource }) {
                         </TableCell>
                       ))}
                       <TableCell>
-                        <IconButton color="error" onClick={() => dispatch({ type: "timetable/remove", payload: { resource, id: record._id } })}>
+                        <IconButton color="error" onClick={() => dispatch(deleteTimetable({ resource, id: record._id }))}>
                           <Delete />
                         </IconButton>
                       </TableCell>
@@ -157,11 +221,11 @@ export default function TimetableResource({ fixedResource }) {
         </DialogActions>
       </Dialog>
 
-      <Snackbar open={Boolean(error)} autoHideDuration={4000}>
-        <Alert severity="error">{error}</Alert>
+      <Snackbar open={Boolean(error)} autoHideDuration={4000} onClose={() => dispatch(clearTimetableNotice())}>
+        <Alert severity="error" onClose={() => dispatch(clearTimetableNotice())}>{error}</Alert>
       </Snackbar>
-      <Snackbar open={Boolean(success)} autoHideDuration={3000}>
-        <Alert severity="success">{success}</Alert>
+      <Snackbar open={Boolean(success)} autoHideDuration={3000} onClose={() => dispatch(clearTimetableNotice())}>
+        <Alert severity="success" onClose={() => dispatch(clearTimetableNotice())}>{success}</Alert>
       </Snackbar>
     </Box>
   );

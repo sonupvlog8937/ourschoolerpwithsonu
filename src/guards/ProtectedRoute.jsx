@@ -1,12 +1,19 @@
 /* eslint-disable react/prop-types */
 
 import React, { useContext, useEffect, useState } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { useSelector } from "react-redux";
+import { Box, Button, Paper, Typography } from "@mui/material";
+import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import { AuthContext } from "../context/AuthContext";
 import PageLoader from "../components/system/PageLoader";
+import { canAccessRoute } from "../utils/rbacUtils";
 
 const ProtectedRoute = ({ children, allowedRoles }) => {
   const { user, loading, authenticated } = useContext(AuthContext);
+  const { myPermissions, myPermissionsLoaded, catalog } = useSelector((state) => state.rbac);
+  const location = useLocation();
+  const navigate = useNavigate();
   const [checked, setChecked] = useState(false);
 
   useEffect(() => {
@@ -25,8 +32,54 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
     return <Navigate to="/login" replace />;
   }
 
+  if (
+    checked &&
+    authenticated &&
+    myPermissionsLoaded &&
+    myPermissions &&
+    location.pathname.startsWith("/school") &&
+    !canAccessRoute(myPermissions, location.pathname, catalog)
+  ) {
+    return (
+      <Box
+        sx={{
+          minHeight: "70vh",
+          display: "grid",
+          placeItems: "center",
+          p: 3,
+          bgcolor: "#f8fafc",
+        }}
+      >
+        <Paper
+          elevation={0}
+          sx={{
+            p: 4,
+            maxWidth: 440,
+            textAlign: "center",
+            border: "1px solid #e2e8f0",
+            borderRadius: 2,
+          }}
+        >
+          <LockOutlinedIcon sx={{ fontSize: 44, color: "#ef4444", mb: 1 }} />
+          <Typography variant="h6" fontWeight={700} gutterBottom>
+            Access Denied (403)
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
+            You do not have permission to access this module or page. Contact your School Admin or Super Admin if you need access.
+          </Typography>
+          <Button
+            variant="contained"
+            onClick={() => navigate("/school", { replace: true })}
+            sx={{ textTransform: "none", bgcolor: "#f26522", "&:hover": { bgcolor: "#d9531e" } }}
+          >
+            Go to Dashboard
+          </Button>
+        </Paper>
+      </Box>
+    );
+  }
+
   return children;
 };
 
 export default ProtectedRoute;
-

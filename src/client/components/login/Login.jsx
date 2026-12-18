@@ -5,14 +5,10 @@ import {
   Chip,
   CircularProgress,
   Divider,
-  FormControl,
   FormControlLabel,
   IconButton,
   InputAdornment,
-  InputLabel,
-  MenuItem,
   Paper,
-  Select,
   TextField,
   Typography,
   alpha,
@@ -26,24 +22,31 @@ import { useContext, useState, useEffect } from "react";
 import { useNavigate, useSearchParams, Link as RouterLink } from "react-router-dom";
 import { AuthContext } from "../../../context/AuthContext";
 import { storeUserSession } from "../../../utils/authUtils";
-import { APP_NAME, LOGO_URL } from "../../../branding";
+import { LOGO_URL } from "../../../branding";
 
-import SchoolIcon from "@mui/icons-material/School";
-import PersonIcon from "@mui/icons-material/Person";
-import FamilyRestroomIcon from "@mui/icons-material/FamilyRestroom";
-import AdminPanelSettingsIcon from "@mui/icons-material/AdminPanelSettings";
-import CalculateIcon from "@mui/icons-material/Calculate";
-import MenuBookIcon from "@mui/icons-material/MenuBook";
-import SupportAgentIcon from "@mui/icons-material/SupportAgent";
 import SecurityIcon from "@mui/icons-material/Security";
-import ShieldIcon from "@mui/icons-material/Shield";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
-import MailOutlineIcon from "@mui/icons-material/MailOutline";
+import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
+import LocationOnIcon from "@mui/icons-material/LocationOn";
+import PhoneIcon from "@mui/icons-material/Phone";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import VerifiedUserIcon from "@mui/icons-material/VerifiedUser";
 import FlashOnIcon from "@mui/icons-material/FlashOn";
 import DevicesIcon from "@mui/icons-material/Devices";
+
+const SCHOOL_BRAND = {
+  name: "American Public School",
+  nameHindi: "अमेरिकन पब्लिक स्कूल",
+  address: "Paibigha Kodihara Road, Pai Bigha, Bihar 804424",
+  plusCode: "3W39+86R",
+  phoneDisplay: "093089 40377",
+  phoneLink: "tel:+919308940377",
+  opens: "Opens 7:15 AM",
+};
+
+const R = "4px"; // single small radius used everywhere
 
 // ─── Design tokens: white base, colourful multi-accent theme ───
 const C = {
@@ -52,49 +55,46 @@ const C = {
   heading: "#0f172a",
   body: "#5b6472",
   muted: "#94a3b8",
-  primary: "#6366f1", // indigo — main CTA accent
-  primaryDark: "#4338ca",
-  primarySoft: "#eef2ff",
-  navy: "#0f172a",
 };
 
-// Each role gets its own colour, same pattern as the feature cards on Home.jsx
-const ROLES = [
-  { value: "student", label: "Student", icon: <SchoolIcon fontSize="small" />, color: "#3b82f6", bg: "#eff6ff" },
-  { value: "teacher", label: "Teacher", icon: <PersonIcon fontSize="small" />, color: "#10b981", bg: "#ecfdf5" },
-  { value: "parent", label: "Parent", icon: <FamilyRestroomIcon fontSize="small" />, color: "#8b5cf6", bg: "#f5f3ff" },
-  { value: "school_owner", label: "Admin (School Owner)", icon: <AdminPanelSettingsIcon fontSize="small" />, color: "#f59e0b", bg: "#fffbeb" },
-  { value: "accountant", label: "Accountant", icon: <CalculateIcon fontSize="small" />, color: "#06b6d4", bg: "#ecfeff" },
-  { value: "librarian", label: "Librarian", icon: <MenuBookIcon fontSize="small" />, color: "#ec4899", bg: "#fdf2f8" },
-  { value: "receptionist", label: "Receptionist", icon: <SupportAgentIcon fontSize="small" />, color: "#14b8a6", bg: "#f0fdfa" },
-  { value: "super_admin", label: "Super Admin", icon: <SecurityIcon fontSize="small" />, color: "#ef4444", bg: "#fef2f2" },
-  { value: "vice_admin", label: "Vice Admin", icon: <ShieldIcon fontSize="small" />, color: "#6366f1", bg: "#eef2ff" },
-];
-
-const ROLE_ROUTES = {
-  school_owner: { url: "/school/login", nav: "/school" },
-  teacher: { url: "/teacher/login", nav: "/teacher" },
-  student: { url: "/student/login", nav: "/student" },
-  accountant: { url: "/accountant/login", nav: "/accountant" },
-  librarian: { url: "/librarian/login", nav: "/librarian" },
-  receptionist: { url: "/receptionist/login", nav: "/receptionist" },
-  parent: { url: "/parent/login", nav: "/parent" },
-  super_admin: { url: "/super-admin/login", nav: "/super-admin" },
-  vice_admin: { url: "/vice-admin/login", nav: "/vice-admin" },
-};
+const GRADIENT = "linear-gradient(135deg, #6366f1 0%, #8b5cf6 55%, #ec4899 100%)";
 
 const HIGHLIGHTS = [
-  { icon: <VerifiedUserIcon sx={{ fontSize: 18 }} />, text: "256-bit encrypted sign-in", color: "#4ade80" },
-  { icon: <FlashOnIcon sx={{ fontSize: 18 }} />, text: "Role-based instant access", color: "#fbbf24" },
-  { icon: <DevicesIcon sx={{ fontSize: 18 }} />, text: "Works on web, Android & iOS", color: "#60a5fa" },
+  { icon: <VerifiedUserIcon sx={{ fontSize: 16 }} />, text: "Secure sign-in", color: "#4ade80" },
+  { icon: <FlashOnIcon sx={{ fontSize: 16 }} />, text: "Role-based instant access", color: "#fbbf24" },
+  { icon: <DevicesIcon sx={{ fontSize: 16 }} />, text: "Works on mobile & desktop", color: "#60a5fa" },
 ];
 
 const REMEMBER_KEY = "login_remember_email";
 
+const fieldSx = {
+  "& .MuiInputBase-root": { fontSize: 13, borderRadius: R, bgcolor: "#fff", transition: "box-shadow .2s ease" },
+  "& .MuiInputLabel-root": { fontSize: 13 },
+  "& .MuiFormHelperText-root": { fontSize: 11.5, mx: 0.25 },
+  "& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline": { borderColor: "#a5b4fc" },
+  "& .MuiOutlinedInput-root.Mui-focused": { boxShadow: `0 0 0 3px ${alpha("#8b5cf6", 0.14)}` },
+  "& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: "#8b5cf6", borderWidth: 1.5 },
+};
+
+const InfoRow = ({ icon, color, label, children, href }) => (
+  <Box
+    component={href ? "a" : "div"}
+    href={href}
+    sx={{ display: "flex", alignItems: "flex-start", gap: 1.1, color: "#fff", textDecoration: "none" }}
+  >
+    <Box sx={{ mt: 0.2, color, flexShrink: 0, display: "flex" }}>{icon}</Box>
+    <Box>
+      <Typography sx={{ fontSize: "0.64rem", textTransform: "uppercase", letterSpacing: 0.6, opacity: 0.8, fontWeight: 700 }}>
+        {label}
+      </Typography>
+      <Typography sx={{ fontSize: "0.8rem", fontWeight: 500, lineHeight: 1.45 }}>{children}</Typography>
+    </Box>
+  </Box>
+);
+
 export default function Login() {
   const { login } = useContext(AuthContext);
 
-  const [loginType, setLoginType] = useState("student");
   const [message, setMessage] = useState("");
   const [type, setType] = useState("success");
   const [showPassword, setShowPassword] = useState(false);
@@ -106,14 +106,12 @@ export default function Login() {
 
   useEffect(() => {
     const session = searchParams.get("session");
-    if (session === "expired") {
-      setMessage("Your session expired. Please sign in again.");
-      setType("error");
-      const next = new URLSearchParams(searchParams);
-      next.delete("session");
-      setSearchParams(next, { replace: true });
-    } else if (session === "forbidden") {
-      setMessage("You do not have access to that resource.");
+    if (session === "expired" || session === "forbidden") {
+      setMessage(
+        session === "expired"
+          ? "Your session expired. Please sign in again."
+          : "You do not have access to that resource."
+      );
       setType("error");
       const next = new URLSearchParams(searchParams);
       next.delete("session");
@@ -133,154 +131,169 @@ export default function Login() {
 
   const resetMessage = () => setMessage("");
 
-  const handleSelection = (e) => {
-    setLoginType(e.target.value);
-    Formik.setFieldValue("email", "");
-    Formik.setFieldValue("password", "");
-    Formik.setTouched({});
-  };
-
   const initialValues = { email: "", password: "" };
 
   const Formik = useFormik({
     initialValues,
     validationSchema: loginSchema,
-    onSubmit: (values) => {
-      const route = ROLE_ROUTES[loginType];
-      if (!route) return;
-
+    onSubmit: async (values) => {
       setSubmitting(true);
-      axios
-        .post(`${baseUrl}${route.url}`, { ...values })
-        .then((resp) => {
-          setMessage(resp.data.message);
-          setType("success");
-          const token = resp.headers.get("Authorization") || resp.data.token;
-          if (resp.data.success) {
-            // Use authUtils to store session with expiry
-            storeUserSession(token, resp.data.user);
-            
-            if (rememberMe) {
-              localStorage.setItem(REMEMBER_KEY, values.email);
-            } else {
-              localStorage.removeItem(REMEMBER_KEY);
-            }
-            navigate(route.nav);
-            login(resp.data.user);
+      try {
+        const resp = await axios.post(`${baseUrl}/rbac/login`, {
+          identifier: values.email,
+          password: values.password,
+        });
+        setMessage(resp.data.message || "Login successful");
+        setType("success");
+        const token = resp.headers?.get?.("Authorization") || resp.headers?.authorization || resp.data.token;
+        if (resp.data.success) {
+          storeUserSession(token, resp.data.user);
+          if (rememberMe) {
+            localStorage.setItem(REMEMBER_KEY, values.email);
+          } else {
+            localStorage.removeItem(REMEMBER_KEY);
           }
-          Formik.resetForm();
-        })
-        .catch((e) => {
-          setMessage(e.response?.data?.message || "Sign-in failed. Please try again.");
-          setType("error");
-        })
-        .finally(() => setSubmitting(false));
+          navigate(resp.data.nav || "/school");
+          login(resp.data.user);
+        }
+        Formik.resetForm();
+      } catch (e) {
+        setMessage(e.response?.data?.message || "Sign-in failed. Please try again.");
+        setType("error");
+      } finally {
+        setSubmitting(false);
+      }
     },
   });
 
-  const activeRole = ROLES.find((r) => r.value === loginType);
-
   return (
-    <Box sx={{ minHeight: "calc(100vh - 70px)", bgcolor: C.page, display: "flex" }}>
+    <Box sx={{ minHeight: "calc(100vh - 68px)", bgcolor: C.page, display: "flex" }}>
       {message && <CustomizedSnackbars reset={resetMessage} type={type} message={message} />}
 
-      {/* ── Left brand panel — colourful multi-tone gradient ── */}
+      {/* ── Left brand panel (desktop) ── */}
       <Box
         sx={{
           display: { xs: "none", md: "flex" },
           flexDirection: "column",
           justifyContent: "space-between",
           width: "42%",
-          minHeight: "calc(100vh - 70px)",
-          p: 6,
+          minHeight: "calc(100vh - 68px)",
+          p: 5,
           background: "linear-gradient(160deg, #6366f1 0%, #8b5cf6 45%, #ec4899 100%)",
           color: "#fff",
           position: "relative",
           overflow: "hidden",
         }}
       >
-        <Box sx={{ position: "absolute", top: -60, right: -60, width: 220, height: 220, borderRadius: "50%", bgcolor: "rgba(255,255,255,0.1)" }} />
-        <Box sx={{ position: "absolute", bottom: -80, left: -40, width: 260, height: 260, borderRadius: "50%", bgcolor: "rgba(255,255,255,0.08)" }} />
-        <Box sx={{ position: "absolute", top: "40%", left: "60%", width: 140, height: 140, borderRadius: "50%", bgcolor: "rgba(255,255,255,0.06)" }} />
+        <Box sx={{ position: "absolute", top: -50, right: -50, width: 200, height: 200, borderRadius: R, transform: "rotate(25deg)", bgcolor: "rgba(255,255,255,0.1)" }} />
+        <Box sx={{ position: "absolute", bottom: -70, left: -40, width: 240, height: 240, borderRadius: R, transform: "rotate(15deg)", bgcolor: "rgba(255,255,255,0.08)" }} />
+        <Box sx={{ position: "absolute", top: "42%", left: "62%", width: 120, height: 120, borderRadius: R, transform: "rotate(40deg)", bgcolor: "rgba(255,255,255,0.06)" }} />
 
         <Box sx={{ position: "relative", zIndex: 1 }}>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1.2, mb: 6 }}>
-            <Box component="img" src={LOGO_URL} alt={`${APP_NAME} logo`} sx={{ width: 34, height: 34, borderRadius: 1.5, objectFit: "cover" }} />
-            <Typography variant="h6" sx={{ fontWeight: 800, fontSize: "1.15rem" }}>{APP_NAME}</Typography>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1.2, mb: 4 }}>
+            <Box sx={{ width: 42, height: 42, borderRadius: R, bgcolor: "#fff", display: "grid", placeItems: "center", boxShadow: "0 4px 14px rgba(0,0,0,0.18)" }}>
+              <Box component="img" src={LOGO_URL} alt={`${SCHOOL_BRAND.name} logo`} sx={{ width: 32, height: 32, objectFit: "contain" }} />
+            </Box>
+            <Box>
+              <Typography sx={{ fontWeight: 800, fontSize: "1rem", lineHeight: 1.2 }}>{SCHOOL_BRAND.name}</Typography>
+              <Typography sx={{ fontSize: "0.72rem", opacity: 0.85 }}>{SCHOOL_BRAND.nameHindi}</Typography>
+            </Box>
           </Box>
-          <Typography variant="h4" sx={{ fontWeight: 800, lineHeight: 1.3, mb: 2, fontSize: "1.9rem" }}>
-            One login for your entire school community.
+
+          <Typography sx={{ fontWeight: 800, lineHeight: 1.25, mb: 0.75, fontSize: "1.5rem" }}>
+            Sign in to your school portal
           </Typography>
-          <Typography variant="body2" sx={{ opacity: 0.9, lineHeight: 1.7, fontSize: "0.92rem", maxWidth: 340 }}>
-            Students, teachers, parents, and staff — everyone signs in from a single, secure portal.
+          <Typography sx={{ fontSize: "0.82rem", opacity: 0.88, mb: 3, maxWidth: 360, lineHeight: 1.6 }}>
+            Attendance, fees, results and announcements — everything in one place.
           </Typography>
+
+          <Box
+            sx={{
+              p: 2,
+              borderRadius: R,
+              bgcolor: "rgba(255,255,255,0.14)",
+              border: "1px solid rgba(255,255,255,0.25)",
+              borderLeft: "4px solid #fde68a",
+              backdropFilter: "blur(6px)",
+              display: "flex",
+              flexDirection: "column",
+              gap: 1.5,
+              maxWidth: 380,
+            }}
+          >
+            <InfoRow icon={<PhoneIcon sx={{ fontSize: 17 }} />} color="#a7f3d0" label="Phone" href={SCHOOL_BRAND.phoneLink}>
+              {SCHOOL_BRAND.phoneDisplay}
+            </InfoRow>
+            <InfoRow icon={<LocationOnIcon sx={{ fontSize: 17 }} />} color="#fde68a" label="Location">
+              {SCHOOL_BRAND.address}
+              <Box component="span" sx={{ display: "block", fontFamily: "monospace", fontSize: "0.7rem", opacity: 0.85 }}>
+                Plus Code: {SCHOOL_BRAND.plusCode}
+              </Box>
+            </InfoRow>
+            <InfoRow icon={<AccessTimeIcon sx={{ fontSize: 17 }} />} color="#bae6fd" label="Timing">
+              {SCHOOL_BRAND.opens}
+            </InfoRow>
+          </Box>
         </Box>
 
-        <Box sx={{ position: "relative", zIndex: 1, display: "flex", flexDirection: "column", gap: 1.5 }}>
+        <Box sx={{ position: "relative", zIndex: 1, display: "flex", flexDirection: "column", gap: 1.25, mt: 4 }}>
           {HIGHLIGHTS.map((item) => (
             <Box key={item.text} sx={{ display: "flex", alignItems: "center", gap: 1.2 }}>
-              <Box sx={{ width: 30, height: 30, borderRadius: 1.5, bgcolor: alpha(item.color, 0.25), color: item.color, display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <Box sx={{ width: 26, height: 26, borderRadius: R, bgcolor: alpha(item.color, 0.25), color: item.color, display: "flex", alignItems: "center", justifyContent: "center" }}>
                 {item.icon}
               </Box>
-              <Typography variant="body2" sx={{ fontSize: "0.85rem", opacity: 0.95 }}>{item.text}</Typography>
+              <Typography sx={{ fontSize: "0.78rem", opacity: 0.95 }}>{item.text}</Typography>
             </Box>
           ))}
         </Box>
       </Box>
 
       {/* ── Right form panel ── */}
-      <Box sx={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", p: { xs: 3, md: 6 }, bgcolor: C.page }}>
-        <Box sx={{ width: "100%", maxWidth: 420 }}>
+      <Box
+        sx={{
+          flex: 1,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          p: { xs: 2, md: 5 },
+          background: { xs: "linear-gradient(180deg,#eef2ff 0%,#fff 40%)", md: "linear-gradient(135deg,#ffffff 0%,#faf5ff 100%)" },
+        }}
+      >
+        <Box sx={{ width: "100%", maxWidth: 410 }}>
           {/* Mobile brand header */}
+          <Box sx={{ display: { xs: "flex", md: "none" }, alignItems: "center", gap: 1.25, mb: 2.25 }}>
+            <Box component="img" src={LOGO_URL} alt={`${SCHOOL_BRAND.name} logo`} sx={{ width: 36, height: 36, objectFit: "contain" }} />
+            <Box sx={{ minWidth: 0 }}>
+              <Typography sx={{ fontWeight: 800, color: C.heading, fontSize: "0.92rem", lineHeight: 1.2 }}>{SCHOOL_BRAND.name}</Typography>
+              <Typography sx={{ fontSize: "0.68rem", color: C.muted }}>{SCHOOL_BRAND.address}</Typography>
+            </Box>
+          </Box>
 
-          <Typography variant="h5" sx={{ fontWeight: 800, color: C.heading, mb: 0.5, fontSize: "1.5rem" }}>
-            Welcome back
-          </Typography>
-          <Typography variant="body2" sx={{ color: C.body, mb: 3.5, fontSize: "0.88rem" }}>
+          <Typography sx={{ fontWeight: 800, color: C.heading, mb: 0.25, fontSize: "1.25rem" }}>Welcome back</Typography>
+          <Typography sx={{ color: C.body, mb: 2.25, fontSize: "0.8rem" }}>
             Sign in to continue to your dashboard
           </Typography>
 
           <Paper
             elevation={0}
-            sx={{ p: { xs: 2.5, sm: 3.5 }, borderRadius: 3, border: `1px solid ${C.border}`, bgcolor: "#fff" }}
+            sx={{
+              p: { xs: 2.25, sm: 3 },
+              borderRadius: R,
+              border: `1px solid ${C.border}`,
+              borderTop: "4px solid transparent",
+              borderImage: "linear-gradient(90deg,#6366f1,#8b5cf6,#ec4899,#f59e0b) 1",
+              bgcolor: "#fff",
+              boxShadow: `0 10px 30px ${alpha("#6366f1", 0.1)}`,
+            }}
           >
             <Box component="form" noValidate autoComplete="off" onSubmit={Formik.handleSubmit}>
-              <FormControl fullWidth size="small" sx={{ mb: 2 }}>
-                <InputLabel id="login-role-label">I am signing in as</InputLabel>
-                <Select
-                  labelId="login-role-label"
-                  label="I am signing in as"
-                  value={loginType}
-                  onChange={handleSelection}
-                  renderValue={(val) => {
-                    const r = ROLES.find((x) => x.value === val);
-                    return (
-                      <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                        <Box sx={{ color: r?.color, display: "flex" }}>{r?.icon}</Box>
-                        {r?.label}
-                      </Box>
-                    );
-                  }}
-                >
-                  {ROLES.map((r) => (
-                    <MenuItem key={r.value} value={r.value}>
-                      <Box sx={{ display: "flex", alignItems: "center", gap: 1.2 }}>
-                        <Box sx={{ width: 26, height: 26, borderRadius: 1, bgcolor: r.bg, color: r.color, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                          {r.icon}
-                        </Box>
-                        {r.label}
-                      </Box>
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-
               <TextField
                 fullWidth
                 size="small"
-                sx={{ mb: 2 }}
+                sx={{ ...fieldSx, mb: 1.75 }}
                 id="email"
-                label="Email / Username"
+                label="Username"
+                placeholder="Enter username or email"
                 variant="outlined"
                 name="email"
                 autoFocus
@@ -292,7 +305,7 @@ export default function Login() {
                 InputProps={{
                   startAdornment: (
                     <InputAdornment position="start">
-                      <MailOutlineIcon sx={{ fontSize: 19, color: C.muted }} />
+                      <PersonOutlineIcon sx={{ fontSize: 18, color: "#6366f1" }} />
                     </InputAdornment>
                   ),
                 }}
@@ -301,6 +314,7 @@ export default function Login() {
               <TextField
                 fullWidth
                 size="small"
+                sx={fieldSx}
                 id="password"
                 label="Password"
                 type={showPassword ? "text" : "password"}
@@ -314,7 +328,7 @@ export default function Login() {
                 InputProps={{
                   startAdornment: (
                     <InputAdornment position="start">
-                      <LockOutlinedIcon sx={{ fontSize: 19, color: C.muted }} />
+                      <LockOutlinedIcon sx={{ fontSize: 18, color: "#8b5cf6" }} />
                     </InputAdornment>
                   ),
                   endAdornment: (
@@ -324,15 +338,16 @@ export default function Login() {
                         onClick={() => setShowPassword((p) => !p)}
                         edge="end"
                         size="small"
+                        sx={{ borderRadius: R }}
                       >
-                        {showPassword ? <VisibilityOffIcon sx={{ fontSize: 19 }} /> : <VisibilityIcon sx={{ fontSize: 19 }} />}
+                        {showPassword ? <VisibilityOffIcon sx={{ fontSize: 18 }} /> : <VisibilityIcon sx={{ fontSize: 18 }} />}
                       </IconButton>
                     </InputAdornment>
                   ),
                 }}
               />
 
-              <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mt: 0.5, mb: 2.5 }}>
+              <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mt: 0.5, mb: 2 }}>
                 <FormControlLabel
                   control={
                     <Checkbox
@@ -342,12 +357,12 @@ export default function Login() {
                       sx={{ color: C.muted, "&.Mui-checked": { color: "#8b5cf6" } }}
                     />
                   }
-                  label={<Typography sx={{ fontSize: "0.82rem", color: C.body }}>Remember me</Typography>}
+                  label={<Typography sx={{ fontSize: "0.78rem", color: C.body }}>Remember me</Typography>}
                 />
                 <Typography
                   component={RouterLink}
                   to="/forgot-password"
-                  sx={{ fontSize: "0.82rem", fontWeight: 600, color: "#ec4899", textDecoration: "none", "&:hover": { textDecoration: "underline" } }}
+                  sx={{ fontSize: "0.78rem", fontWeight: 600, color: "#ec4899", textDecoration: "none", "&:hover": { textDecoration: "underline" } }}
                 >
                   Forgot password?
                 </Typography>
@@ -360,34 +375,43 @@ export default function Login() {
                 disableElevation
                 disabled={submitting}
                 sx={{
-                  py: 1.2,
-                  borderRadius: 2,
+                  py: 1.05,
+                  borderRadius: R,
+                  textTransform: "none",
                   fontWeight: 700,
-                  fontSize: "0.9rem",
-                  background: "linear-gradient(135deg, #6366f1 0%, #8b5cf6 55%, #ec4899 100%)",
-                  boxShadow: `0 8px 20px ${alpha("#8b5cf6", 0.35)}`,
-                  "&:hover": { boxShadow: `0 10px 24px ${alpha("#8b5cf6", 0.5)}`, opacity: 0.95 },
+                  fontSize: "0.85rem",
+                  background: GRADIENT,
+                  boxShadow: `0 8px 18px ${alpha("#8b5cf6", 0.32)}`,
+                  transition: "all .2s ease",
+                  "&:hover": { boxShadow: `0 10px 22px ${alpha("#8b5cf6", 0.45)}`, transform: "translateY(-1px)", opacity: 0.96 },
                   "&.Mui-disabled": { background: alpha("#8b5cf6", 0.4), color: "#fff" },
                 }}
               >
-                {submitting ? <CircularProgress size={22} sx={{ color: "#fff" }} /> : `Sign in as ${activeRole?.label}`}
+                {submitting ? <CircularProgress size={20} sx={{ color: "#fff" }} /> : "Login"}
               </Button>
             </Box>
           </Paper>
 
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, my: 3 }}>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, my: 2.25 }}>
             <Divider sx={{ flex: 1, borderColor: C.border }} />
             <Chip
-              icon={<SecurityIcon sx={{ fontSize: 14 }} />}
-              label="Secure encrypted login"
+              icon={<SecurityIcon sx={{ fontSize: 13 }} />}
+              label="Secure login"
               size="small"
-              sx={{ bgcolor: "#ecfdf5", color: "#059669", fontWeight: 600, fontSize: "0.68rem", height: 24 }}
+              sx={{ bgcolor: "#ecfdf5", color: "#059669", fontWeight: 600, fontSize: "0.66rem", height: 22, borderRadius: R, "& .MuiChip-icon": { color: "#059669" } }}
             />
             <Divider sx={{ flex: 1, borderColor: C.border }} />
           </Box>
 
-          <Typography sx={{ textAlign: "center", fontSize: "0.8rem", color: C.muted }}>
-            Need help signing in? <RouterLink to="/contact" style={{ color: "#6366f1", fontWeight: 600, textDecoration: "none" }}>Contact support</RouterLink>
+          <Typography sx={{ textAlign: "center", fontSize: "0.76rem", color: C.muted }}>
+            Need help signing in? Call{" "}
+            <Box component="a" href={SCHOOL_BRAND.phoneLink} sx={{ color: "#059669", fontWeight: 700, textDecoration: "none" }}>
+              {SCHOOL_BRAND.phoneDisplay}
+            </Box>{" "}
+            or{" "}
+            <RouterLink to="/contact" style={{ color: "#6366f1", fontWeight: 600, textDecoration: "none" }}>
+              contact support
+            </RouterLink>
           </Typography>
         </Box>
       </Box>

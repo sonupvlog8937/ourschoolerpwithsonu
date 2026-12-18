@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import PropTypes from "prop-types";
 import { useDispatch, useSelector } from "react-redux";
 import { useParams } from "react-router-dom";
@@ -10,9 +10,9 @@ import {
   Chip,
   CircularProgress,
   Divider,
-  Fade,
   Grid,
-  Grow,
+  InputAdornment,
+  Stack,
   Switch,
   Table,
   TableBody,
@@ -20,210 +20,118 @@ import {
   TableHead,
   TableRow,
   TextField,
+  MenuItem,
   Typography,
 } from "@mui/material";
+import { keyframes } from "@mui/material/styles";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
+import SearchIcon from "@mui/icons-material/Search";
+import InboxOutlinedIcon from "@mui/icons-material/InboxOutlined";
 import {
   createMasterConfig,
   deleteMasterConfig,
+  fetchAllMasterSettings,
   fetchMasterConfig,
+  setMasterConfigDefault,
   updateMasterConfig,
 } from "../../../state/masterConfigurationSlice";
+import { simple } from "./configHelpers";
+import { getTheme } from "./configThemes";
 
-// ---------- palette (white base, multi-tone orange accents) ----------
-const palette = {
-  primary: "#ff5a1f", // panel / form accent — bright orange
-  primaryDark: "#e0470f",
-  teal: "#ff8a3d", // list header accent — lighter orange
-  amber: "#ffb020", // edit action — amber-orange
-  rose: "#ef4444", // delete / inactive — kept red so destructive stays legible
-  green: "#16a34a", // active state — kept green so status stays legible
-  slateBg: "#fffaf6", // warm white background
-  cardBorder: "#ffe1cc",
-  headCellBg: "#fff1e6",
-  textMuted: "#a68a7a",
+/* ---------- Animations ---------- */
+const fadeUp = keyframes`
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+`;
+const rowIn = keyframes`
+  from { opacity: 0; transform: translateX(-10px); }
+  to   { opacity: 1; transform: translateX(0); }
+`;
+const popIn = keyframes`
+  from { opacity: 0; transform: scale(.88); }
+  to   { opacity: 1; transform: scale(1); }
+`;
+const gradientShift = keyframes`
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+`;
+const shine = keyframes`
+  0%   { transform: translateX(-120%); }
+  60%, 100% { transform: translateX(220%); }
+`;
+
+const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+const smooth = `all .25s ${EASE}`;
+const NO_MOTION = { "@media (prefers-reduced-motion: reduce)": { animation: "none", transition: "none" } };
+const enter = (ms = 0) => ({ animation: `${fadeUp} .5s ${EASE} ${ms}ms backwards`, ...NO_MOTION });
+
+const status = { green: "#16a34a", greenBg: "#e8f8ee", rose: "#e11d48", roseBg: "#fdebee" };
+const ink = "#1e293b";
+const muted = "#64748b";
+
+const cellValue = (record, item) => record.data?.[item.key] ?? record[item.key] ?? (item.key === "name" ? record.name : "-");
+
+const displayValue = (value) => {
+  if (value === true) return "Yes";
+  if (value === false) return "No";
+  if (value === null || value === undefined || value === "") return "-";
+  return String(value);
 };
 
-const field = (key, label, options = {}) => ({ key, label, ...options });
-const simple = (title, label = title) => ({
-  title,
-  fields: [field("name", label, { required: true }), field("description", "Description", { multiline: true })],
-  columns: [field("name", label), field("description", "Description")],
-});
+export default function MasterConfiguration({ fixedModule, config: configProp }) {
+  const { module } = useParams();
+  const activeModule = fixedModule || module || "session";
+  const config = configProp || simple(activeModule.toUpperCase());
+  const theme = useMemo(() => getTheme(activeModule), [activeModule]);
+  const { c1, c2, c3 } = theme;
+  const accents = [c1, c2, c3];
 
-const configs = {
-  "app-version": {
-    title: "APP VERSION",
-    fields: [
-      field("platform", "Platform", { required: true }),
-      field("minSupported", "Min Supported", { required: true }),
-      field("latest", "Latest", { required: true }),
-      field("title", "Title"),
-    ],
-    columns: [field("platform", "Platform"), field("minSupported", "Min Supported"), field("latest", "Latest"), field("title", "Title")],
-  },
-  "house-name": simple("HOUSE NAME", "House Name"),
-  "hobby-group": simple("SCHOOL GROUP", "Group Name"),
-  religion: simple("RELIGION NAME", "Religion Name"),
-  disabilities: simple("DISABILITIES", "Disability"),
-  designation: simple("DESIGNATION"),
-  department: simple("DEPARTMENT"),
-  "payment-method": simple("PAYMENT METHOD"),
-  "library-setting": {
-    title: "LIBRARY SETTING",
-    fields: [
-      field("returnWithDays", "Return With Days", { required: true }),
-      field("noOfDays", "No. of Days", { required: true }),
-      field("amountCharged", "Amount Charged", { required: true }),
-      field("description", "Description", { multiline: true }),
-    ],
-    columns: [field("returnWithDays", "Return With Days"), field("noOfDays", "No. of Days"), field("amountCharged", "Amount Charged")],
-  },
-  "general-settings": {
-    title: "GENERAL SETTINGS",
-    fields: [
-      field("printReceipt", "Print Receipt", { boolean: true }),
-      field("showBalance", "Show Balance", { boolean: true }),
-      field("applyFine", "Apply Fine", { boolean: true }),
-      field("showDiscount", "Show Discount", { boolean: true }),
-      field("noOfDays", "No. of Days"),
-      field("amountCharged", "Amount Charged"),
-      field("description", "Description", { multiline: true }),
-    ],
-    columns: [field("printReceipt", "Print Receipt"), field("applyFine", "Apply Fine"), field("showDiscount", "Show Discount")],
-  },
-  "online-payment": {
-    title: "ONLINE PAYMENT",
-    fields: [
-      field("upiId", "UPI Id", { required: true }),
-      field("upiHolderName", "UPI Holder Name", { required: true }),
-      field("accountNo", "Account No.", { required: true }),
-      field("bankName", "Bank Name"),
-      field("ifscCode", "IFSC Code"),
-      field("accountHolderName", "Account Holder Name"),
-      field("razorpayKeyId", "Razorpay Key Id"),
-      field("razorpaySecretKey", "Razorpay Secret Key"),
-    ],
-    columns: [field("upiId", "UPI Id"), field("upiHolderName", "UPI Holder Name"), field("bankName", "Bank Name")],
-  },
-  "sms-settings": {
-    title: "SMS SETTINGS",
-    fields: [
-      field("feeSms", "Fee SMS", { boolean: true }),
-      field("admissionSms", "Admission SMS", { boolean: true }),
-      field("visitorSms", "Visitor SMS", { boolean: true }),
-      field("birthdaySms", "Birthday SMS", { boolean: true }),
-      field("biometricCheckinStudents", "Biometric Check-in SMS to Students", { boolean: true }),
-      field("biometricCheckoutStudents", "Biometric Check-out SMS to Students", { boolean: true }),
-      field("administrationNumbers", "Administration Numbers", { multiline: true }),
-    ],
-    columns: [field("feeSms", "Fee SMS"), field("admissionSms", "Admission SMS"), field("visitorSms", "Visitor SMS")],
-  },
-  "sms-template": {
-    title: "SMS TEMPLATE",
-    fields: [field("smsName", "SMS Name", { required: true }), field("smsContent", "SMS Content", { multiline: true, required: true })],
-    columns: [field("smsName", "SMS Name"), field("smsContent", "SMS Content")],
-  },
-  "biometric-device": {
-    title: "BIOMETRIC DEVICE",
-    fields: [field("sn", "SN", { required: true }), field("ip", "IP", { required: true }), field("description", "Description", { multiline: true })],
-    columns: [field("sn", "SN"), field("ip", "IP"), field("description", "Description")],
-  },
-  "school-shifts": {
-    title: "SCHOOL SHIFT",
-    fields: [
-      field("shiftName", "Shift Name", { required: true }),
-      field("checkinStart", "Checkin Start", { required: true }),
-      field("checkinEnd", "Checkin End", { required: true }),
-      field("checkinTime", "Checkin Time", { required: true }),
-      field("checkoutStart", "Checkout Start", { required: true }),
-      field("checkoutEnd", "Checkout End", { required: true }),
-      field("checkoutTime", "Checkout Time", { required: true }),
-      field("timeDuration", "Time Duration", { required: true }),
-    ],
-    columns: [field("shiftName", "Shift Name"), field("checkinStart", "Checkin Start"), field("checkoutStart", "Checkout Start")],
-  },
-  "working-days-template": {
-    title: "WORKING DAYS TEMPLATE",
-    fields: [field("name", "Name", { required: true }), field("className", "Select Class", { required: true })],
-    columns: [field("name", "Name"), field("className", "Class")],
-  },
-  "school-config": {
-    title: "SCHOOL CONFIGURATIONS",
-    fields: [field("key", "Key", { required: true }), field("value", "Value", { required: true }), field("defaultValue", "Default?")],
-    columns: [field("key", "Key"), field("value", "Value"), field("defaultValue", "Default?")],
-  },
-  boards: {
-    title: "BOARDS",
-    fields: [
-      field("shortCode", "Short Code", { required: true }),
-      field("name", "Name", { required: true }),
-      field("description", "Description", { multiline: true }),
-      field("active", "Active", { boolean: true }),
-    ],
-    columns: [field("shortCode", "Short Code"), field("name", "Name"), field("description", "Description")],
-  },
-  "enquiry-statuses": {
-    title: "ADMISSION QUERY STATUSES",
-    fields: [
-      field("name", "Name", { required: true }),
-      field("order", "Order"),
-      field("colour", "Colour"),
-      field("isDefault", "Default", { boolean: true }),
-      field("active", "Active", { boolean: true }),
-    ],
-    columns: [field("order", "Order"), field("name", "Name"), field("colour", "Colour")],
-  },
-  "enquiry-sources": {
-    title: "ENQUIRY SOURCES",
-    fields: [field("name", "Name", { required: true }), field("order", "Order"), field("isDefault", "Default", { boolean: true }), field("active", "Active", { boolean: true })],
-    columns: [field("order", "Order"), field("name", "Source")],
-  },
-};
-
-// ---------- reusable styled bits ----------
-const smoothTransition = "all .2s cubic-bezier(.4,0,.2,1)";
-
-const actionBtnSx = (color) => ({
-  fontSize: 10.5,
-  textTransform: "none",
-  borderRadius: 6,
-  minWidth: 0,
-  px: 1,
-  color,
-  transition: smoothTransition,
-  "&:hover": { bgcolor: `${color}14`, transform: "translateY(-1px)" },
-});
-
-export default function MasterConfiguration({ fixedModule }) {
-  const { module = "session" } = useParams();
-  const activeModule = fixedModule || module;
-  const config = configs[activeModule] || simple(activeModule.toUpperCase());
   const dispatch = useDispatch();
-  const state = useSelector((root) => root.masterConfiguration.modules[activeModule]);
+  const moduleState = useSelector((root) => (activeModule === "session" ? { records: root.masterConfiguration.sessions || [], loading: root.masterConfiguration.loading } : root.masterConfiguration.modules[activeModule]));
+  const dynamicOptions = useSelector((root) => root.masterConfiguration.allSettings?.dynamicOptions || {});
   const [form, setForm] = useState({});
   const [editingId, setEditingId] = useState(null);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
 
   useEffect(() => {
     dispatch(fetchMasterConfig(activeModule));
+    dispatch(fetchAllMasterSettings());
     setForm({});
     setEditingId(null);
+    setSearch("");
+    setStatusFilter("all");
   }, [dispatch, activeModule]);
 
-  const records = state?.records || [];
+  const allRecords = moduleState?.records || [];
+  const filteredRecords = useMemo(() => allRecords.filter((record) => {
+    if (statusFilter !== "all") {
+      const isActive = record.active !== false;
+      if (statusFilter === "active" && !isActive) return false;
+      if (statusFilter === "inactive" && isActive) return false;
+    }
+    if (search) {
+      const haystack = [record.name, ...config.columns.map((item) => cellValue(record, item))].join(" ").toLowerCase();
+      if (!haystack.includes(search.toLowerCase())) return false;
+    }
+    return true;
+  }), [allRecords, search, statusFilter, config]);
+
   const setValue = (key, value) => setForm((current) => ({ ...current, [key]: value }));
 
   const submit = async (event) => {
     event.preventDefault();
     const first = config.fields.find((item) => !item.boolean);
-    const name = form.name || form.platform || form.shortCode || (first && form[first.key]) || "Configuration";
-    const data = { name: String(name), data: form, active: form.active !== false };
+    const recordName = form.name || form.platform || form.shortCode || (first && form[first.key]) || "Configuration";
+    const data = { name: String(recordName), data: form, active: form.active !== false };
     if (editingId) await dispatch(updateMasterConfig({ module: activeModule, id: editingId, data }));
     else await dispatch(createMasterConfig({ module: activeModule, data }));
     setForm({});
     setEditingId(null);
     dispatch(fetchMasterConfig(activeModule));
+    dispatch(fetchAllMasterSettings());
   };
 
   const edit = (record) => {
@@ -231,276 +139,466 @@ export default function MasterConfiguration({ fixedModule }) {
     setForm({ ...(record.data || {}), name: record.name || record.data?.name });
   };
 
-  const cellValue = (record, item) => record.data?.[item.key] ?? record[item.key] ?? (item.key === "name" ? record.name : "-");
+  const toggleActive = async (record) => {
+    await dispatch(updateMasterConfig({ module: activeModule, id: record._id, data: { ...record.data, name: record.name, active: record.active === false } }));
+    dispatch(fetchAllMasterSettings());
+  };
+
+  const makeDefault = async (record) => {
+    await dispatch(setMasterConfigDefault({ module: activeModule, id: record._id, key: config.defaultKey || "isDefault" }));
+    dispatch(fetchMasterConfig(activeModule));
+    dispatch(fetchAllMasterSettings());
+  };
+
+  const cardSx = (delay) => ({
+    borderRadius: "6px",
+    border: `1px solid ${c1}22`,
+    boxShadow: `0 2px 14px ${c1}14`,
+    overflow: "hidden",
+    transition: smooth,
+    "&:hover": { boxShadow: `0 8px 26px ${c1}26`, transform: "translateY(-2px)" },
+    ...enter(delay),
+  });
+
+  const headCellSx = {
+    bgcolor: `${c1}12`,
+    fontSize: 10.5,
+    fontWeight: 700,
+    letterSpacing: 0.4,
+    textTransform: "uppercase",
+    color: c1,
+    borderBottom: `2px solid ${c1}33`,
+    py: 1,
+  };
+
+  const actionBtnSx = (color) => ({
+    fontSize: 10.5,
+    fontWeight: 600,
+    textTransform: "none",
+    borderRadius: "4px",
+    minWidth: 0,
+    px: 1,
+    color,
+    transition: smooth,
+    "&:hover": { bgcolor: `${color}18`, transform: "translateY(-1px)" },
+    ...NO_MOTION,
+  });
 
   return (
-    <Fade in timeout={450}>
-      <Box sx={{ minHeight: "100vh", p: { xs: 2, md: 3 }, bgcolor: palette.slateBg }}>
-        <Grid container spacing={2.5}>
-          {/* ---------------- form panel ---------------- */}
-          <Grid item xs={12} md={3}>
-            <Card
+    <Box sx={{ minHeight: "100vh", p: { xs: 1.5, md: 2.5 }, background: theme.pageBg, animation: `${fadeUp} .4s ${EASE}`, ...NO_MOTION }}>
+      <Grid container spacing={2}>
+        {/* ---------------- form panel ---------------- */}
+        <Grid item xs={12} md={3}>
+          <Card sx={cardSx(0)}>
+            <Box
               sx={{
-                borderRadius: 3,
-                border: `1px solid ${palette.cardBorder}`,
-                boxShadow: "0 4px 18px rgba(255,90,31,0.10)",
+                position: "relative",
                 overflow: "hidden",
-                transition: smoothTransition,
-                "&:hover": { boxShadow: "0 8px 26px rgba(255,90,31,0.18)" },
+                background: theme.gradient,
+                backgroundSize: "200% 200%",
+                animation: `${gradientShift} 8s ease infinite`,
+                px: 2,
+                py: 1.4,
+                "&::after": {
+                  content: '""',
+                  position: "absolute",
+                  top: 0,
+                  bottom: 0,
+                  width: "35%",
+                  background: "linear-gradient(100deg, transparent, rgba(255,255,255,.28), transparent)",
+                  animation: `${shine} 4.5s ease-in-out infinite`,
+                },
+                ...NO_MOTION,
               }}
             >
-              <Box
-                sx={{
-                  background: `linear-gradient(135deg, ${palette.primary} 0%, ${palette.primaryDark} 100%)`,
-                  px: 2.5,
-                  py: 1.6,
-                }}
-              >
-                <Typography sx={{ color: "#fff", fontWeight: 700, fontSize: 12.5, letterSpacing: 0.3 }}>
-                  {editingId ? `Edit ${config.title.toLowerCase()}` : config.title}
-                </Typography>
-              </Box>
+              <Typography sx={{ position: "relative", zIndex: 1, color: "#fff", fontWeight: 700, fontSize: 12, letterSpacing: 0.5, textShadow: "0 1px 2px rgba(0,0,0,.18)" }}>
+                {editingId ? `Edit ${config.title.toLowerCase()}` : config.title}
+              </Typography>
+            </Box>
 
-              <CardContent sx={{ p: 2.5 }}>
-                <Box component="form" onSubmit={submit}>
-                  {config.fields.map((item) =>
-                    item.boolean ? (
-                      <Box
-                        key={item.key}
-                        sx={{
-                          mb: 1.4,
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          px: 1,
-                          py: 0.6,
-                          borderRadius: 2,
-                          transition: smoothTransition,
-                          "&:hover": { bgcolor: palette.headCellBg },
-                        }}
-                      >
-                        <Typography sx={{ fontSize: 11.5 }}>
-                          {item.required && (
-                            <Box component="span" sx={{ color: palette.rose }}>
-                              *{" "}
-                            </Box>
-                          )}
-                          {item.label}
-                        </Typography>
-                        <Switch
-                          size="small"
-                          checked={Boolean(form[item.key])}
-                          onChange={(event) => setValue(item.key, event.target.checked)}
-                          sx={{
-                            "& .MuiSwitch-switchBase.Mui-checked": { color: palette.teal },
-                            "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track": { bgcolor: palette.teal },
-                          }}
-                        />
-                      </Box>
-                    ) : (
-                      <TextField
-                        key={item.key}
-                        fullWidth
-                        required={item.required}
+            <CardContent sx={{ p: 2 }}>
+              <Box component="form" onSubmit={submit}>
+                {config.fields.map((item, i) => {
+                  const accent = accents[i % 3];
+                  const resolvedOptions = item.dynamicSource
+                    ? Array.from(new Set([...(dynamicOptions[item.dynamicSource] || []), ...(item.options || [])]))
+                    : item.options || [];
+                  const useSelect = item.type === "select" && (resolvedOptions.length > 0 || !item.dynamicSource);
+                  return item.boolean ? (
+                    <Box
+                      key={item.key}
+                      sx={{
+                        mb: 1.2,
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        px: 1,
+                        py: 0.5,
+                        borderRadius: "5px",
+                        borderLeft: `3px solid ${accent}`,
+                        bgcolor: `${accent}0d`,
+                        transition: smooth,
+                        "&:hover": { bgcolor: `${accent}1c` },
+                        ...enter(60 + i * 40),
+                      }}
+                    >
+                      <Typography sx={{ fontSize: 11.5, color: ink }}>
+                        {item.required && (
+                          <Box component="span" sx={{ color: status.rose }}>
+                            *{" "}
+                          </Box>
+                        )}
+                        {item.label}
+                      </Typography>
+                      <Switch
                         size="small"
-                        label={item.label}
-                        type={item.type || "text"}
-                        multiline={item.multiline}
-                        rows={item.multiline ? 3 : undefined}
-                        value={form[item.key] || ""}
-                        onChange={(event) => setValue(item.key, event.target.value)}
+                        checked={Boolean(form[item.key])}
+                        onChange={(event) => setValue(item.key, event.target.checked)}
                         sx={{
-                          mb: 1.6,
-                          "& .MuiInputBase-input": { fontSize: 12.5 },
-                          "& .MuiInputLabel-root": { fontSize: 12.5 },
-                          "& .MuiOutlinedInput-root": {
-                            borderRadius: 2,
-                            transition: smoothTransition,
-                            "&:hover fieldset": { borderColor: palette.primary },
-                            "&.Mui-focused fieldset": { borderColor: palette.primary, borderWidth: 1.5 },
-                          },
+                          "& .MuiSwitch-switchBase.Mui-checked": { color: accent },
+                          "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track": { bgcolor: accent },
                         }}
                       />
-                    )
-                  )}
-
-                  <Divider sx={{ my: 2 }} />
-
-                  <Box sx={{ display: "flex", gap: 1 }}>
-                    <Button
-                      type="submit"
+                    </Box>
+                  ) : useSelect ? (
+                    <TextField
+                      key={item.key}
                       fullWidth
-                      variant="contained"
+                      required={item.required}
+                      select
+                      size="small"
+                      label={item.label}
+                      value={form[item.key] || ""}
+                      onChange={(event) => setValue(item.key, event.target.value)}
                       sx={{
-                        bgcolor: palette.primary,
-                        fontSize: 12,
-                        fontWeight: 600,
-                        textTransform: "none",
-                        borderRadius: 2,
-                        py: 0.9,
-                        boxShadow: "0 4px 12px rgba(255,90,31,0.35)",
-                        transition: smoothTransition,
-                        "&:hover": {
-                          bgcolor: palette.primaryDark,
-                          boxShadow: "0 6px 16px rgba(255,90,31,0.45)",
-                          transform: "translateY(-1px)",
+                        mb: 1.5,
+                        ...enter(60 + i * 40),
+                        "& .MuiInputBase-input": { fontSize: 12 },
+                        "& .MuiInputLabel-root": { fontSize: 12, "&.Mui-focused": { color: accent } },
+                        "& .MuiOutlinedInput-root": {
+                          borderRadius: "5px",
+                          bgcolor: "#fff",
+                          transition: smooth,
+                          "& fieldset": { borderColor: `${accent}40` },
+                          "&:hover fieldset": { borderColor: accent },
+                          "&.Mui-focused": { boxShadow: `0 0 0 3px ${accent}1f` },
+                          "&.Mui-focused fieldset": { borderColor: accent, borderWidth: 1.5 },
                         },
                       }}
                     >
-                      {editingId ? "Update" : "Submit"}
-                    </Button>
-                    {editingId && (
-                      <Button
-                        onClick={() => {
-                          setForm({});
-                          setEditingId(null);
-                        }}
-                        sx={{
-                          fontSize: 12,
-                          textTransform: "none",
-                          borderRadius: 2,
-                          color: palette.textMuted,
-                          transition: smoothTransition,
-                          "&:hover": { bgcolor: "#f1f1f6" },
-                        }}
-                      >
-                        Cancel
-                      </Button>
-                    )}
-                  </Box>
-                </Box>
-              </CardContent>
-            </Card>
-          </Grid>
+                      <MenuItem value="" sx={{ fontSize: 12, color: muted }}>Select {item.label}</MenuItem>
+                      {resolvedOptions.map((opt) => {
+                        const optValue = typeof opt === "object" ? opt.value : opt;
+                        const optLabel = typeof opt === "object" ? opt.label : opt;
+                        return (
+                          <MenuItem key={optValue} value={optValue} sx={{ fontSize: 12 }}>
+                            {optLabel}
+                          </MenuItem>
+                        );
+                      })}
+                    </TextField>
+                  ) : (
+                    <TextField
+                      key={item.key}
+                      fullWidth
+                      required={item.required}
+                      size="small"
+                      label={item.label}
+                      type={item.type || "text"}
+                      multiline={item.multiline}
+                      rows={item.multiline ? 3 : undefined}
+                      value={form[item.key] || ""}
+                      onChange={(event) => setValue(item.key, event.target.value)}
+                      InputLabelProps={item.type === "date" || item.type === "time" || item.type === "datetime-local" ? { shrink: true } : undefined}
+                      sx={{
+                        mb: 1.5,
+                        ...enter(60 + i * 40),
+                        "& .MuiInputBase-input": { fontSize: 12 },
+                        "& .MuiInputLabel-root": { fontSize: 12, "&.Mui-focused": { color: accent } },
+                        "& .MuiOutlinedInput-root": {
+                          borderRadius: "5px",
+                          bgcolor: "#fff",
+                          transition: smooth,
+                          "& fieldset": { borderColor: `${accent}40` },
+                          "&:hover fieldset": { borderColor: accent },
+                          "&.Mui-focused": { boxShadow: `0 0 0 3px ${accent}1f` },
+                          "&.Mui-focused fieldset": { borderColor: accent, borderWidth: 1.5 },
+                        },
+                      }}
+                    />
+                  );
+                })}
 
-          {/* ---------------- list panel ---------------- */}
-          <Grid item xs={12} md={9}>
-            <Card
-              sx={{
-                borderRadius: 3,
-                border: `1px solid ${palette.cardBorder}`,
-                boxShadow: "0 4px 18px rgba(255,138,61,0.10)",
-                transition: smoothTransition,
-                "&:hover": { boxShadow: "0 8px 26px rgba(255,138,61,0.18)" },
-              }}
-            >
-              <CardContent sx={{ p: 2.5 }}>
-                <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
-                  <Typography sx={{ color: palette.teal, fontWeight: 700, fontSize: 12.5, letterSpacing: 0.3 }}>
-                    {config.title} list
-                  </Typography>
+                <Divider sx={{ my: 1.8, borderColor: `${c1}22` }} />
+
+                <Box sx={{ display: "flex", gap: 1 }}>
                   <Button
-                    size="small"
-                    variant="outlined"
+                    type="submit"
+                    fullWidth
+                    variant="contained"
                     sx={{
-                      fontSize: 10.5,
+                      background: theme.gradientSoft,
+                      fontSize: 11.5,
+                      fontWeight: 600,
                       textTransform: "none",
-                      borderRadius: 6,
-                      borderColor: palette.teal,
-                      color: palette.teal,
-                      px: 1.6,
-                      transition: smoothTransition,
-                      "&:hover": { bgcolor: palette.teal, color: "#fff", borderColor: palette.teal },
+                      borderRadius: "5px",
+                      py: 0.8,
+                      boxShadow: `0 4px 12px ${c1}55`,
+                      transition: smooth,
+                      "&:hover": { boxShadow: `0 8px 18px ${c2}66`, transform: "translateY(-2px)", filter: "brightness(1.06)" },
+                      "&:active": { transform: "translateY(0) scale(.98)" },
+                      ...NO_MOTION,
                     }}
                   >
-                    Inactive
+                    {editingId ? "Update" : "Submit"}
                   </Button>
+                  {editingId && (
+                    <Button
+                      onClick={() => {
+                        setForm({});
+                        setEditingId(null);
+                      }}
+                      sx={{
+                        fontSize: 11.5,
+                        textTransform: "none",
+                        borderRadius: "5px",
+                        color: muted,
+                        transition: smooth,
+                        "&:hover": { bgcolor: `${c3}18`, color: c3 },
+                      }}
+                    >
+                      Cancel
+                    </Button>
+                  )}
                 </Box>
-
-                {state?.loading ? (
-                  <Box sx={{ display: "flex", justifyContent: "center", py: 6 }}>
-                    <CircularProgress size={22} sx={{ color: palette.primary }} />
-                  </Box>
-                ) : (
-                  <Box sx={{ overflowX: "auto" }}>
-                    <Table size="small">
-                      <TableHead>
-                        <TableRow>
-                          {config.columns.map((item) => (
-                            <TableCell key={item.key} sx={{ bgcolor: palette.headCellBg, fontSize: 10.5, fontWeight: 700, color: "#4a4a6a" }}>
-                              {item.label}
-                            </TableCell>
-                          ))}
-                          <TableCell sx={{ bgcolor: palette.headCellBg, fontSize: 10.5, fontWeight: 700, color: "#4a4a6a" }}>Status</TableCell>
-                          <TableCell sx={{ bgcolor: palette.headCellBg, fontSize: 10.5, fontWeight: 700, color: "#4a4a6a" }}>Action</TableCell>
-                        </TableRow>
-                      </TableHead>
-                      <TableBody>
-                        {records.length ? (
-                          records.map((record, index) => (
-                            <Grow in key={record._id} timeout={250 + Math.min(index, 8) * 40}>
-                              <TableRow
-                                sx={{
-                                  transition: smoothTransition,
-                                  "&:hover": { bgcolor: "#faf9ff" },
-                                }}
-                              >
-                                {config.columns.map((item) => (
-                                  <TableCell key={item.key} sx={{ fontSize: 11 }}>
-                                    {String(cellValue(record, item))}
-                                  </TableCell>
-                                ))}
-                                <TableCell>
-                                  <Chip
-                                    label={record.active !== false ? "Active" : "Inactive"}
-                                    size="small"
-                                    onClick={() =>
-                                      dispatch(
-                                        updateMasterConfig({
-                                          module,
-                                          id: record._id,
-                                          data: { ...record, active: record.active === false },
-                                        })
-                                      )
-                                    }
-                                    sx={{
-                                      fontSize: 10,
-                                      fontWeight: 600,
-                                      height: 22,
-                                      cursor: "pointer",
-                                      color: record.active !== false ? palette.green : palette.rose,
-                                      bgcolor: record.active !== false ? "#e8f8ee" : "#fdebec",
-                                      transition: smoothTransition,
-                                      "&:hover": { opacity: 0.8, transform: "scale(1.04)" },
-                                    }}
-                                  />
-                                </TableCell>
-                                <TableCell>
-                                  <Button size="small" onClick={() => edit(record)} startIcon={<EditOutlinedIcon sx={{ fontSize: 15 }} />} sx={actionBtnSx(palette.amber)}>
-                                    Edit
-                                  </Button>
-                                  <Button
-                                    size="small"
-                                    onClick={() => dispatch(deleteMasterConfig({ module, id: record._id }))}
-                                    startIcon={<DeleteOutlineIcon sx={{ fontSize: 15 }} />}
-                                    sx={actionBtnSx(palette.rose)}
-                                  >
-                                    Remove
-                                  </Button>
-                                </TableCell>
-                              </TableRow>
-                            </Grow>
-                          ))
-                        ) : (
-                          <TableRow>
-                            <TableCell colSpan={config.columns.length + 2} align="center" sx={{ py: 8, color: palette.textMuted, fontSize: 11.5 }}>
-                              No data yet — add one using the form on the left.
-                            </TableCell>
-                          </TableRow>
-                        )}
-                      </TableBody>
-                    </Table>
-                  </Box>
-                )}
-              </CardContent>
-            </Card>
-          </Grid>
+              </Box>
+            </CardContent>
+          </Card>
         </Grid>
-      </Box>
-    </Fade>
+
+        {/* ---------------- list panel ---------------- */}
+        <Grid item xs={12} md={9}>
+          <Card sx={cardSx(90)}>
+            <Box sx={{ height: 3, background: theme.gradient, backgroundSize: "200% 200%", animation: `${gradientShift} 8s ease infinite`, ...NO_MOTION }} />
+            <CardContent sx={{ p: 2 }}>
+              <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 1.8, flexWrap: "wrap", gap: 1.5 }}>
+                <Box>
+                  <Typography
+                    sx={{
+                      fontWeight: 800,
+                      fontSize: 12.5,
+                      letterSpacing: 0.4,
+                      background: theme.gradient,
+                      WebkitBackgroundClip: "text",
+                      WebkitTextFillColor: "transparent",
+                    }}
+                  >
+                    {config.title} list
+                  </Typography>
+                  <Typography sx={{ fontSize: 10.5, color: muted }}>
+                    {filteredRecords.length} of {allRecords.length} records
+                  </Typography>
+                </Box>
+                <Stack direction="row" spacing={0.8} alignItems="center" flexWrap="wrap" useFlexGap>
+                  <TextField
+                    size="small"
+                    placeholder="Search..."
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon sx={{ fontSize: 15, color: c2 }} /></InputAdornment> }}
+                    sx={{
+                      width: 190,
+                      transition: smooth,
+                      "&:focus-within": { width: 230 },
+                      "& .MuiInputBase-input": { fontSize: 11.5 },
+                      "& .MuiOutlinedInput-root": {
+                        borderRadius: "5px",
+                        bgcolor: "#fff",
+                        "& fieldset": { borderColor: `${c2}40` },
+                        "&:hover fieldset": { borderColor: c2 },
+                        "&.Mui-focused fieldset": { borderColor: c2 },
+                      },
+                    }}
+                  />
+                  {[
+                    { key: "all", label: "All", color: c1 },
+                    { key: "active", label: "Active", color: status.green },
+                    { key: "inactive", label: "Inactive", color: status.rose },
+                  ].map(({ key, label, color }) => {
+                    const on = statusFilter === key;
+                    return (
+                      <Chip
+                        key={key}
+                        size="small"
+                        label={label}
+                        onClick={() => setStatusFilter(key)}
+                        sx={{
+                          fontSize: 10.5,
+                          fontWeight: 600,
+                          height: 24,
+                          borderRadius: "4px",
+                          color: on ? "#fff" : color,
+                          bgcolor: on ? color : `${color}12`,
+                          border: `1px solid ${on ? color : `${color}40`}`,
+                          boxShadow: on ? `0 3px 10px ${color}55` : "none",
+                          transition: smooth,
+                          "&:hover": { bgcolor: on ? color : `${color}24`, transform: "translateY(-1px)" },
+                        }}
+                      />
+                    );
+                  })}
+                </Stack>
+              </Box>
+
+              {moduleState?.loading ? (
+                <Box sx={{ display: "flex", justifyContent: "center", py: 6 }}>
+                  <CircularProgress size={22} sx={{ color: c2 }} />
+                </Box>
+              ) : (
+                <Box sx={{ overflowX: "auto" }}>
+                  <Table size="small">
+                    <TableHead>
+                      <TableRow>
+                        <TableCell sx={headCellSx}>S.No</TableCell>
+                        {config.columns.map((item) => (
+                          <TableCell key={item.key} sx={headCellSx}>
+                            {item.label}
+                          </TableCell>
+                        ))}
+                        <TableCell sx={headCellSx}>Status</TableCell>
+                        <TableCell sx={headCellSx}>Action</TableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {filteredRecords.length ? (
+                        filteredRecords.map((record, index) => {
+                          const accent = accents[index % 3];
+                          const isActive = record.active !== false;
+                          return (
+                            <TableRow
+                              key={record._id}
+                              sx={{
+                                animation: `${rowIn} .45s ${EASE} ${Math.min(index, 10) * 45}ms backwards`,
+                                transition: smooth,
+                                "& td": { borderBottom: `1px solid ${c1}14` },
+                                "& td:first-of-type": { borderLeft: `3px solid ${accent}` },
+                                "&:hover": { bgcolor: `${accent}0f`, boxShadow: `inset 0 0 0 9999px ${accent}06` },
+                                ...NO_MOTION,
+                              }}
+                            >
+                              <TableCell sx={{ width: 56 }}>
+                                <Box
+                                  sx={{
+                                    width: 22,
+                                    height: 22,
+                                    borderRadius: "5px",
+                                    display: "flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    fontSize: 10.5,
+                                    fontWeight: 700,
+                                    color: accent,
+                                    bgcolor: `${accent}18`,
+                                  }}
+                                >
+                                  {index + 1}
+                                </Box>
+                              </TableCell>
+                              {config.columns.map((item, ci) => (
+                                <TableCell key={item.key} sx={{ fontSize: 11, color: ci === 0 ? ink : muted, fontWeight: ci === 0 ? 600 : 400 }}>
+                                  {displayValue(cellValue(record, item))}
+                                </TableCell>
+                              ))}
+                              <TableCell>
+                                <Chip
+                                  label={isActive ? "Active" : "Inactive"}
+                                  size="small"
+                                  onClick={() => toggleActive(record)}
+                                  sx={{
+                                    fontSize: 10,
+                                    fontWeight: 600,
+                                    height: 21,
+                                    borderRadius: "4px",
+                                    cursor: "pointer",
+                                    color: isActive ? status.green : status.rose,
+                                    bgcolor: isActive ? status.greenBg : status.roseBg,
+                                    border: `1px solid ${isActive ? status.green : status.rose}33`,
+                                    transition: smooth,
+                                    "&:hover": { transform: "scale(1.06)", boxShadow: `0 2px 8px ${isActive ? status.green : status.rose}40` },
+                                  }}
+                                />
+                              </TableCell>
+                              <TableCell>
+                                {config.defaultKey && (
+                                  record.data?.[config.defaultKey] ? (
+                                    <Chip
+                                      label="Default"
+                                      size="small"
+                                      sx={{
+                                        fontSize: 9.5,
+                                        fontWeight: 700,
+                                        height: 20,
+                                        borderRadius: "4px",
+                                        mr: 0.5,
+                                        color: "#b45309",
+                                        bgcolor: "#fef3c7",
+                                        border: "1px solid #f59e0b55",
+                                      }}
+                                    />
+                                  ) : (
+                                    <Button
+                                      size="small"
+                                      onClick={() => makeDefault(record)}
+                                      sx={{ ...actionBtnSx("#b45309"), mr: 0.5 }}
+                                    >
+                                      Set Default
+                                    </Button>
+                                  )
+                                )}
+                                <Button size="small" onClick={() => edit(record)} startIcon={<EditOutlinedIcon sx={{ fontSize: 14 }} />} sx={actionBtnSx(c2)}>
+                                  Edit
+                                </Button>
+                                <Button
+                                  size="small"
+                                  onClick={() => dispatch(deleteMasterConfig({ module: activeModule, id: record._id }))}
+                                  startIcon={<DeleteOutlineIcon sx={{ fontSize: 14 }} />}
+                                  sx={actionBtnSx(status.rose)}
+                                >
+                                  Remove
+                                </Button>
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })
+                      ) : (
+                        <TableRow>
+                          <TableCell colSpan={config.columns.length + 3} align="center" sx={{ py: 7, border: 0 }}>
+                            <Box sx={{ animation: `${popIn} .45s ${EASE}`, ...NO_MOTION }}>
+                              <InboxOutlinedIcon sx={{ fontSize: 34, color: `${c2}88`, mb: 0.5 }} />
+                              <Typography sx={{ color: muted, fontSize: 11.5 }}>
+                                {allRecords.length ? "No records match your filters." : "No data yet — add one using the form on the left."}
+                              </Typography>
+                            </Box>
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </Box>
+              )}
+            </CardContent>
+          </Card>
+        </Grid>
+      </Grid>
+    </Box>
   );
 }
 
 MasterConfiguration.propTypes = {
   fixedModule: PropTypes.string,
+  config: PropTypes.shape({
+    title: PropTypes.string,
+    fields: PropTypes.array,
+    columns: PropTypes.array,
+  }),
 };

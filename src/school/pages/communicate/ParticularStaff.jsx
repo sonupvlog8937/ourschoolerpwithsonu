@@ -1,2 +1,2 @@
-import CommunicationPage from "./CommunicationPage";
-export default function ParticularStaff() { return <CommunicationPage resource="particular-staff" />; }
+import ParticularMessage from "./ParticularMessage";
+export default function ParticularStaff() { return <ParticularMessage resource="particular-staff" />; }

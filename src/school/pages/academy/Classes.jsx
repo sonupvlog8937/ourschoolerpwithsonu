@@ -181,7 +181,7 @@ export default function Classes() {
         <Grid item xs={12} md={3}>
           <Card
             sx={{
-              borderRadius: 3,
+              borderRadius: "4px",
               boxShadow: "0 4px 20px rgba(99,102,241,0.08)",
               border: "1px solid #eef0fb",
               animation: "popIn 0.35s ease",
@@ -211,7 +211,7 @@ export default function Classes() {
                     value={formData.sectionId}
                     onChange={(e) => setFormData({ ...formData, sectionId: e.target.value })}
                     label="* Section"
-                    sx={{ borderRadius: 2, fontSize: 12.5 }}
+                    sx={{ borderRadius: "3px", fontSize: 12.5 }}
                   >
                     <MenuItem value="" sx={{ fontSize: 12.5 }}>Select section</MenuItem>
                     {sections.map((section) => (
@@ -233,7 +233,7 @@ export default function Classes() {
                     mb: 2.5,
                     "& .MuiInputBase-input": { fontSize: 12.5 },
                     "& .MuiInputLabel-root": { fontSize: 12.5 },
-                    "& .MuiOutlinedInput-root": { borderRadius: 2 },
+                    "& .MuiOutlinedInput-root": { borderRadius: "3px" },
                   }}
                 />
 
@@ -248,7 +248,7 @@ export default function Classes() {
                     mb: 2.5,
                     "& .MuiInputBase-input": { fontSize: 12.5 },
                     "& .MuiInputLabel-root": { fontSize: 12.5 },
-                    "& .MuiOutlinedInput-root": { borderRadius: 2 },
+                    "& .MuiOutlinedInput-root": { borderRadius: "3px" },
                   }}
                 />
 
@@ -262,7 +262,7 @@ export default function Classes() {
                       setFormData({ ...formData, subjects: value.filter(v => v !== '') });
                     }}
                     label="Subjects"
-                    sx={{ borderRadius: 2 }}
+                    sx={{ borderRadius: "3px" }}
                     renderValue={(selected) => (
                       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                         {selected.length > 0 ? (
@@ -273,7 +273,7 @@ export default function Classes() {
                                 key={value}
                                 label={subject?.subject_name || value}
                                 size="small"
-                                sx={{
+                                sx={{ borderRadius: "3px",
                                   height: 20,
                                   fontSize: 10.5,
                                   bgcolor: `${ACCENTS[i % ACCENTS.length]}1a`,
@@ -307,7 +307,7 @@ export default function Classes() {
                       setFormData({ ...formData, additionalSubjects: value.filter(v => v !== '') });
                     }}
                     label="Additional Subjects"
-                    sx={{ borderRadius: 2 }}
+                    sx={{ borderRadius: "3px" }}
                     renderValue={(selected) => (
                       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                         {selected.length > 0 ? (
@@ -318,7 +318,7 @@ export default function Classes() {
                                 key={value}
                                 label={subject?.subject_name || value}
                                 size="small"
-                                sx={{
+                                sx={{ borderRadius: "3px",
                                   height: 20,
                                   fontSize: 10.5,
                                   bgcolor: `${ACCENTS[(i + 2) % ACCENTS.length]}1a`,
@@ -351,7 +351,7 @@ export default function Classes() {
                       background: "linear-gradient(90deg,#6366f1,#8b5cf6)",
                       textTransform: "none",
                       fontSize: 12.5,
-                      borderRadius: 2,
+                      borderRadius: "3px",
                       boxShadow: "0 3px 10px rgba(99,102,241,0.35)",
                       transition: "transform 0.15s ease, box-shadow 0.15s ease",
                       "&:hover": { transform: "translateY(-1px)", boxShadow: "0 5px 16px rgba(99,102,241,0.45)" },
@@ -378,7 +378,7 @@ export default function Classes() {
         <Grid item xs={12} md={9}>
           <Card
             sx={{
-              borderRadius: 3,
+              borderRadius: "4px",
               boxShadow: "0 4px 20px rgba(245,158,11,0.08)",
               border: "1px solid #fdf1e0",
               animation: "popIn 0.4s ease",
@@ -408,7 +408,7 @@ export default function Classes() {
                         background: "linear-gradient(90deg,#6366f1,#8b5cf6)",
                         textTransform: "none",
                         fontSize: 12,
-                        borderRadius: 2,
+                        borderRadius: "3px",
                         boxShadow: "0 3px 10px rgba(99,102,241,0.3)",
                         transition: "transform 0.15s ease",
                         "&:hover": { transform: "translateY(-1px)" },
@@ -433,7 +433,7 @@ export default function Classes() {
                           : "linear-gradient(90deg,#f59e0b,#f97316)",
                         textTransform: "none",
                         fontSize: 12,
-                        borderRadius: 2,
+                        borderRadius: "3px",
                         boxShadow: showInactive
                           ? "0 3px 10px rgba(16,185,129,0.3)"
                           : "0 3px 10px rgba(245,158,11,0.3)",
@@ -501,7 +501,7 @@ export default function Classes() {
                                     payload: { class_num: Number(e.target.value) }
                                   }))
                                 }
-                                sx={{ width: 60, "& .MuiOutlinedInput-root": { borderRadius: 1.5 } }}
+                                sx={{ width: 60, "& .MuiOutlinedInput-root": { borderRadius: "2px" } }}
                                 inputProps={{ style: { padding: "4px 8px", fontSize: 11.5 } }}
                               />
                             </TableCell>
@@ -509,14 +509,14 @@ export default function Classes() {
                               <Chip
                                 size="small"
                                 label={record.asignSubTeach?.length || 0}
-                                sx={{ height: 20, fontSize: 10.5, fontWeight: 700, bgcolor: "#eef2ff", color: "#4f46e5" }}
+                                sx={{ borderRadius: "3px", height: 20, fontSize: 10.5, fontWeight: 700, bgcolor: "#eef2ff", color: "#4f46e5" }}
                               />
                             </TableCell>
                             <TableCell sx={{ fontSize: 12 }}>
                               <Chip
                                 size="small"
                                 label={record.additionalSubjects?.length || 0}
-                                sx={{ height: 20, fontSize: 10.5, fontWeight: 700, bgcolor: "#fff7ed", color: "#c2410c" }}
+                                sx={{ borderRadius: "3px", height: 20, fontSize: 10.5, fontWeight: 700, bgcolor: "#fff7ed", color: "#c2410c" }}
                               />
                             </TableCell>
                             <TableCell>

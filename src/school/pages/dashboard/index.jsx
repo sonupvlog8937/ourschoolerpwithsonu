@@ -36,7 +36,7 @@ const reveal = (i = 0) => ({
 });
 
 const cardBase = {
-  borderRadius: "16px",
+  borderRadius: "10px",
   backgroundColor: "#fff",
   border: "1px solid rgba(255,255,255,.9)",
   boxShadow: "0 4px 18px rgba(99,102,241,.08)",
@@ -159,7 +159,7 @@ export default function SchoolDashboard() {
 
       <Box sx={{ position: "relative", fontFamily: "'Plus Jakarta Sans','Inter',sans-serif", "& *": { fontFamily: "inherit !important" } }}>
         {/* Header */}
-        <Card sx={{ mb: 2.5, borderRadius: "18px", color: "#fff", ...reveal(0),
+        <Card sx={{ mb: 2.5, borderRadius: "10px", color: "#fff", ...reveal(0),
           background: "linear-gradient(120deg,#6366f1,#ec4899,#f97316,#6366f1)", backgroundSize: "300% 300%",
           animation: `${fadeUp} .65s cubic-bezier(.2,.8,.2,1) backwards, ${flow} 14s linear infinite alternate`,
           boxShadow: "0 12px 30px rgba(236,72,153,.28)" }}>
@@ -243,8 +243,8 @@ export default function SchoolDashboard() {
                   subtitle={data.birthdays > 0 ? `${data.birthdays} birthdays today` : "No birthdays today"} delay={8} />
               </Grid>
               <Grid item xs={12} md={4}>
-                <InfoCard icon={AssignmentIcon} color="#f59e0b" title="Upcoming Exams" value={2}
-                  subtitle="TERM-I - SUMMATIVE" delay={9} onClick={() => navigate("/school/examinations")} />
+                <InfoCard icon={AssignmentIcon} color="#f59e0b" title="Upcoming Exams" value={data.upcomingExams || 0}
+                  subtitle={data.upcomingExamTitle || (data.upcomingExams > 0 ? "Scheduled exams" : "No upcoming exams")} delay={9} />
               </Grid>
             </Grid>
           </Grid>
@@ -352,7 +352,7 @@ export default function SchoolDashboard() {
 function StatCard({ icon: Icon, title, value, suffix, format, grad, onClick, delay }) {
   return (
     <Card onClick={onClick} sx={{
-      borderRadius: "16px", color: "#fff", position: "relative", overflow: "hidden", cursor: onClick ? "pointer" : "default",
+      borderRadius: "10px", color: "#fff", position: "relative", overflow: "hidden", cursor: onClick ? "pointer" : "default",
       background: `linear-gradient(135deg, ${grad[0]}, ${grad[1]})`, boxShadow: `0 8px 20px ${grad[0]}44`,
       transition: "transform .3s ease, box-shadow .3s ease", ...reveal(delay),
       "&::after": { content: '""', position: "absolute", right: -26, top: -26, width: 96, height: 96, borderRadius: "50%", background: "rgba(255,255,255,.18)", pointerEvents: "none" },
@@ -413,7 +413,7 @@ function InfoCard({ icon: Icon, color, title, value, subtitle, delay, onClick })
 
 function SummaryItem({ icon: Icon, label, value, format, color }) {
   return (
-    <Box sx={{ borderRadius: "14px", p: 1.5, textAlign: "center", background: `linear-gradient(160deg, ${color}22, ${color}0d)`,
+    <Box sx={{ borderRadius: "8px", p: 1.5, textAlign: "center", background: `linear-gradient(160deg, ${color}22, ${color}0d)`,
       transition: "transform .25s ease", "&:hover": { transform: "scale(1.04)" } }}>
       <Avatar sx={{ bgcolor: "#fff", color, width: 34, height: 34, mx: "auto", mb: 0.8, boxShadow: `0 4px 10px ${color}33` }}>
         <Icon sx={{ fontSize: 18 }} />
@@ -486,7 +486,7 @@ function StaffRing({ value }) {
 
 function MiniTile({ label, value, color, big }) {
   return (
-    <Box sx={{ textAlign: "center", borderRadius: "12px", py: big ? 1.4 : 1, background: `linear-gradient(160deg, ${color}1f, ${color}0a)`,
+    <Box sx={{ textAlign: "center", borderRadius: "8px", py: big ? 1.4 : 1, background: `linear-gradient(160deg, ${color}1f, ${color}0a)`,
       transition: "transform .25s ease", "&:hover": { transform: "translateY(-2px)" } }}>
       <Typography sx={{ fontSize: big ? 20 : 16, fontWeight: 800, color, lineHeight: 1.2 }}><Count value={value} /></Typography>
       <Typography sx={{ fontSize: 10.5, color: "#64748b" }}>{label}</Typography>

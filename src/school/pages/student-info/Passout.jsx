@@ -1,2 +1,2 @@
-import StudentInfoResource from "./StudentInfoResource";
-export default function Passout() { return <StudentInfoResource fixedResource="passout" />; }
+import PassoutPage from "./PassoutPage";
+export default PassoutPage;

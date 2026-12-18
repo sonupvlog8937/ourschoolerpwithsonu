@@ -75,7 +75,7 @@ const PRIORITY_COLORS = { Low: "#10b981", Medium: "#f59e0b", High: "#ef4444", Cr
 const ACTION_COLORS = { Seen: "#3b82f6", Initiated: "#f59e0b", Progressed: "#8b5cf6", Resolved: "#10b981" };
 
 const cardSx = {
-  borderRadius: "16px",
+  borderRadius: "10px",
   border: "1px solid rgba(148,163,184,.18)",
   boxShadow: "0 6px 20px rgba(15,23,42,.05)",
   transition: `transform .35s ${EASE}, box-shadow .35s ${EASE}`,
@@ -86,7 +86,7 @@ const fieldSx = {
   "& .MuiInputBase-input": { fontSize: 12.5 },
   "& .MuiInputLabel-root": { fontSize: 12.5 },
   "& .MuiOutlinedInput-root": {
-    borderRadius: "10px",
+    borderRadius: "6px",
     bgcolor: "#fff",
     transition: "box-shadow .25s ease",
     "&.Mui-focused": { boxShadow: "0 0 0 3px rgba(239,68,68,.15)" },
@@ -152,7 +152,7 @@ function StatCard({ label, value, icon: Icon, g, delay }) {
       <Box sx={{ position: "absolute", top: -26, right: -26, width: 84, height: 84, borderRadius: "50%", bgcolor: "rgba(255,255,255,.16)" }} />
       <Box sx={{ position: "absolute", bottom: -34, left: -10, width: 60, height: 60, borderRadius: "50%", bgcolor: "rgba(255,255,255,.10)" }} />
       <CardContent sx={{ position: "relative", p: 2, "&:last-child": { pb: 2 } }}>
-        <Box sx={{ width: 34, height: 34, display: "grid", placeItems: "center", borderRadius: "11px", bgcolor: "rgba(255,255,255,.22)", mb: 1.25 }}>
+        <Box sx={{ width: 34, height: 34, display: "grid", placeItems: "center", borderRadius: "7px", bgcolor: "rgba(255,255,255,.22)", mb: 1.25 }}>
           <Icon sx={{ fontSize: 19 }} />
         </Box>
         <Typography sx={{ fontSize: 22, fontWeight: 800, lineHeight: 1.1, letterSpacing: "-0.02em" }}>
@@ -172,7 +172,7 @@ function Pill({ label, color, outlined }) {
         display: "inline-block",
         px: 1,
         py: 0.2,
-        borderRadius: "8px",
+        borderRadius: "5px",
         bgcolor: outlined ? "transparent" : `${color}1A`,
         border: outlined ? `1px solid ${color}66` : "1px solid transparent",
         color,
@@ -195,7 +195,7 @@ function Initial({ text, color, size = 26 }) {
         width: size,
         height: size,
         flexShrink: 0,
-        borderRadius: "10px",
+        borderRadius: "6px",
         display: "grid",
         placeItems: "center",
         color: "#fff",
@@ -221,7 +221,7 @@ function EmptyState({ text }) {
 function SectionTitle({ icon: Icon, color, children }) {
   return (
     <Stack direction="row" alignItems="center" gap={1.25} mb={2}>
-      <Box sx={{ width: 28, height: 28, display: "grid", placeItems: "center", borderRadius: "9px", bgcolor: `${color}22`, color }}>
+      <Box sx={{ width: 28, height: 28, display: "grid", placeItems: "center", borderRadius: "6px", bgcolor: `${color}22`, color }}>
         <Icon sx={{ fontSize: 16 }} />
       </Box>
       <Typography sx={{ fontWeight: 700, fontSize: 14, color: "#17233b" }}>{children}</Typography>
@@ -296,7 +296,7 @@ export default function ComplaintDashboard() {
           overflow: "hidden",
           mb: 3,
           p: { xs: 2.5, md: 3 },
-          borderRadius: "18px",
+          borderRadius: "10px",
           color: "#fff",
           background: "linear-gradient(120deg,#ef4444 0%,#f97316 40%,#ec4899 75%,#a855f7 100%)",
           backgroundSize: "200% 200%",
@@ -332,7 +332,7 @@ export default function ComplaintDashboard() {
               startIcon={<RefreshIcon sx={{ fontSize: 16, transition: `transform .5s ${EASE}` }} />}
               onClick={() => dispatch(fetchSchoolDashboard("complaint"))}
               sx={{
-                color: "#fff", textTransform: "none", fontWeight: 700, fontSize: 12, borderRadius: "10px",
+                color: "#fff", textTransform: "none", fontWeight: 700, fontSize: 12, borderRadius: "6px",
                 bgcolor: "rgba(255,255,255,.18)", border: "1px solid rgba(255,255,255,.4)", backdropFilter: "blur(6px)",
                 transition: `all .25s ${EASE}`,
                 "&:hover": { bgcolor: "rgba(255,255,255,.3)", transform: "translateY(-2px)", "& svg": { transform: "rotate(180deg)" } },
@@ -344,7 +344,7 @@ export default function ComplaintDashboard() {
               size="small"
               onClick={() => navigate("/school/front-office/complaint")}
               sx={{
-                bgcolor: "#fff", color: "#dc2626", textTransform: "none", fontWeight: 700, fontSize: 12, borderRadius: "10px",
+                bgcolor: "#fff", color: "#dc2626", textTransform: "none", fontWeight: 700, fontSize: 12, borderRadius: "6px",
                 boxShadow: "0 6px 16px rgba(0,0,0,.15)", transition: `all .25s ${EASE}`,
                 "&:hover": { bgcolor: "#fef2f2", transform: "translateY(-2px)", boxShadow: "0 10px 22px rgba(0,0,0,.2)" },
               }}
@@ -356,7 +356,7 @@ export default function ComplaintDashboard() {
       </Box>
 
       {error && (
-        <Box sx={{ mb: 2, px: 2, py: 1, borderRadius: "12px", bgcolor: "#ef44441A", color: "#dc2626", fontSize: 12.5, fontWeight: 500 }}>
+        <Box sx={{ mb: 2, px: 2, py: 1, borderRadius: "8px", bgcolor: "#ef44441A", color: "#dc2626", fontSize: 12.5, fontWeight: 500 }}>
           {error}
         </Box>
       )}
@@ -383,7 +383,7 @@ export default function ComplaintDashboard() {
                   <Box
                     sx={{
                       p: 1.5,
-                      borderRadius: "14px",
+                      borderRadius: "8px",
                       bgcolor: `${c}0F`,
                       border: `1px solid ${c}26`,
                       borderLeft: `4px solid ${c}`,
@@ -397,10 +397,10 @@ export default function ComplaintDashboard() {
                         <CountUp value={value} />
                       </Typography>
                     </Box>
-                    <Box sx={{ height: 5, mt: 1, borderRadius: 3, bgcolor: `${c}22`, overflow: "hidden" }}>
+                    <Box sx={{ height: 5, mt: 1, borderRadius: 2, bgcolor: `${c}22`, overflow: "hidden" }}>
                       <Box
                         sx={{
-                          height: "100%", width: `${pct}%`, borderRadius: 3, transformOrigin: "left",
+                          height: "100%", width: `${pct}%`, borderRadius: 2, transformOrigin: "left",
                           background: `linear-gradient(90deg,${c},${c}99)`,
                           animation: `${grow} 1s ${EASE} ${500 + i * 100}ms backwards`, ...NO_MOTION,
                         }}
@@ -421,7 +421,7 @@ export default function ComplaintDashboard() {
             value={activeTab}
             onChange={(e, val) => setActiveTab(val)}
             sx={{ px: 2, minHeight: 44 }}
-            TabIndicatorProps={{ sx: { height: 3, borderRadius: 3, background: "linear-gradient(90deg,#ef4444,#f97316,#ec4899)" } }}
+            TabIndicatorProps={{ sx: { height: 3, borderRadius: 2, background: "linear-gradient(90deg,#ef4444,#f97316,#ec4899)" } }}
           >
             {["Complaints", "Action Breakdown"].map((label) => (
               <Tab
@@ -461,7 +461,7 @@ export default function ComplaintDashboard() {
                 </Stack>
 
                 {/* Complaints Table */}
-                <Box sx={{ overflowX: "auto", borderRadius: "12px", border: "1px solid #f1f5f9" }}>
+                <Box sx={{ overflowX: "auto", borderRadius: "8px", border: "1px solid #f1f5f9" }}>
                   <Table size="small">
                     <TableHead>
                       <TableRow sx={headSx}>
@@ -524,7 +524,7 @@ export default function ComplaintDashboard() {
               </>
             ) : (
               /* Action Breakdown Table */
-              <Box sx={{ overflowX: "auto", borderRadius: "12px", border: "1px solid #f1f5f9" }}>
+              <Box sx={{ overflowX: "auto", borderRadius: "8px", border: "1px solid #f1f5f9" }}>
                 <Table size="small">
                   <TableHead>
                     <TableRow sx={headSx}>
@@ -552,10 +552,10 @@ export default function ComplaintDashboard() {
                           <TableCell align="center" sx={{ fontWeight: 700, color: "#1e293b" }}>{count}</TableCell>
                           <TableCell align="center">
                             <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                              <Box sx={{ flex: 1, height: 6, borderRadius: 3, bgcolor: `${c}22`, overflow: "hidden" }}>
+                              <Box sx={{ flex: 1, height: 6, borderRadius: 2, bgcolor: `${c}22`, overflow: "hidden" }}>
                                 <Box
                                   sx={{
-                                    height: "100%", width: `${pct}%`, borderRadius: 3, transformOrigin: "left",
+                                    height: "100%", width: `${pct}%`, borderRadius: 2, transformOrigin: "left",
                                     background: `linear-gradient(90deg,${c},${c}99)`,
                                     animation: `${grow} 1s ${EASE} ${200 + index * 90}ms backwards`, ...NO_MOTION,
                                   }}

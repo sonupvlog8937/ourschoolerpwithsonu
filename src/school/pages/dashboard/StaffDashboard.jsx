@@ -145,7 +145,7 @@ export default function StaffDashboard() {
         className="dash-fade-in dash-header-gradient"
         sx={{
           mb: 3,
-          borderRadius: "16px",
+          borderRadius: "10px",
           background:
             "linear-gradient(120deg, #667eea 0%, #764ba2 45%, #ec4899 100%)",
           color: "#fff",
@@ -210,7 +210,7 @@ export default function StaffDashboard() {
           <Card
             className="dash-fade-in dash-hover-lift"
             sx={{
-              borderRadius: "16px",
+              borderRadius: "10px",
               boxShadow: "0 4px 16px rgba(16, 185, 129, 0.08)",
               height: "100%",
               animationDelay: "0.08s",
@@ -338,7 +338,7 @@ export default function StaffDashboard() {
                           textAlign: "center",
                           background:
                             "linear-gradient(160deg, #ecfdf5 0%, #d1fae5 100%)",
-                          borderRadius: "12px",
+                          borderRadius: "8px",
                           border: "1px solid rgba(16, 185, 129, 0.15)",
                           cursor: "default",
                         }}
@@ -386,7 +386,7 @@ export default function StaffDashboard() {
                           textAlign: "center",
                           background:
                             "linear-gradient(160deg, #fee2e2 0%, #fecaca 100%)",
-                          borderRadius: "12px",
+                          borderRadius: "8px",
                           border: "1px solid rgba(239, 68, 68, 0.15)",
                           cursor: "default",
                         }}
@@ -434,7 +434,7 @@ export default function StaffDashboard() {
                           textAlign: "center",
                           background:
                             "linear-gradient(160deg, #fef3c7 0%, #fde68a 100%)",
-                          borderRadius: "12px",
+                          borderRadius: "8px",
                           border: "1px solid rgba(245, 158, 11, 0.15)",
                           cursor: "default",
                         }}
@@ -487,7 +487,7 @@ export default function StaffDashboard() {
               <Card
                 className="dash-fade-in dash-hover-lift"
                 sx={{
-                  borderRadius: "16px",
+                  borderRadius: "10px",
                   boxShadow: "0 4px 16px rgba(99, 102, 241, 0.08)",
                   animationDelay: "0.16s",
                   border: "1px solid rgba(99, 102, 241, 0.08)",
@@ -538,7 +538,7 @@ export default function StaffDashboard() {
                             p: 1.5,
                             background:
                               "linear-gradient(135deg, #f5f6ff 0%, #eef0ff 100%)",
-                            borderRadius: "10px",
+                            borderRadius: "6px",
                             borderLeft: "4px solid #6366f1",
                             cursor: "default",
                             "&:hover": {
@@ -590,7 +590,7 @@ export default function StaffDashboard() {
               <Card
                 className="dash-fade-in dash-hover-lift"
                 sx={{
-                  borderRadius: "16px",
+                  borderRadius: "10px",
                   boxShadow: "0 4px 16px rgba(245, 158, 11, 0.08)",
                   animationDelay: "0.24s",
                   border: "1px solid rgba(245, 158, 11, 0.08)",
@@ -641,7 +641,7 @@ export default function StaffDashboard() {
                             p: 1.5,
                             background:
                               "linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)",
-                            borderRadius: "10px",
+                            borderRadius: "6px",
                             borderLeft: "4px solid #f59e0b",
                             cursor: "default",
                             "&:hover": {
@@ -697,7 +697,7 @@ export default function StaffDashboard() {
           <Card
             className="dash-fade-in dash-hover-lift"
             sx={{
-              borderRadius: "16px",
+              borderRadius: "10px",
               boxShadow: "0 4px 16px rgba(236, 72, 153, 0.08)",
               animationDelay: "0.32s",
               border: "1px solid rgba(236, 72, 153, 0.08)",
@@ -748,7 +748,7 @@ export default function StaffDashboard() {
                         p: 1.5,
                         background:
                           "linear-gradient(135deg, #fef2f2 0%, #fce7f3 100%)",
-                        borderRadius: "10px",
+                        borderRadius: "6px",
                         borderLeft: "4px solid #ec4899",
                         cursor: "default",
                         "&:hover": {

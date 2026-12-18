@@ -69,7 +69,7 @@ export default function Sections() {
 				<Grid item xs={12} md={3}>
 					<Card
 						sx={{
-							borderRadius: 3,
+							borderRadius: "4px",
 							boxShadow: "0 4px 20px rgba(99,102,241,0.08)",
 							border: "1px solid #eef0fb",
 							animation: "popIn 0.35s ease",
@@ -104,7 +104,7 @@ export default function Sections() {
 										"& .MuiInputBase-input": { fontSize: 12.5 },
 										"& .MuiInputLabel-root": { fontSize: 12.5 },
 										"& .MuiOutlinedInput-root": {
-											borderRadius: 2,
+											borderRadius: "3px",
 											transition: "box-shadow 0.2s ease",
 											"&.Mui-focused": { boxShadow: "0 0 0 3px rgba(99,102,241,0.15)" },
 										},
@@ -122,7 +122,7 @@ export default function Sections() {
 										"& .MuiInputBase-input": { fontSize: 12.5 },
 										"& .MuiInputLabel-root": { fontSize: 12.5 },
 										"& .MuiOutlinedInput-root": {
-											borderRadius: 2,
+											borderRadius: "3px",
 											transition: "box-shadow 0.2s ease",
 											"&.Mui-focused": { boxShadow: "0 0 0 3px rgba(20,184,166,0.15)" },
 										},
@@ -137,7 +137,7 @@ export default function Sections() {
 											background: "linear-gradient(90deg,#6366f1,#8b5cf6)",
 											textTransform: "none",
 											fontSize: 12.5,
-											borderRadius: 2,
+											borderRadius: "3px",
 											boxShadow: "0 3px 10px rgba(99,102,241,0.35)",
 											transition: "transform 0.15s ease, box-shadow 0.15s ease",
 											"&:hover": {
@@ -170,7 +170,7 @@ export default function Sections() {
 				<Grid item xs={12} md={9}>
 					<Card
 						sx={{
-							borderRadius: 3,
+							borderRadius: "4px",
 							boxShadow: "0 4px 20px rgba(20,184,166,0.08)",
 							border: "1px solid #eafaf6",
 							animation: "popIn 0.4s ease",
@@ -200,7 +200,7 @@ export default function Sections() {
 											background: "linear-gradient(90deg,#6366f1,#8b5cf6)",
 											textTransform: "none",
 											fontSize: 12,
-											borderRadius: 2,
+											borderRadius: "3px",
 											boxShadow: "0 3px 10px rgba(99,102,241,0.3)",
 											transition: "transform 0.15s ease, box-shadow 0.15s ease",
 											"&:hover": { transform: "translateY(-1px)", boxShadow: "0 5px 14px rgba(99,102,241,0.4)" },
@@ -225,7 +225,7 @@ export default function Sections() {
 												: "linear-gradient(90deg,#f59e0b,#f97316)",
 											textTransform: "none",
 											fontSize: 12,
-											borderRadius: 2,
+											borderRadius: "3px",
 											boxShadow: showInactive
 												? "0 3px 10px rgba(16,185,129,0.3)"
 												: "0 3px 10px rgba(245,158,11,0.3)",
@@ -311,7 +311,7 @@ export default function Sections() {
 																}
 																sx={{
 																	width: 58,
-																	"& .MuiOutlinedInput-root": { borderRadius: 1.5 },
+																	"& .MuiOutlinedInput-root": { borderRadius: "2px" },
 																}}
 																inputProps={{ style: { padding: "4px 8px", fontSize: 11.5 } }}
 															/>
@@ -320,7 +320,7 @@ export default function Sections() {
 															<Chip
 																size="small"
 																label={row.active ? "Active" : "Inactive"}
-																sx={{
+																sx={{ borderRadius: "3px",
 																	height: 20,
 																	fontSize: 10.5,
 																	fontWeight: 700,
@@ -357,7 +357,7 @@ export default function Sections() {
 																	textTransform: "none",
 																	minWidth: 0,
 																	fontSize: 11.5,
-																	borderRadius: 1.5,
+																	borderRadius: "2px",
 																	transition: "background-color 0.15s ease",
 																	"&:hover": { bgcolor: "#eef0fd" },
 																}}
@@ -372,7 +372,7 @@ export default function Sections() {
 																	color: "#e11d48",
 																	textTransform: "none",
 																	fontSize: 11.5,
-																	borderRadius: 1.5,
+																	borderRadius: "2px",
 																	transition: "background-color 0.15s ease",
 																	"&:hover": { bgcolor: "#fdeeee" },
 																}}

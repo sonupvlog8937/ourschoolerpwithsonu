@@ -34,7 +34,7 @@ const NO_MOTION = { "@media (prefers-reduced-motion: reduce)": { animation: "non
 const enter = (ms = 0) => ({ animation: `${fadeUp} .5s ${EASE} ${ms}ms backwards`, ...NO_MOTION });
 
 const cardSx = {
-  borderRadius: "16px",
+  borderRadius: "10px",
   border: "1px solid rgba(148,163,184,.18)",
   boxShadow: "0 6px 20px rgba(15,23,42,.05)",
   transition: `transform .35s ${EASE}, box-shadow .35s ${EASE}`,
@@ -93,7 +93,7 @@ function StatCard({ label, value, icon: Icon, g, delay }) {
       <Box sx={{ position: "absolute", top: -28, right: -28, width: 96, height: 96, borderRadius: "50%", bgcolor: "rgba(255,255,255,.16)" }} />
       <Box sx={{ position: "absolute", bottom: -36, right: 26, width: 66, height: 66, borderRadius: "50%", bgcolor: "rgba(255,255,255,.10)" }} />
       <CardContent sx={{ position: "relative", display: "flex", alignItems: "center", gap: 1.75, p: 2.25, "&:last-child": { pb: 2.25 } }}>
-        <Box sx={{ width: 44, height: 44, display: "grid", placeItems: "center", borderRadius: "13px", bgcolor: "rgba(255,255,255,.22)" }}>
+        <Box sx={{ width: 44, height: 44, display: "grid", placeItems: "center", borderRadius: "8px", bgcolor: "rgba(255,255,255,.22)" }}>
           <Icon sx={{ fontSize: 22 }} />
         </Box>
         <Box>
@@ -110,7 +110,7 @@ function StatCard({ label, value, icon: Icon, g, delay }) {
 function PanelHeader({ icon: Icon, color, title }) {
   return (
     <Box sx={{ px: 2, py: 1.5, display: "flex", alignItems: "center", gap: 1.25, borderBottom: "1px solid #edf0f2", background: `linear-gradient(90deg,${color}14,transparent)` }}>
-      <Box sx={{ width: 28, height: 28, display: "grid", placeItems: "center", borderRadius: "9px", bgcolor: `${color}22`, color }}>
+      <Box sx={{ width: 28, height: 28, display: "grid", placeItems: "center", borderRadius: "6px", bgcolor: `${color}22`, color }}>
         <Icon sx={{ fontSize: 16 }} />
       </Box>
       <Typography sx={{ fontWeight: 700, fontSize: 14, color: "#17233b" }}>{title}</Typography>
@@ -159,7 +159,7 @@ export default function LibraryDashboard() {
           overflow: "hidden",
           mb: 3,
           p: { xs: 2.5, md: 3 },
-          borderRadius: "18px",
+          borderRadius: "10px",
           color: "#fff",
           background: "linear-gradient(120deg,#10b981 0%,#0ea5e9 45%,#6366f1 80%,#a855f7 100%)",
           backgroundSize: "200% 200%",
@@ -201,7 +201,7 @@ export default function LibraryDashboard() {
               startIcon={<AddIcon sx={{ fontSize: 16 }} />}
               onClick={() => navigate("/school/library/books")}
               sx={{
-                bgcolor: "#fff", color: "#059669", textTransform: "none", fontWeight: 700, fontSize: 12, borderRadius: "10px", boxShadow: "0 6px 16px rgba(0,0,0,.15)",
+                bgcolor: "#fff", color: "#059669", textTransform: "none", fontWeight: 700, fontSize: 12, borderRadius: "6px", boxShadow: "0 6px 16px rgba(0,0,0,.15)",
                 transition: `all .25s ${EASE}`,
                 "&:hover": { bgcolor: "#ecfdf5", transform: "translateY(-2px)", boxShadow: "0 10px 22px rgba(0,0,0,.2)" },
               }}
@@ -214,7 +214,7 @@ export default function LibraryDashboard() {
               startIcon={<MenuBookIcon sx={{ fontSize: 16 }} />}
               onClick={() => navigate("/school/library/books")}
               sx={{
-                color: "#fff", textTransform: "none", fontWeight: 700, fontSize: 12, borderRadius: "10px",
+                color: "#fff", textTransform: "none", fontWeight: 700, fontSize: 12, borderRadius: "6px",
                 bgcolor: "rgba(255,255,255,.18)", border: "1px solid rgba(255,255,255,.4)", backdropFilter: "blur(6px)",
                 transition: `all .25s ${EASE}`,
                 "&:hover": { bgcolor: "rgba(255,255,255,.3)", transform: "translateY(-2px)", border: "1px solid rgba(255,255,255,.6)" },
@@ -227,7 +227,7 @@ export default function LibraryDashboard() {
       </Box>
 
       {error && (
-        <Box sx={{ mb: 2, px: 2, py: 1, borderRadius: "12px", bgcolor: "#ef44441A", color: "#dc2626", fontSize: 12.5, fontWeight: 500 }}>
+        <Box sx={{ mb: 2, px: 2, py: 1, borderRadius: "8px", bgcolor: "#ef44441A", color: "#dc2626", fontSize: 12.5, fontWeight: 500 }}>
           {error}
         </Box>
       )}
@@ -254,13 +254,13 @@ export default function LibraryDashboard() {
                   <Box
                     key={key}
                     sx={{
-                      display: "flex", alignItems: "center", gap: 1.5, p: 1.5, mb: 1.25, borderRadius: "14px",
+                      display: "flex", alignItems: "center", gap: 1.5, p: 1.5, mb: 1.25, borderRadius: "8px",
                       bgcolor: `${color}0D`, border: `1px solid ${color}1F`,
                       transition: `transform .3s ${EASE}, background .3s ease`,
                       "&:hover": { transform: "translateX(4px)", bgcolor: `${color}18` },
                     }}
                   >
-                    <Box sx={{ width: 38, height: 38, display: "grid", placeItems: "center", borderRadius: "12px", bgcolor: `${color}22`, color, flexShrink: 0 }}>
+                    <Box sx={{ width: 38, height: 38, display: "grid", placeItems: "center", borderRadius: "8px", bgcolor: `${color}22`, color, flexShrink: 0 }}>
                       <Icon sx={{ fontSize: 19 }} />
                     </Box>
                     <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -270,10 +270,10 @@ export default function LibraryDashboard() {
                           <CountUp value={value} />
                         </Typography>
                       </Box>
-                      <Box sx={{ height: 5, mt: 0.9, borderRadius: 3, bgcolor: `${color}22`, overflow: "hidden" }}>
+                      <Box sx={{ height: 5, mt: 0.9, borderRadius: 2, bgcolor: `${color}22`, overflow: "hidden" }}>
                         <Box
                           sx={{
-                            height: "100%", width: `${pct}%`, borderRadius: 3, transformOrigin: "left",
+                            height: "100%", width: `${pct}%`, borderRadius: 2, transformOrigin: "left",
                             background: `linear-gradient(90deg,${color},${color}99)`,
                             animation: `${grow} 1s ${EASE} ${400 + i * 100}ms backwards`, ...NO_MOTION,
                           }}
@@ -298,7 +298,7 @@ export default function LibraryDashboard() {
                   onClick={() => navigate(to)}
                   fullWidth
                   sx={{
-                    justifyContent: "flex-start", textAlign: "left", p: 1.25, mb: 1, borderRadius: "14px", textTransform: "none",
+                    justifyContent: "flex-start", textAlign: "left", p: 1.25, mb: 1, borderRadius: "8px", textTransform: "none",
                     color: "#17233b", bgcolor: `${color}0D`, border: `1px solid ${color}22`,
                     transition: `all .3s ${EASE}`,
                     "& .qa-icon": { transition: `all .3s ${EASE}` },
@@ -309,7 +309,7 @@ export default function LibraryDashboard() {
                     },
                   }}
                 >
-                  <Box className="qa-icon" sx={{ width: 36, height: 36, mr: 1.5, display: "grid", placeItems: "center", borderRadius: "11px", bgcolor: `${color}22`, color, flexShrink: 0 }}>
+                  <Box className="qa-icon" sx={{ width: 36, height: 36, mr: 1.5, display: "grid", placeItems: "center", borderRadius: "7px", bgcolor: `${color}22`, color, flexShrink: 0 }}>
                     <Icon sx={{ fontSize: 18 }} />
                   </Box>
                   <Box>

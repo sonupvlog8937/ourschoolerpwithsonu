@@ -1,2 +1,2 @@
-import StudentInfoResource from "./StudentInfoResource";
-export default function Dropout() { return <StudentInfoResource fixedResource="dropout" />; }
+import DropoutPage from "./DropoutPage";
+export default DropoutPage;

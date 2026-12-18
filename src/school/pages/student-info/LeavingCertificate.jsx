@@ -1,2 +1,2 @@
-import StudentInfoResource from "./StudentInfoResource";
-export default function LeavingCertificate() { return <StudentInfoResource fixedResource="leaving-certificate" />; }
+import LeavingCertificatePage from "./LeavingCertificatePage";
+export default LeavingCertificatePage;

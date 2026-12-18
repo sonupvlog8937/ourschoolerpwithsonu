@@ -48,7 +48,7 @@ export default function MarkAbsentUserStatus() {
   };
 
   const cardShell = {
-    borderRadius: "16px",
+    borderRadius: "4px",
     border: "1px solid #ede9fe",
     boxShadow: "0 4px 20px rgba(124,58,237,0.08)",
     height: "100%",
@@ -58,7 +58,7 @@ export default function MarkAbsentUserStatus() {
 
   const fieldSx = {
     "& .MuiOutlinedInput-root": {
-      borderRadius: "10px",
+      borderRadius: "3px",
       fontSize: 13,
       transition: "border-color 0.2s ease",
       "&:hover .MuiOutlinedInput-notchedOutline": { borderColor: "#a78bfa" },
@@ -90,7 +90,7 @@ export default function MarkAbsentUserStatus() {
                     sx={{
                       width: 30,
                       height: 30,
-                      borderRadius: "9px",
+                      borderRadius: "3px",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
@@ -143,7 +143,7 @@ export default function MarkAbsentUserStatus() {
                         textTransform: "none",
                         fontSize: 13,
                         fontWeight: 700,
-                        borderRadius: "10px",
+                        borderRadius: "3px",
                         boxShadow: "0 4px 12px rgba(124,58,237,0.3)",
                         transition: "transform 0.15s ease, box-shadow 0.15s ease",
                         "&:hover": {
@@ -172,7 +172,7 @@ export default function MarkAbsentUserStatus() {
                     sx={{
                       width: 30,
                       height: 30,
-                      borderRadius: "9px",
+                      borderRadius: "3px",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
@@ -232,7 +232,7 @@ export default function MarkAbsentUserStatus() {
                         textTransform: "none",
                         fontSize: 13,
                         fontWeight: 700,
-                        borderRadius: "10px",
+                        borderRadius: "3px",
                         boxShadow: "0 4px 12px rgba(219,39,119,0.3)",
                         transition: "transform 0.15s ease, box-shadow 0.15s ease",
                         "&:hover": {

@@ -49,7 +49,7 @@ const NO_MOTION = { '@media (prefers-reduced-motion: reduce)': { animation: 'non
 const enter = (ms = 0) => ({ animation: `${fadeUp} .5s ${EASE} ${ms}ms backwards`, ...NO_MOTION });
 
 const cardSx = {
-  borderRadius: '16px',
+  borderRadius: '10px',
   border: '1px solid rgba(148,163,184,.18)',
   boxShadow: '0 6px 20px rgba(15,23,42,.05)',
   transition: `transform .35s ${EASE}, box-shadow .35s ${EASE}`,
@@ -131,7 +131,7 @@ function StatCard({ title, value, format, subtitle, icon: Icon, g, delay = 0 }) 
       <Box sx={{ position: 'absolute', top: -28, right: -28, width: 96, height: 96, borderRadius: '50%', bgcolor: 'rgba(255,255,255,.16)' }} />
       <Box sx={{ position: 'absolute', bottom: -36, right: 26, width: 66, height: 66, borderRadius: '50%', bgcolor: 'rgba(255,255,255,.10)' }} />
       <CardContent sx={{ position: 'relative', p: 2.25, '&:last-child': { pb: 2.25 } }}>
-        <Box sx={{ width: 36, height: 36, display: 'grid', placeItems: 'center', borderRadius: '11px', bgcolor: 'rgba(255,255,255,.22)', mb: 1.5 }}>
+        <Box sx={{ width: 36, height: 36, display: 'grid', placeItems: 'center', borderRadius: '7px', bgcolor: 'rgba(255,255,255,.22)', mb: 1.5 }}>
           <Icon sx={{ fontSize: 20 }} />
         </Box>
         <Typography sx={{ fontSize: 22, fontWeight: 800, lineHeight: 1.1, letterSpacing: '-0.02em' }}>
@@ -153,7 +153,7 @@ function AmountRow({ label, value, max, color, index }) {
         py: 1.1,
         px: 0.5,
         borderBottom: '1px solid #f1f5f9',
-        borderRadius: '8px',
+        borderRadius: '5px',
         animation: `${rowIn} .35s ${EASE} ${index * 60}ms backwards`,
         transition: `background .25s ease, transform .25s ${EASE}`,
         '&:hover': { bgcolor: `${color}0D`, transform: 'translateX(3px)' },
@@ -164,12 +164,12 @@ function AmountRow({ label, value, max, color, index }) {
         <Typography sx={{ fontSize: 12, color: '#64748b' }}>{label}</Typography>
         <Typography sx={{ fontSize: 13, fontWeight: 700, color: '#1e293b' }}>{formatCurrency(value)}</Typography>
       </Box>
-      <Box sx={{ height: 4, mt: 0.75, borderRadius: 2, bgcolor: `${color}1A`, overflow: 'hidden' }}>
+      <Box sx={{ height: 4, mt: 0.75, borderRadius: 1.5, bgcolor: `${color}1A`, overflow: 'hidden' }}>
         <Box
           sx={{
             height: '100%',
             width: `${pct}%`,
-            borderRadius: 2,
+            borderRadius: 1.5,
             transformOrigin: 'left',
             background: `linear-gradient(90deg,${color},${color}99)`,
             animation: `${grow} 1s ${EASE} ${300 + index * 90}ms backwards`,
@@ -198,7 +198,7 @@ function AmountCard({ section, data, delay }) {
           background: `linear-gradient(120deg,${g[0]},${g[1]})`,
         }}
       >
-        <Box sx={{ width: 28, height: 28, display: 'grid', placeItems: 'center', borderRadius: '9px', bgcolor: 'rgba(255,255,255,.22)' }}>
+        <Box sx={{ width: 28, height: 28, display: 'grid', placeItems: 'center', borderRadius: '6px', bgcolor: 'rgba(255,255,255,.22)' }}>
           <Icon sx={{ fontSize: 16 }} />
         </Box>
         <Typography sx={{ fontWeight: 700, fontSize: 14 }}>{title}</Typography>
@@ -261,7 +261,7 @@ const InventoryDashboard = () => {
           alignItems: 'center',
           mb: 3,
           p: 2.5,
-          borderRadius: '18px',
+          borderRadius: '10px',
           color: '#fff',
           background: 'linear-gradient(120deg,#0ea5e9 0%,#6366f1 40%,#a855f7 70%,#ec4899 100%)',
           backgroundSize: '200% 200%',
@@ -286,7 +286,7 @@ const InventoryDashboard = () => {
             onClick={fetchAll}
             size="small"
             sx={{
-              color: '#fff', fontSize: 12, fontWeight: 600, textTransform: 'none', borderRadius: '10px',
+              color: '#fff', fontSize: 12, fontWeight: 600, textTransform: 'none', borderRadius: '6px',
               bgcolor: 'rgba(255,255,255,.18)', border: '1px solid rgba(255,255,255,.4)', backdropFilter: 'blur(6px)',
               transition: `all .25s ${EASE}`,
               '&:hover': { bgcolor: 'rgba(255,255,255,.3)', transform: 'translateY(-2px)', '& svg': { transform: 'rotate(180deg)' } },
@@ -298,7 +298,7 @@ const InventoryDashboard = () => {
             startIcon={<AddIcon sx={{ fontSize: 16 }} />}
             size="small"
             sx={{
-              bgcolor: '#fff', color: '#059669', fontSize: 12, fontWeight: 700, textTransform: 'none', borderRadius: '10px',
+              bgcolor: '#fff', color: '#059669', fontSize: 12, fontWeight: 700, textTransform: 'none', borderRadius: '6px',
               boxShadow: '0 6px 16px rgba(0,0,0,.15)', transition: `all .25s ${EASE}`,
               '&:hover': { bgcolor: '#ecfdf5', transform: 'translateY(-2px)', boxShadow: '0 10px 22px rgba(0,0,0,.2)' },
             }}
@@ -309,7 +309,7 @@ const InventoryDashboard = () => {
             startIcon={<AddIcon sx={{ fontSize: 16 }} />}
             size="small"
             sx={{
-              bgcolor: '#fff', color: '#e11d48', fontSize: 12, fontWeight: 700, textTransform: 'none', borderRadius: '10px',
+              bgcolor: '#fff', color: '#e11d48', fontSize: 12, fontWeight: 700, textTransform: 'none', borderRadius: '6px',
               boxShadow: '0 6px 16px rgba(0,0,0,.15)', transition: `all .25s ${EASE}`,
               '&:hover': { bgcolor: '#fff1f2', transform: 'translateY(-2px)', boxShadow: '0 10px 22px rgba(0,0,0,.2)' },
             }}
@@ -322,8 +322,8 @@ const InventoryDashboard = () => {
       {loading && (
         <LinearProgress
           sx={{
-            mb: 2, height: 5, borderRadius: 3, bgcolor: '#e2e8f0',
-            '& .MuiLinearProgress-bar': { background: 'linear-gradient(90deg,#6366f1,#ec4899,#f97316)', borderRadius: 3 },
+            mb: 2, height: 5, borderRadius: 2, bgcolor: '#e2e8f0',
+            '& .MuiLinearProgress-bar': { background: 'linear-gradient(90deg,#6366f1,#ec4899,#f97316)', borderRadius: 2 },
           }}
         />
       )}
@@ -388,7 +388,7 @@ const InventoryDashboard = () => {
       <Card sx={{ ...cardSx, ...enter(540), mb: 2 }}>
         <CardContent sx={{ p: 2.5 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-            <Box sx={{ width: 4, height: 16, borderRadius: 2, background: 'linear-gradient(180deg,#6366f1,#ec4899)' }} />
+            <Box sx={{ width: 4, height: 16, borderRadius: 1.5, background: 'linear-gradient(180deg,#6366f1,#ec4899)' }} />
             <Typography sx={{ fontWeight: 700, fontSize: 15, color: '#1e293b' }}>Quick Actions</Typography>
           </Box>
           <Grid container spacing={1.5}>
@@ -402,7 +402,7 @@ const InventoryDashboard = () => {
                     fontSize: 12,
                     fontWeight: 600,
                     textTransform: 'none',
-                    borderRadius: '12px',
+                    borderRadius: '8px',
                     color,
                     bgcolor: `${color}12`,
                     border: `1px solid ${color}30`,

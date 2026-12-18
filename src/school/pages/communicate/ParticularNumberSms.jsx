@@ -1,2 +1,2 @@
-import CommunicationPage from "./CommunicationPage";
-export default function ParticularNumberSms() { return <CommunicationPage resource="particular-number-sms" />; }
+import ParticularMessage from "./ParticularMessage";
+export default function ParticularNumberSms() { return <ParticularMessage resource="particular-number-sms" />; }

@@ -164,7 +164,7 @@ function StatCard({ label, value, Icon, from, to, delay, loading, footer }) {
         position: "relative",
         overflow: "hidden",
         minHeight: 92,
-        borderRadius: "14px",
+        borderRadius: "8px",
         border: "1px solid rgba(148,163,184,.16)",
         boxShadow: `0 4px 14px ${from}14`,
         background: `linear-gradient(135deg, #ffffff 55%, ${from}14 100%)`,
@@ -201,7 +201,7 @@ function StatCard({ label, value, Icon, from, to, delay, loading, footer }) {
               flexShrink: 0,
               width: 34,
               height: 34,
-              borderRadius: "11px",
+              borderRadius: "7px",
               display: "grid",
               placeItems: "center",
               color: "#fff",
@@ -224,7 +224,7 @@ const selectMenuProps = {
   PaperProps: {
     sx: {
       mt: 0.5,
-      borderRadius: "12px",
+      borderRadius: "8px",
       boxShadow: "0 12px 30px rgba(15,23,42,.14)",
       "& .MuiMenuItem-root": { fontSize: 12, transition: "background .2s ease" },
       "& .MuiMenuItem-root.Mui-selected": { bgcolor: "#eef2ff", color: "#4338ca", fontWeight: 600 },
@@ -235,7 +235,7 @@ const selectMenuProps = {
 const filterSelectSx = {
   minWidth: 130,
   fontSize: 12,
-  borderRadius: "10px",
+  borderRadius: "6px",
   bgcolor: "#f8fafc",
   transition: "box-shadow .3s ease, background .3s ease",
   "& fieldset": { borderColor: "#e2e8f0", transition: "border-color .3s ease" },
@@ -251,7 +251,7 @@ const pill = (bg, color, extra = {}) => ({
   gap: 0.6,
   px: 1,
   py: 0.25,
-  borderRadius: "20px",
+  borderRadius: "12px",
   fontSize: 10.5,
   fontWeight: 700,
   whiteSpace: "nowrap",
@@ -298,7 +298,7 @@ export default function UserActivityDashboard() {
     textTransform: "none",
     fontSize: 11,
     fontWeight: 600,
-    borderRadius: "10px",
+    borderRadius: "6px",
     px: 1.5,
     py: 0.3,
     bgcolor: "rgba(255,255,255,.16)",
@@ -325,7 +325,7 @@ export default function UserActivityDashboard() {
           position: "relative",
           overflow: "hidden",
           color: "#fff",
-          borderRadius: "18px",
+          borderRadius: "10px",
           border: "none",
           background: "linear-gradient(120deg, #0ea5e9 0%, #4f46e5 40%, #9333ea 75%, #ec4899 100%)",
           backgroundSize: "220% 220%",
@@ -377,7 +377,7 @@ export default function UserActivityDashboard() {
                   sx={{
                     width: 38,
                     height: 38,
-                    borderRadius: "12px",
+                    borderRadius: "8px",
                     display: "grid",
                     placeItems: "center",
                     bgcolor: "rgba(255,255,255,.2)",
@@ -407,7 +407,7 @@ export default function UserActivityDashboard() {
                   color: "#4338ca",
                   fontSize: 12,
                   fontWeight: 600,
-                  borderRadius: "10px",
+                  borderRadius: "6px",
                   boxShadow: "0 6px 16px rgba(15,23,42,.16)",
                   transition: `transform .3s ${EASE}, box-shadow .3s ${EASE}`,
                   "& fieldset": { border: 0 },
@@ -428,7 +428,7 @@ export default function UserActivityDashboard() {
                 sx={{
                   width: 34,
                   height: 34,
-                  borderRadius: "10px",
+                  borderRadius: "6px",
                   color: "#fff",
                   bgcolor: "rgba(255,255,255,.2)",
                   border: "1px solid rgba(255,255,255,.3)",
@@ -450,7 +450,7 @@ export default function UserActivityDashboard() {
             mb: 2,
             px: 2,
             py: 1,
-            borderRadius: "12px",
+            borderRadius: "8px",
             bgcolor: "#fff1f2",
             color: "#be123c",
             border: "1px solid #fecdd3",
@@ -479,12 +479,12 @@ export default function UserActivityDashboard() {
             footer={
               key === "active" && !isInitialLoading ? (
                 <Box sx={{ mt: 0.75 }}>
-                  <Box sx={{ height: 4, borderRadius: 4, bgcolor: "#e2f5ea", overflow: "hidden" }}>
+                  <Box sx={{ height: 4, borderRadius: 2.5, bgcolor: "#e2f5ea", overflow: "hidden" }}>
                     <Box
                       sx={{
                         height: "100%",
                         width: `${utilization || 0}%`,
-                        borderRadius: 4,
+                        borderRadius: 2.5,
                         transformOrigin: "left",
                         background: `linear-gradient(90deg, ${from}, ${to})`,
                         animation: `${growX} .9s ${EASE} .5s backwards`,
@@ -505,7 +505,7 @@ export default function UserActivityDashboard() {
         sx={{
           ...enter(340),
           mb: 2.5,
-          borderRadius: "18px",
+          borderRadius: "10px",
           border: "1px solid rgba(148,163,184,.18)",
           boxShadow: "0 10px 30px rgba(79,70,229,.08)",
           bgcolor: "rgba(255,255,255,.92)",
@@ -519,7 +519,7 @@ export default function UserActivityDashboard() {
                 sx={{
                   width: 28,
                   height: 28,
-                  borderRadius: "9px",
+                  borderRadius: "6px",
                   display: "grid",
                   placeItems: "center",
                   color: "#fff",
@@ -554,7 +554,7 @@ export default function UserActivityDashboard() {
               overflowX: "auto",
               pb: 0.5,
               "&::-webkit-scrollbar": { height: 6 },
-              "&::-webkit-scrollbar-thumb": { background: "linear-gradient(135deg,#a5b4fc,#f9a8d4)", borderRadius: 6 },
+              "&::-webkit-scrollbar-thumb": { background: "linear-gradient(135deg,#a5b4fc,#f9a8d4)", borderRadius: 3.5 },
             }}
           >
             {isInitialLoading ? (
@@ -572,7 +572,7 @@ export default function UserActivityDashboard() {
                   minWidth: dense ? daily.length * 22 : "auto",
                   backgroundImage: "repeating-linear-gradient(to top, #eef2f7 0, #eef2f7 1px, transparent 1px, transparent 38px)",
                   backgroundPosition: "0 -20px",
-                  borderRadius: "8px",
+                  borderRadius: "5px",
                 }}
               >
                 {daily.map((item, index) => {
@@ -623,7 +623,7 @@ export default function UserActivityDashboard() {
         sx={{
           ...enter(420),
           overflow: "hidden",
-          borderRadius: "18px",
+          borderRadius: "10px",
           border: "1px solid rgba(148,163,184,.18)",
           boxShadow: "0 10px 30px rgba(79,70,229,.08)",
           bgcolor: "rgba(255,255,255,.92)",
@@ -695,7 +695,7 @@ export default function UserActivityDashboard() {
                 "&:focus-within": { maxWidth: 420 },
                 "& .MuiInputBase-input": { fontSize: 12 },
                 "& .MuiOutlinedInput-root": {
-                  borderRadius: "10px",
+                  borderRadius: "6px",
                   bgcolor: "#f8fafc",
                   transition: "background .3s ease, box-shadow .3s ease",
                   "& fieldset": { borderColor: "#e2e8f0", transition: "border-color .3s ease" },
@@ -712,10 +712,10 @@ export default function UserActivityDashboard() {
           sx={{
             m: 1.5,
             overflowX: "auto",
-            borderRadius: "12px",
+            borderRadius: "8px",
             border: "1px solid #eef2f7",
             "&::-webkit-scrollbar": { height: 8 },
-            "&::-webkit-scrollbar-thumb": { background: "linear-gradient(135deg,#a5b4fc,#f9a8d4)", borderRadius: 8 },
+            "&::-webkit-scrollbar-thumb": { background: "linear-gradient(135deg,#a5b4fc,#f9a8d4)", borderRadius: 4.5 },
           }}
         >
           <Table size="small">
@@ -849,12 +849,12 @@ export default function UserActivityDashboard() {
                       <TableCell sx={{ fontWeight: 600, color: "#059669 !important" }}>{item.active || 0}</TableCell>
                       <TableCell sx={{ minWidth: 160 }}>
                         <Stack direction="row" alignItems="center" gap={1}>
-                          <Box sx={{ flex: 1, height: 6, borderRadius: 6, bgcolor: "#f1f5f9", overflow: "hidden" }}>
+                          <Box sx={{ flex: 1, height: 6, borderRadius: 3.5, bgcolor: "#f1f5f9", overflow: "hidden" }}>
                             <Box
                               sx={{
                                 height: "100%",
                                 width: `${pct}%`,
-                                borderRadius: 6,
+                                borderRadius: 3.5,
                                 transformOrigin: "left",
                                 background: `linear-gradient(90deg, ${t1}, ${t2})`,
                                 animation: `${growX} .9s ${EASE} ${Math.min(index * 60, 500) + 150}ms backwards`,
@@ -881,7 +881,7 @@ export default function UserActivityDashboard() {
                           mb: 1.25,
                           width: 52,
                           height: 52,
-                          borderRadius: "16px",
+                          borderRadius: "10px",
                           display: "grid",
                           placeItems: "center",
                           color: "#6366f1",

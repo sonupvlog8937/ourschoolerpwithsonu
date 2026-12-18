@@ -25,8 +25,8 @@ import academicModuleReducer from "./academicModuleSlice";
 import sectionsReducer from "./sectionSlice";
 import communicationReducer from "./communicationSlice";
 import campusFeedReducer from "./campusFeedSlice";
+import eventReducer from "./eventSlice";
 import studentProfileReducer from "./studentProfileSlice";
-import studentActivityReducer from "./studentActivitySlice";
 import studentInfoReducer from "./studentInfoSlice";
 import studentFeeReducer from "./studentFeeSlice";
 import studentBankReducer from "./studentBankSlice";
@@ -37,6 +37,46 @@ import humanResourceReducer from "./humanResourceSlice";
 import leaveReducer from "./leaveSlice";
 import timetableReducer from "./timetableSlice";
 import reportReducer from "./reportSlice";
+import reportDownloadReducer from "./reportDownloadSlice";
+import campusFeedEngagementReducer from "./campusFeedEngagementSlice";
+import studentLeaveReportReducer from "./studentLeaveReportSlice";
+import studentLeaveConsumptionReducer from "./studentLeaveConsumptionSlice";
+import receiptWiseFeeReportReducer from "./receiptWiseFeeReportSlice";
+import feeCollectedReportReducer from "./feeCollectedReportSlice";
+import feeDiscountReportReducer from "./feeDiscountReportSlice";
+import feeTypeTermWiseReportReducer from "./feeTypeTermWiseReportSlice";
+import datewiseFeeCollectedReportReducer from "./datewiseFeeCollectedReportSlice";
+import termwiseFeeCollectedReportReducer from "./termwiseFeeCollectedReportSlice";
+import feeBalanceReportReducer from "./feeBalanceReportSlice";
+import termwiseBalanceReportReducer from "./termwiseBalanceReportSlice";
+import feeTypeTermwiseBalanceReportReducer from "./feeTypeTermwiseBalanceReportSlice";
+import feeAdjustmentReportReducer from "./feeAdjustmentReportSlice";
+import classwiseBalanceSummaryReportReducer from "./classwiseBalanceSummaryReportSlice";
+import termWiseFeeReportReducer from "./termWiseFeeReportSlice";
+import studentMoreBalanceReportReducer from "./studentMoreBalanceReportSlice";
+import feeDueDateReportReducer from "./feeDueDateReportSlice";
+import feeRebateReportReducer from "./feeRebateReportSlice";
+import deletedFeeReceiptReportReducer from "./deletedFeeReceiptReportSlice";
+import sellSummaryReportReducer from "./sellSummaryReportSlice";
+import purchaseSummaryReportReducer from "./purchaseSummaryReportSlice";
+import inventoryStockReportReducer from "./inventoryStockReportSlice";
+import routeStudentReportReducer from "./routeStudentReportSlice";
+import transportStoppageFeeReportReducer from "./transportStoppageFeeReportSlice";
+import classwiseAttendanceReportReducer from "./classwiseAttendanceReportSlice";
+import sectionwiseAttendanceReportReducer from "./sectionwiseAttendanceReportSlice";
+import studentAttendanceReportReducer from "./studentAttendanceReportSlice";
+import houseWiseStudentReportReducer from "./houseWiseStudentReportSlice";
+import attendanceWorkingDaysReportReducer from "./attendanceWorkingDaysReportSlice";
+import staffAttendanceReportReducer from "./staffAttendanceReportSlice";
+import daywiseStaffAttendanceReportReducer from "./daywiseStaffAttendanceReportSlice";
+import staffLeaveReportReducer from "./staffLeaveReportSlice";
+import diseReligionReportReducer from "./diseReligionReportSlice";
+import diseCategoryReportReducer from "./diseCategoryReportSlice";
+import diseGenderReportReducer from "./diseGenderReportSlice";
+import hobbyClubReportReducer from "./hobbyClubReportSlice";
+import messageReportReducer from "./messageReportSlice";
+import totalAdmissionCurrentAcyReportReducer from "./totalAdmissionCurrentAcyReportSlice";
+import rbacReducer from "./rbacSlice";
 import transportReducer from "./transportSlice";
 import hostelReducer from "./hostelSlice";
 import libraryResourceReducer from "./libraryResourceSlice";
@@ -45,10 +85,22 @@ import academicContentReducer from "./academicContentSlice";
 import importExportReducer from "./importExportSlice";
 import accessControlReducer from "./accessControlSlice";
 import parentAccountReducer from "./parentAccountSlice";
+import myProfileReducer from "./myProfileSlice";
 import websiteConfigurationReducer from "./websiteConfigurationSlice";
 import behaviourReducer from "./behaviourSlice";
 import curriculumPlanningReducer from "./curriculumPlanningSlice";
 import examReducer from "./examSlice";
+import activityComplaintTypeReducer from "./activityComplaintTypeSlice";
+import activityComplaintBookReducer from "./activityComplaintBookSlice";
+import activityPostalReducer from "./activityPostalSlice";
+import activityVisitorPurposeReducer from "./activityVisitorPurposeSlice";
+import activityVisitorsBookReducer from "./activityVisitorsBookSlice";
+import activityGatePassReducer from "./activityGatePassSlice";
+import activityAdmissionQueryReducer from "./activityAdmissionQuerySlice";
+import activitySeatMatrixReducer from "./activitySeatMatrixSlice";
+import activityStudentRegistrationReducer from "./activityStudentRegistrationSlice";
+import activityStudentIdCardReducer from "./activityStudentIdCardSlice";
+import activityAchievementReducer from "./activityAchievementSlice";
 
 export default configureStore({
     reducer: {
@@ -78,8 +130,8 @@ export default configureStore({
         sections: sectionsReducer,
         communication: communicationReducer,
         campusFeed: campusFeedReducer,
+        events: eventReducer,
         studentProfile: studentProfileReducer,
-        studentActivity: studentActivityReducer,
         studentInfo: studentInfoReducer,
         studentFee: studentFeeReducer,
         studentBank: studentBankReducer,
@@ -90,6 +142,46 @@ export default configureStore({
         leave: leaveReducer,
         timetable: timetableReducer,
         report: reportReducer,
+        reportDownload: reportDownloadReducer,
+        campusFeedEngagement: campusFeedEngagementReducer,
+        studentLeaveReport: studentLeaveReportReducer,
+        studentLeaveConsumption: studentLeaveConsumptionReducer,
+        receiptWiseFeeReport: receiptWiseFeeReportReducer,
+        feeCollectedReport: feeCollectedReportReducer,
+        feeDiscountReport: feeDiscountReportReducer,
+        feeTypeTermWiseReport: feeTypeTermWiseReportReducer,
+        datewiseFeeCollectedReport: datewiseFeeCollectedReportReducer,
+        termwiseFeeCollectedReport: termwiseFeeCollectedReportReducer,
+        feeBalanceReport: feeBalanceReportReducer,
+        termwiseBalanceReport: termwiseBalanceReportReducer,
+        feeTypeTermwiseBalanceReport: feeTypeTermwiseBalanceReportReducer,
+        feeAdjustmentReport: feeAdjustmentReportReducer,
+        classwiseBalanceSummaryReport: classwiseBalanceSummaryReportReducer,
+        termWiseFeeReport: termWiseFeeReportReducer,
+        studentMoreBalanceReport: studentMoreBalanceReportReducer,
+        feeDueDateReport: feeDueDateReportReducer,
+        feeRebateReport: feeRebateReportReducer,
+        deletedFeeReceiptReport: deletedFeeReceiptReportReducer,
+        sellSummaryReport: sellSummaryReportReducer,
+        purchaseSummaryReport: purchaseSummaryReportReducer,
+        inventoryStockReport: inventoryStockReportReducer,
+        routeStudentReport: routeStudentReportReducer,
+        transportStoppageFeeReport: transportStoppageFeeReportReducer,
+        classwiseAttendanceReport: classwiseAttendanceReportReducer,
+        sectionwiseAttendanceReport: sectionwiseAttendanceReportReducer,
+        studentAttendanceReport: studentAttendanceReportReducer,
+        houseWiseStudentReport: houseWiseStudentReportReducer,
+        attendanceWorkingDaysReport: attendanceWorkingDaysReportReducer,
+        staffAttendanceReport: staffAttendanceReportReducer,
+        daywiseStaffAttendanceReport: daywiseStaffAttendanceReportReducer,
+        staffLeaveReport: staffLeaveReportReducer,
+        diseReligionReport: diseReligionReportReducer,
+        diseCategoryReport: diseCategoryReportReducer,
+        diseGenderReport: diseGenderReportReducer,
+        hobbyClubReport: hobbyClubReportReducer,
+        messageReport: messageReportReducer,
+        totalAdmissionCurrentAcyReport: totalAdmissionCurrentAcyReportReducer,
+        rbac: rbacReducer,
         transport: transportReducer,
         hostel: hostelReducer,
         libraryResource: libraryResourceReducer,
@@ -98,9 +190,21 @@ export default configureStore({
         importExport: importExportReducer,
         accessControl: accessControlReducer,
         parentAccount: parentAccountReducer,
+        myProfile: myProfileReducer,
         websiteConfiguration: websiteConfigurationReducer,
         behaviour: behaviourReducer,
         curriculumPlanning: curriculumPlanningReducer,
         exam: examReducer,
+        activityComplaintType: activityComplaintTypeReducer,
+        activityComplaintBook: activityComplaintBookReducer,
+        activityPostal: activityPostalReducer,
+        activityVisitorPurpose: activityVisitorPurposeReducer,
+        activityVisitorsBook: activityVisitorsBookReducer,
+        activityGatePass: activityGatePassReducer,
+        activityAdmissionQuery: activityAdmissionQueryReducer,
+        activitySeatMatrix: activitySeatMatrixReducer,
+        activityStudentRegistration: activityStudentRegistrationReducer,
+        activityStudentIdCard: activityStudentIdCardReducer,
+        activityAchievement: activityAchievementReducer,
     }
 });

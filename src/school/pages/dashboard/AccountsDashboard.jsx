@@ -66,7 +66,7 @@ const GRADIENTS = [
 ];
 
 const cardSx = {
-  borderRadius: "18px",
+  borderRadius: "10px",
   border: "1px solid rgba(148,163,184,.18)",
   boxShadow: "0 6px 20px rgba(15,23,42,.05)",
   transition: `transform .35s ${EASE}, box-shadow .35s ${EASE}`,
@@ -220,7 +220,7 @@ export default function AccountsDashboard() {
               textTransform: "none",
               fontSize: 12,
               fontWeight: 600,
-              borderRadius: "10px",
+              borderRadius: "6px",
               px: 2,
               transition: `transform .25s ${EASE}, box-shadow .25s ${EASE}`,
               "&:hover": { transform: "translateY(-2px)", boxShadow: "0 10px 22px rgba(16,185,129,.45)" },
@@ -238,7 +238,7 @@ export default function AccountsDashboard() {
               textTransform: "none",
               fontSize: 12,
               fontWeight: 600,
-              borderRadius: "10px",
+              borderRadius: "6px",
               px: 2,
               transition: `all .25s ${EASE}`,
               "&:hover": { borderColor: "#e11d48", bgcolor: "#fff1f2", transform: "translateY(-2px)" },
@@ -278,7 +278,7 @@ export default function AccountsDashboard() {
                             sx={{
                               width: 28,
                               height: 28,
-                              borderRadius: "9px",
+                              borderRadius: "6px",
                               bgcolor: f.color,
                               color: "#fff",
                               display: "grid",
@@ -385,10 +385,10 @@ export default function AccountsDashboard() {
                     sx={{
                       mt: 0.5,
                       height: 7,
-                      borderRadius: 4,
+                      borderRadius: 2.5,
                       bgcolor: "#ede9fe",
                       "& .MuiLinearProgress-bar": {
-                        borderRadius: 4,
+                        borderRadius: 2.5,
                         background: "linear-gradient(90deg,#8b5cf6,#ec4899,#f97316)",
                         transition: "transform 1.2s cubic-bezier(.2,.8,.2,1)",
                       },
@@ -419,7 +419,7 @@ export default function AccountsDashboard() {
                           gap: 1.25,
                           p: 1,
                           mx: -1,
-                          borderRadius: "12px",
+                          borderRadius: "8px",
                           transition: "background .25s ease, transform .25s ease",
                           "&:hover": { bgcolor: "#f8fafc", transform: "translateX(3px)" },
                         }}
@@ -428,7 +428,7 @@ export default function AccountsDashboard() {
                           sx={{
                             width: 34,
                             height: 34,
-                            borderRadius: "11px",
+                            borderRadius: "7px",
                             color: "#fff",
                             fontWeight: 700,
                             fontSize: 13,
@@ -505,7 +505,7 @@ function StatCard({ icon, label, value, g }) {
           sx={{
             width: 34,
             height: 34,
-            borderRadius: "11px",
+            borderRadius: "7px",
             bgcolor: "rgba(255,255,255,.22)",
             backdropFilter: "blur(4px)",
             display: "grid",
@@ -533,7 +533,7 @@ function SummaryItem({ icon, label, value, color }) {
           sx={{
             width: 28,
             height: 28,
-            borderRadius: "9px",
+            borderRadius: "6px",
             display: "grid",
             placeItems: "center",
             color,
@@ -560,7 +560,7 @@ function QuickActionButton({ label, color, icon, onClick }) {
       sx={{
         p: 1.5,
         textAlign: "center",
-        borderRadius: "14px",
+        borderRadius: "8px",
         cursor: "pointer",
         color,
         background: `linear-gradient(160deg,${color}14,${color}26)`,
@@ -592,10 +592,10 @@ function IncomeExpenseRow({ label, cashAmount, bankAmount, total }) {
         <Typography sx={{ fontSize: 13, fontWeight: 700, color: "#1e293b" }}>{formatCurrency(total)}</Typography>
       </Box>
       <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 0.75, mt: 0.25 }}>
-        <Box sx={{ px: 0.75, borderRadius: "6px", bgcolor: "#10b9811A", color: "#059669", fontSize: 9.5, fontWeight: 600 }}>
+        <Box sx={{ px: 0.75, borderRadius: "4px", bgcolor: "#10b9811A", color: "#059669", fontSize: 9.5, fontWeight: 600 }}>
           Cash {formatCurrency(cashAmount)}
         </Box>
-        <Box sx={{ px: 0.75, borderRadius: "6px", bgcolor: "#3b82f61A", color: "#2563eb", fontSize: 9.5, fontWeight: 600 }}>
+        <Box sx={{ px: 0.75, borderRadius: "4px", bgcolor: "#3b82f61A", color: "#2563eb", fontSize: 9.5, fontWeight: 600 }}>
           Bank {formatCurrency(bankAmount)}
         </Box>
       </Box>
@@ -612,7 +612,7 @@ function BalanceRow({ emoji, title, sub, amount, g }) {
         gap: 1.5,
         p: 1,
         mx: -1,
-        borderRadius: "12px",
+        borderRadius: "8px",
         transition: "background .25s ease, transform .25s ease",
         "&:hover": { bgcolor: "#f8fafc", transform: "translateX(3px)" },
       }}
@@ -621,7 +621,7 @@ function BalanceRow({ emoji, title, sub, amount, g }) {
         sx={{
           width: 34,
           height: 34,
-          borderRadius: "11px",
+          borderRadius: "7px",
           display: "grid",
           placeItems: "center",
           fontSize: 16,

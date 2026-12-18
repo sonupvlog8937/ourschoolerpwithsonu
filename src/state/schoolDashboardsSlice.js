@@ -2,7 +2,7 @@ import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import axios from "axios";
 import { baseUrl } from "../environment";
 
-const dashboardTypes = ["follow-up", "complaint", "visitor", "chat", "user-activity"];
+const dashboardTypes = ["common", "analytics", "follow-up", "complaint", "visitor", "chat", "user-activity"];
 
 export const fetchSchoolDashboard = createAsyncThunk(
   "schoolDashboards/fetch",

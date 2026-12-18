@@ -84,6 +84,50 @@ const fields = {
 
 const pretty = (value) => value.replace(/([A-Z])/g, " $1").replace(/^./, (char) => char.toUpperCase());
 
+const UI_ACCENT = "#f26522";
+const UPGRADE_SX = {
+  animation: "rptFadeUp .35s ease backwards",
+  "@keyframes rptFadeUp": { from: { opacity: 0, transform: "translateY(6px)" }, to: { opacity: 1, transform: "translateY(0)" } },
+  scrollBehavior: "smooth",
+  "& .MuiButton-root": { borderRadius: "2px", fontSize: 11.5, fontWeight: 600, transition: "all .2s ease" },
+  "& .MuiButton-root:active": { transform: "scale(.97)" },
+  "& .MuiButton-contained": {
+    backgroundImage: `linear-gradient(135deg, ${UI_ACCENT}, #db2777)`,
+    boxShadow: "0 2px 6px rgba(0,0,0,.15)",
+    "&:hover": { transform: "translateY(-1px)", boxShadow: "0 4px 12px rgba(0,0,0,.22)", filter: "brightness(1.06)" },
+    "&.Mui-disabled": { backgroundImage: "none", boxShadow: "none", transform: "none", filter: "none" },
+  },
+  "& .MuiButton-outlined:hover": { transform: "translateY(-1px)", boxShadow: "0 3px 8px rgba(0,0,0,.1)" },
+  "& .MuiPaper-root, & .MuiCard-root": { borderRadius: "2px", transition: "box-shadow .25s ease" },
+  "& .MuiOutlinedInput-root": {
+    borderRadius: "2px", fontSize: 11.5, transition: "box-shadow .2s ease, background-color .2s ease",
+    "&:hover": { backgroundColor: "#faf5ff" },
+    "&.Mui-focused": { backgroundColor: "#fff", boxShadow: `0 0 0 3px ${UI_ACCENT}26` },
+  },
+  "& .MuiInputBase-input, & .MuiMenuItem-root, & .MuiFormLabel-root": { fontSize: 11.5 },
+  "& .MuiChip-root": { borderRadius: "2px", fontWeight: 600 },
+  "& .MuiCheckbox-root": { transition: "transform .15s ease", "&:hover": { transform: "scale(1.12)" } },
+  "& .MuiTableBody-root .MuiTableRow-root": { transition: "background-color .15s ease, box-shadow .15s ease" },
+  "& .MuiTableBody-root .MuiTableRow-root:hover > .MuiTableCell-root:first-of-type": { boxShadow: `inset 3px 0 0 ${UI_ACCENT}` },
+  "& .MuiTableBody-root .MuiTableRow-root:nth-of-type(even):not(.Mui-selected)": { backgroundColor: "#f8fafc" },
+  "& .MuiTableBody-root .MuiTableRow-root:hover:not(.Mui-selected)": { backgroundColor: "#eef4ff" },
+  "& .MuiTableHead-root .MuiTableCell-root:nth-of-type(6n+1)": { backgroundColor: "#4f46e5 !important" },
+  "& .MuiTableHead-root .MuiTableCell-root:nth-of-type(6n+2)": { backgroundColor: "#7c3aed !important" },
+  "& .MuiTableHead-root .MuiTableCell-root:nth-of-type(6n+3)": { backgroundColor: "#db2777 !important" },
+  "& .MuiTableHead-root .MuiTableCell-root:nth-of-type(6n+4)": { backgroundColor: "#ea580c !important" },
+  "& .MuiTableHead-root .MuiTableCell-root:nth-of-type(6n+5)": { backgroundColor: "#0d9488 !important" },
+  "& .MuiTableHead-root .MuiTableCell-root:nth-of-type(6n+6)": { backgroundColor: "#2563eb !important" },
+  "& .MuiTableHead-root .MuiTableCell-root": { color: "#ffffff !important", fontWeight: 600, letterSpacing: ".2px", borderBottomColor: "transparent !important", position: "sticky", top: 0, zIndex: 2 },
+  "& .MuiTableHead-root .MuiTableCell-root .MuiTypography-root, & .MuiTableHead-root .MuiTableSortLabel-root, & .MuiTableHead-root .MuiTableSortLabel-root:hover, & .MuiTableHead-root .MuiTableSortLabel-root.Mui-active": { color: "#ffffff !important" },
+  "& .MuiTableHead-root .MuiTableSortLabel-icon": { color: "#fde68a !important" },
+  "& .MuiTableHead-root .MuiCheckbox-root": { color: "#e0e7ff !important" },
+  "& .MuiTableHead-root .MuiCheckbox-root.Mui-checked, & .MuiTableHead-root .MuiCheckbox-root.MuiCheckbox-indeterminate": { color: "#fde68a !important" },
+  "& .MuiTableContainer-root": { maxHeight: "72vh", scrollbarWidth: "thin", scrollbarColor: `${UI_ACCENT} #f1f5f9` },
+  "& .MuiTableContainer-root::-webkit-scrollbar": { height: 8, width: 8 },
+  "& .MuiTableContainer-root::-webkit-scrollbar-track": { background: "#f1f5f9" },
+  "& .MuiTableContainer-root::-webkit-scrollbar-thumb": { background: `linear-gradient(180deg, ${UI_ACCENT}, #db2777)`, borderRadius: "2px" },
+};
+
 export default function ReportResource({ fixedResource }) {
   const params = useParams();
   const resource = fixedResource || params.resource || "downloads";
@@ -105,7 +149,7 @@ export default function ReportResource({ fixedResource }) {
   };
 
   return (
-    <Box sx={{ p: { xs: 2, md: 4 }, background: "#f3f5f9", minHeight: "calc(100vh - 64px)" }}>
+    <Box sx={{ ...UPGRADE_SX, p: { xs: 2, md: 4 }, background: "linear-gradient(135deg,#f5f3ff 0%,#f0f9ff 50%,#fff7ed 100%)", minHeight: "calc(100vh - 64px)" }}>
       <Card sx={{ maxWidth: 1260, mx: "auto" }}>
         <CardContent>
           <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" alignItems={{ sm: "center" }} gap={1}>
@@ -118,8 +162,8 @@ export default function ReportResource({ fixedResource }) {
 
           <Stack direction={{ xs: "column", sm: "row" }} gap={2} sx={{ my: 2 }}>
             {Object.entries(summary || {}).map(([key, value]) => (
-              <Box key={key} sx={{ flex: 1, p: 1.5, borderRadius: 1, background: "#f7f9fc" }}>
-                <Typography fontSize={12} color="text.secondary">{pretty(key)}</Typography>
+              <Box key={key} sx={{ flex: 1, p: 1.5, borderRadius: "2px", background: "#f7f9fc" }}>
+                <Typography fontSize={11.5} color="text.secondary">{pretty(key)}</Typography>
                 <Typography fontWeight={700}>{value}</Typography>
               </Box>
             ))}

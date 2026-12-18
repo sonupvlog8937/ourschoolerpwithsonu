@@ -1,2 +1,2 @@
-import StudentInfoResource from "./StudentInfoResource";
-export default function AttendanceMessage() { return <StudentInfoResource fixedResource="attendance-message" />; }
+import AttendanceMessagePage from "./AttendanceMessagePage";
+export default AttendanceMessagePage;

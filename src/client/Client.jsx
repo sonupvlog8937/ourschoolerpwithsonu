@@ -5,24 +5,26 @@ import { Box } from "@mui/material";
 import { useTheme } from "@emotion/react";
 
 export default function Client() {
+  const theme = useTheme();
+  const location = useLocation();
+  const isLoginOrRegister =
+    location.pathname === "/login" ||
+    location.pathname === "/register" ||
+    location.pathname === "/forgot-password";
 
-const theme = useTheme();
-const location = useLocation();
-const isLanding = location.pathname === "/" || location.pathname === "/home";
-const isLoginOrRegister = location.pathname === "/login" || location.pathname === "/register" || location.pathname === "/forgot-password";
   return (
     <>
-      {!isLanding && <Navbar />}
+      <Navbar />
       <Box
         component="main"
         sx={{
-          minHeight: isLoginOrRegister ? "auto" : "calc(100vh - 70px)",
+          minHeight: isLoginOrRegister ? "auto" : "calc(100vh - 68px)",
           backgroundColor: theme.palette.background.default,
         }}
       >
         <Outlet />
       </Box>
-      {!isLanding && <Footer />}
+      {!isLoginOrRegister && <Footer />}
     </>
   );
 }

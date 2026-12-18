@@ -4,13 +4,10 @@ import { useNavigate } from "react-router-dom";
 import {
   Box,
   Button,
-  Card,
-  CardContent,
   TextField,
   MenuItem,
   Stack,
   Typography,
-  Avatar,
   Chip,
   InputAdornment,
   Pagination,
@@ -29,6 +26,8 @@ import {
   DialogTitle,
   DialogContent,
   DialogActions,
+  Avatar,
+  Grow,
 } from "@mui/material";
 import Grid2 from "@mui/material/Grid2";
 import { alpha, styled, keyframes } from "@mui/material/styles";
@@ -37,11 +36,6 @@ import {
   Clear as ClearIcon,
   AccountBalance as AccountBalanceIcon,
   Person as PersonIcon,
-  School as SchoolIcon,
-  Phone as PhoneIcon,
-  Badge as BadgeIcon,
-  ArrowForward as ArrowForwardIcon,
-  FilterList as FilterListIcon,
   Refresh as RefreshIcon,
   Receipt as ReceiptIcon,
   Print as PrintIcon,
@@ -58,119 +52,119 @@ import {
 import { useDocumentTitle } from "../../../hooks/useDocumentTitle";
 import PrintReceipt from "./PrintReceipt";
 
-// ─── Design Tokens ────────────────────────────────────────────────────────────
-const BRAND = {
-  primary: "#7C3AED",
-  primaryLight: "#A78BFA",
-  primaryDark: "#6D28D9",
+// ─── Design Tokens (multi-colour) ─────────────────────────────────────────────
+const C = {
+  violet: "#7C3AED",
+  violetDark: "#5B21B6",
+  indigo: "#4F46E5",
+  sky: "#0284C7",
+  teal: "#0D9488",
+  emerald: "#059669",
+  amber: "#D97706",
+  orange: "#EA580C",
+  rose: "#E11D48",
+  pink: "#DB2777",
   white: "#FFFFFF",
-  purple50: "#FAF5FF",
-  purple100: "#F3E8FF",
-  purple200: "#E9D5FF",
+  ink: "#1E1B4B",
+  gray: "#6B7280",
 };
+const ROW_COLORS = [C.violet, C.sky, C.emerald, C.amber, C.pink, C.teal, C.indigo, C.orange];
+const RADIUS = 6;
 
 // ─── Animations ───────────────────────────────────────────────────────────────
-const fadeIn = keyframes`
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
-`;
+const fadeIn = keyframes`from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}`;
+const flow = keyframes`0%{background-position:0% 50%}100%{background-position:200% 50%}`;
+const pop = keyframes`0%{transform:scale(.85);opacity:0}100%{transform:scale(1);opacity:1}`;
+const floaty = keyframes`0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}`;
 
 // ─── Styled Components ────────────────────────────────────────────────────────
-const PageContainer = styled(Box)(({ theme }) => ({
-  padding: "clamp(16px, 3vw, 32px)",
+const PageContainer = styled(Box)({
+  padding: "clamp(14px, 2.5vw, 28px)",
   minHeight: "100vh",
-  background: `linear-gradient(135deg, ${BRAND.purple50} 0%, ${BRAND.white} 50%, ${BRAND.purple50} 100%)`,
   fontFamily: "'DM Sans', sans-serif",
-}));
+  background: `
+    radial-gradient(circle at 6% 8%, ${alpha(C.violet, 0.12)} 0, transparent 40%),
+    radial-gradient(circle at 94% 14%, ${alpha(C.sky, 0.12)} 0, transparent 38%),
+    radial-gradient(circle at 85% 95%, ${alpha(C.pink, 0.1)} 0, transparent 40%),
+    radial-gradient(circle at 8% 92%, ${alpha(C.emerald, 0.1)} 0, transparent 38%),
+    #FBFAFF`,
+});
 
-const GlassCard = styled(Paper)(({ theme }) => ({
-  background: theme.palette.mode === "dark"
-    ? "rgba(30,41,59,0.8)"
-    : "rgba(255,255,255,0.95)",
-  backdropFilter: "blur(12px)",
-  border: `1px solid ${alpha(BRAND.primary, 0.15)}`,
-  borderRadius: 16,
-  transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
-  animation: `${fadeIn} 0.4s ease`,
-}));
-
-const StudentCard = styled(Card)(({ theme }) => ({
-  background: theme.palette.mode === "dark"
-    ? "rgba(30,41,59,0.9)"
-    : BRAND.white,
-  border: `1px solid ${alpha(BRAND.primary, 0.1)}`,
-  borderRadius: 12,
-  transition: "all 0.25s ease",
-  cursor: "pointer",
-  "&:hover": {
-    transform: "translateY(-4px)",
-    boxShadow: `0 12px 32px ${alpha(BRAND.primary, 0.2)}`,
-    borderColor: alpha(BRAND.primary, 0.3),
-  },
-}));
+const GlassCard = styled(Paper)({
+  background: "rgba(255,255,255,0.92)",
+  backdropFilter: "blur(10px)",
+  border: `1px solid ${alpha(C.violet, 0.14)}`,
+  borderRadius: RADIUS,
+  boxShadow: `0 1px 2px ${alpha(C.ink, 0.05)}, 0 8px 24px ${alpha(C.ink, 0.05)}`,
+  animation: `${fadeIn} 0.4s cubic-bezier(.2,.8,.2,1)`,
+  transition: "box-shadow .25s ease",
+});
 
 const SearchField = styled(TextField)({
   "& .MuiOutlinedInput-root": {
-    borderRadius: 12,
-    background: BRAND.white,
-    "& fieldset": {
-      borderColor: alpha(BRAND.primary, 0.2),
-    },
-    "&:hover fieldset": {
-      borderColor: alpha(BRAND.primary, 0.4),
-    },
-    "&.Mui-focused fieldset": {
-      borderColor: BRAND.primary,
-      borderWidth: 2,
-    },
+    borderRadius: RADIUS,
+    fontSize: "0.78rem",
+    background: C.white,
+    transition: "box-shadow .2s ease",
+    "& fieldset": { borderColor: alpha(C.violet, 0.22), transition: "border-color .2s" },
+    "&:hover fieldset": { borderColor: alpha(C.violet, 0.5) },
+    "&.Mui-focused": { boxShadow: `0 0 0 3px ${alpha(C.violet, 0.12)}` },
+    "&.Mui-focused fieldset": { borderColor: C.violet, borderWidth: 1.5 },
   },
+  "& .MuiInputLabel-root": { fontSize: "0.78rem" },
 });
 
-const PrimaryButton = styled(Button)({
-  borderRadius: 10,
+const GhostBtn = styled(IconButton, { shouldForwardProp: (p) => p !== "tone" })(({ tone = C.violet }) => ({
+  borderRadius: RADIUS,
+  border: `1px solid ${alpha(tone, 0.25)}`,
+  color: tone,
+  background: alpha(tone, 0.04),
+  padding: 7,
+  transition: "all .2s ease",
+  "&:hover": { background: alpha(tone, 0.12), borderColor: alpha(tone, 0.5), transform: "translateY(-2px)" },
+}));
+
+const GradientBtn = styled(Button)({
+  borderRadius: RADIUS,
   textTransform: "none",
-  fontWeight: 700,
-  fontSize: "1rem",
-  padding: "12px 28px",
-  background: `linear-gradient(135deg, ${BRAND.primary} 0%, ${BRAND.primaryDark} 100%)`,
-  boxShadow: `0 4px 16px ${alpha(BRAND.primary, 0.3)}`,
+  fontWeight: 600,
+  fontSize: "0.74rem",
+  color: C.white,
+  backgroundSize: "200% 100%",
+  backgroundImage: `linear-gradient(90deg, ${C.violet}, ${C.indigo}, ${C.sky}, ${C.violet})`,
+  boxShadow: `0 3px 10px ${alpha(C.violet, 0.35)}`,
+  transition: "transform .2s ease, box-shadow .2s ease",
   "&:hover": {
-    background: `linear-gradient(135deg, ${BRAND.primaryDark} 0%, ${BRAND.primary} 100%)`,
-    boxShadow: `0 6px 24px ${alpha(BRAND.primary, 0.4)}`,
-    transform: "translateY(-2px)",
+    animation: `${flow} 2.2s linear infinite`,
+    transform: "translateY(-1px)",
+    boxShadow: `0 6px 16px ${alpha(C.violet, 0.45)}`,
   },
+  "&:disabled": { opacity: 0.5, color: C.white },
 });
 
-// ─── Helper Functions ─────────────────────────────────────────────────────────
-const getAvatarColor = (name = "") => {
-  const colors = [
-    "#7C3AED", "#6D28D9", "#059669", "#dc2626", "#0284c7",
-    "#db2777", "#0891b2", "#65a30d", "#9333ea", "#ea580c",
-  ];
-  const idx = name.charCodeAt(0) % colors.length;
-  return colors[idx];
-};
+const statusTone = (s) => (s === "Paid" ? C.emerald : s === "Partial" ? C.amber : C.rose);
 
-const getInitials = (name = "") =>
-  name.split(" ").slice(0, 2).map((n) => n[0]).join("").toUpperCase();
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+const colorFor = (s = "") => ROW_COLORS[(s.charCodeAt(0) || 0) % ROW_COLORS.length];
 
-// ─── Format Currency ──────────────────────────────────────────────────────────
-const formatCurrency = (amount) => {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    minimumFractionDigits: 2,
-  }).format(amount || 0);
-};
+const formatCurrency = (amount) =>
+  new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2 }).format(amount || 0);
 
 const formatDate = (date) => {
   if (!date) return "N/A";
-  return new Date(date).toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
+  return new Date(date).toLocaleDateString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric" });
 };
+
+const thSx = {
+  fontWeight: 700,
+  fontSize: "0.62rem",
+  color: "#374151",
+  py: 1.2,
+  letterSpacing: 0.5,
+  textTransform: "uppercase",
+  borderBottom: `1px solid ${alpha(C.violet, 0.12)}`,
+};
+const tdSx = { fontSize: "0.78rem", py: 1.1, color: "#374151" };
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 export default function StudentSearchPage() {
@@ -190,15 +184,13 @@ export default function StudentSearchPage() {
 
   const [searchInput, setSearchInput] = useState(filters.search);
   const debounceRef = useRef(null);
-  
-  // View Receipt Dialog State
+
   const [viewReceiptDialog, setViewReceiptDialog] = useState(false);
   const [selectedStudentForReceipt, setSelectedStudentForReceipt] = useState(null);
   const [printDialog, setPrintDialog] = useState(false);
 
   // ─── Fetch Students ───────────────────────────────────────────────────────
   const fetchData = useCallback(() => {
-    console.log('Fetching students with filters:', filters);
     dispatch(fetchFeeStudents(filters));
   }, [dispatch, filters]);
 
@@ -206,22 +198,7 @@ export default function StudentSearchPage() {
     fetchData();
   }, [fetchData]);
 
-  // Log students data for debugging
-  useEffect(() => {
-    console.log('Students data:', { students, studentsPagination, studentsLoading, error });
-  }, [students, studentsPagination, studentsLoading, error]);
-
-  // Log dialog state for debugging
-  useEffect(() => {
-    console.log('📊 Dialog State:', { 
-      viewReceiptDialog, 
-      selectedStudentForReceipt,
-      feeAssignments: feeAssignments?.length || 0,
-      studentFeesForCollection: studentFeesForCollection ? 'loaded' : 'not loaded'
-    });
-  }, [viewReceiptDialog, selectedStudentForReceipt, feeAssignments, studentFeesForCollection]);
-
-  // ─── Handle Search ────────────────────────────────────────────────────────
+  // ─── Handlers ─────────────────────────────────────────────────────────────
   const handleSearchChange = (value) => {
     setSearchInput(value);
     clearTimeout(debounceRef.current);
@@ -230,47 +207,38 @@ export default function StudentSearchPage() {
     }, 400);
   };
 
-  // ─── Handle Filter Change ─────────────────────────────────────────────────
   const handleFilterChange = (key, value) => {
     dispatch(setFeeFilters({ [key]: value }));
   };
 
-  // ─── Handle Student Select ────────────────────────────────────────────────
   const handleStudentSelect = (student) => {
     dispatch(setSelectedStudent(student));
     navigate(`/school/fee-collection/collect/${student._id}`);
   };
 
-  // ─── Handle View Receipt ──────────────────────────────────────────────────
   const handleViewReceipt = async (student) => {
-    console.log('🔍 View Receipt clicked for student:', student);
     setSelectedStudentForReceipt(student);
-    setViewReceiptDialog(true); // Open dialog first
-    // Fetch student fees
+    setViewReceiptDialog(true);
     try {
-      const result = await dispatch(getStudentFeesForCollection(student._id));
-      console.log('📊 Fees fetched:', result);
-    } catch (error) {
-      console.error('❌ Error fetching fees:', error);
+      await dispatch(getStudentFeesForCollection(student._id));
+    } catch (err) {
+      console.error("Error fetching fees:", err);
     }
   };
 
-  // ─── Handle Print Receipt ─────────────────────────────────────────────────
-  const handlePrintReceipt = () => {
-    setPrintDialog(true);
+  const handlePrintReceipt = () => setPrintDialog(true);
+  const handlePrint = () => window.print();
+
+  const closeReceipt = () => {
+    setViewReceiptDialog(false);
+    setSelectedStudentForReceipt(null);
   };
 
-  const handlePrint = () => {
-    window.print();
-  };
-
-  // ─── Clear Filters ────────────────────────────────────────────────────────
   const handleClearFilters = () => {
     setSearchInput("");
     dispatch(setFeeFilters({ search: "", classId: "", section: "", page: 1 }));
   };
 
-  // ─── Clear Messages ───────────────────────────────────────────────────────
   useEffect(() => {
     if (error) {
       const t = setTimeout(() => dispatch(clearFeeMessages()), 3500);
@@ -278,61 +246,62 @@ export default function StudentSearchPage() {
     }
   }, [error, dispatch]);
 
+  const sumOf = (key) => feeAssignments.reduce((sum, f) => sum + f[key], 0);
+
   return (
     <PageContainer>
-      {/* ── Header ────────────────────────────────────────────────────────── */}
-      <Stack direction="row" alignItems="center" spacing={1.5} mb={3}>
+      {/* ── Animated colour strip ── */}
+      <Box
+        sx={{
+          height: 3,
+          borderRadius: 1,
+          mb: 2,
+          backgroundSize: "200% 100%",
+          backgroundImage: `linear-gradient(90deg, ${C.violet}, ${C.sky}, ${C.emerald}, ${C.amber}, ${C.pink}, ${C.violet})`,
+          animation: `${flow} 6s linear infinite`,
+        }}
+      />
+
+      {/* ── Header ── */}
+      <Stack direction="row" alignItems="center" spacing={1.4} mb={2.4}>
         <Box
           sx={{
-            p: 1,
-            borderRadius: 2,
-            background: `linear-gradient(135deg, ${BRAND.primary} 0%, ${BRAND.primaryDark} 100%)`,
-            boxShadow: `0 4px 16px ${alpha(BRAND.primary, 0.3)}`,
+            p: 0.9,
+            borderRadius: RADIUS,
+            background: `linear-gradient(135deg, ${C.violet} 0%, ${C.pink} 100%)`,
+            boxShadow: `0 4px 14px ${alpha(C.violet, 0.4)}`,
+            animation: `${pop} .5s cubic-bezier(.2,.8,.2,1)`,
           }}
         >
-          <AccountBalanceIcon sx={{ fontSize: 22, color: BRAND.white }} />
+          <AccountBalanceIcon sx={{ fontSize: 20, color: C.white, display: "block" }} />
         </Box>
         <Box>
           <Typography
-            variant="h5"
             sx={{
               fontWeight: 800,
-              color: BRAND.primary,
-              letterSpacing: "-0.5px",
-              fontSize: "1.5rem",
-              fontFamily: "'DM Sans', sans-serif",
+              fontSize: "1.1rem",
+              letterSpacing: "-0.3px",
+              backgroundImage: `linear-gradient(90deg, ${C.violetDark}, ${C.pink})`,
+              WebkitBackgroundClip: "text",
+              WebkitTextFillColor: "transparent",
             }}
           >
             Collect Fee {studentsPagination.total > 0 && `(${studentsPagination.total} Students)`}
           </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ fontSize: "0.95rem", fontWeight: 500 }}>
+          <Typography sx={{ fontSize: "0.72rem", color: C.gray, fontWeight: 500 }}>
             Search and select a student to collect fees
           </Typography>
         </Box>
       </Stack>
 
-      {/* ── Search & Filters ──────────────────────────────────────────────── */}
-      <GlassCard elevation={0} sx={{ p: 3, mb: 3 }}>
-        {/* Debug Info */}
-        {process.env.NODE_ENV === 'development' && (
-          <Box sx={{ mb: 2, p: 2, bgcolor: alpha(BRAND.primary, 0.05), borderRadius: 2, fontSize: "0.75rem", fontFamily: "monospace" }}>
-            <Typography sx={{ fontSize: "0.75rem", fontWeight: 700, mb: 1 }}>Debug Info:</Typography>
-            <Typography sx={{ fontSize: "0.7rem" }}>Loading: {studentsLoading ? 'Yes' : 'No'}</Typography>
-            <Typography sx={{ fontSize: "0.7rem" }}>Students Count: {students.length}</Typography>
-            <Typography sx={{ fontSize: "0.7rem" }}>Total: {studentsPagination.total}</Typography>
-            <Typography sx={{ fontSize: "0.7rem" }}>Page: {studentsPagination.page} / {studentsPagination.pages}</Typography>
-            <Typography sx={{ fontSize: "0.7rem" }}>Filters: {JSON.stringify(filters)}</Typography>
-          </Box>
-        )}
-        
+      {/* ── Search & Filters ── */}
+      <GlassCard elevation={0} sx={{ p: 2.2, mb: 2.2, borderTop: `3px solid ${C.violet}` }}>
         {error && (
-          <Box sx={{ mb: 2, p: 2, bgcolor: alpha("#dc2626", 0.1), borderRadius: 2, border: `1px solid ${alpha("#dc2626", 0.3)}` }}>
-            <Typography sx={{ fontSize: "0.85rem", color: "#dc2626", fontWeight: 600 }}>
-              Error: {error}
-            </Typography>
+          <Box sx={{ mb: 1.6, p: 1.4, bgcolor: alpha(C.rose, 0.08), borderRadius: "5px", border: `1px solid ${alpha(C.rose, 0.3)}`, animation: `${fadeIn} .3s ease` }}>
+            <Typography sx={{ fontSize: "0.76rem", color: C.rose, fontWeight: 600 }}>Error: {error}</Typography>
           </Box>
         )}
-        <Grid2 container spacing={2} alignItems="center">
+        <Grid2 container spacing={1.5} alignItems="center">
           <Grid2 size={{ xs: 12, md: 6 }}>
             <SearchField
               fullWidth
@@ -345,20 +314,16 @@ export default function StudentSearchPage() {
                   startAdornment: (
                     <InputAdornment position="start">
                       {studentsLoading ? (
-                        <CircularProgress size={18} sx={{ color: BRAND.primary }} />
+                        <CircularProgress size={16} sx={{ color: C.violet }} />
                       ) : (
-                        <SearchIcon sx={{ fontSize: 20, color: "text.disabled" }} />
+                        <SearchIcon sx={{ fontSize: 18, color: C.violet }} />
                       )}
                     </InputAdornment>
                   ),
                   endAdornment: searchInput ? (
                     <InputAdornment position="end">
-                      <IconButton
-                        size="small"
-                        onClick={() => handleSearchChange("")}
-                        sx={{ color: "text.disabled" }}
-                      >
-                        <ClearIcon sx={{ fontSize: 18 }} />
+                      <IconButton size="small" onClick={() => handleSearchChange("")} sx={{ color: "text.disabled" }}>
+                        <ClearIcon sx={{ fontSize: 16 }} />
                       </IconButton>
                     </InputAdornment>
                   ) : null,
@@ -368,63 +333,35 @@ export default function StudentSearchPage() {
           </Grid2>
 
           <Grid2 size={{ xs: 12, sm: 6, md: 2 }}>
-            <SearchField
-              fullWidth
-              size="small"
-              select
-              label="Class"
-              value={filters.classId}
-              onChange={(e) => handleFilterChange("classId", e.target.value)}
-            >
-              <MenuItem value="">All Classes</MenuItem>
+            <SearchField fullWidth size="small" select label="Class" value={filters.classId}
+              onChange={(e) => handleFilterChange("classId", e.target.value)}>
+              <MenuItem value="" sx={{ fontSize: "0.76rem" }}>All Classes</MenuItem>
               {/* Add class options from API */}
             </SearchField>
           </Grid2>
 
           <Grid2 size={{ xs: 12, sm: 6, md: 2 }}>
-            <SearchField
-              fullWidth
-              size="small"
-              select
-              label="Section"
-              value={filters.section}
-              onChange={(e) => handleFilterChange("section", e.target.value)}
-            >
-              <MenuItem value="">All Sections</MenuItem>
-              <MenuItem value="A">A</MenuItem>
-              <MenuItem value="B">B</MenuItem>
-              <MenuItem value="C">C</MenuItem>
+            <SearchField fullWidth size="small" select label="Section" value={filters.section}
+              onChange={(e) => handleFilterChange("section", e.target.value)}>
+              <MenuItem value="" sx={{ fontSize: "0.76rem" }}>All Sections</MenuItem>
+              {["A", "B", "C"].map((s) => (
+                <MenuItem key={s} value={s} sx={{ fontSize: "0.76rem" }}>{s}</MenuItem>
+              ))}
             </SearchField>
           </Grid2>
 
           <Grid2 size={{ xs: 12, md: 2 }}>
             <Stack direction="row" spacing={1}>
               <Tooltip title="Refresh">
-                <IconButton
-                  onClick={fetchData}
-                  sx={{
-                    border: `1px solid ${alpha(BRAND.primary, 0.2)}`,
-                    borderRadius: 2,
-                    color: BRAND.primary,
-                    "&:hover": { bgcolor: alpha(BRAND.primary, 0.08) },
-                  }}
-                >
-                  <RefreshIcon />
-                </IconButton>
+                <GhostBtn tone={C.sky} onClick={fetchData}>
+                  <RefreshIcon sx={{ fontSize: 18 }} />
+                </GhostBtn>
               </Tooltip>
               {(filters.search || filters.classId || filters.section) && (
                 <Tooltip title="Clear Filters">
-                  <IconButton
-                    onClick={handleClearFilters}
-                    sx={{
-                      border: `1px solid ${alpha("#dc2626", 0.2)}`,
-                      borderRadius: 2,
-                      color: "#dc2626",
-                      "&:hover": { bgcolor: alpha("#dc2626", 0.08) },
-                    }}
-                  >
-                    <ClearIcon />
-                  </IconButton>
+                  <GhostBtn tone={C.rose} onClick={handleClearFilters} sx={{ animation: `${pop} .3s ease` }}>
+                    <ClearIcon sx={{ fontSize: 18 }} />
+                  </GhostBtn>
                 </Tooltip>
               )}
             </Stack>
@@ -432,132 +369,112 @@ export default function StudentSearchPage() {
         </Grid2>
       </GlassCard>
 
-      {/* ── Student List ──────────────────────────────────────────────────── */}
+      {/* ── Student List ── */}
       {studentsLoading && students.length === 0 ? (
         <GlassCard elevation={0} sx={{ p: 2 }}>
           <Stack spacing={1}>
             {[...Array(5)].map((_, i) => (
-              <Skeleton key={i} variant="rounded" height={60} />
+              <Skeleton
+                key={i}
+                variant="rounded"
+                height={52}
+                animation="wave"
+                sx={{ borderRadius: "5px", bgcolor: alpha(ROW_COLORS[i % ROW_COLORS.length], 0.08) }}
+              />
             ))}
           </Stack>
         </GlassCard>
       ) : students.length === 0 ? (
         <GlassCard elevation={0} sx={{ p: 6, textAlign: "center" }}>
-          <PersonIcon sx={{ fontSize: 64, color: "text.disabled", mb: 2 }} />
-          <Typography variant="h6" color="text.secondary" gutterBottom sx={{ fontSize: "1rem" }}>
-            No students found
-          </Typography>
-          <Typography variant="body2" color="text.disabled" sx={{ fontSize: "0.8rem" }}>
-            Try adjusting your search or filters
-          </Typography>
+          <Box sx={{ width: 56, height: 56, borderRadius: "50%", bgcolor: alpha(C.violet, 0.1), display: "flex", alignItems: "center", justifyContent: "center", mx: "auto", mb: 1.6, animation: `${floaty} 3s ease-in-out infinite` }}>
+            <PersonIcon sx={{ fontSize: 28, color: C.violet }} />
+          </Box>
+          <Typography sx={{ fontSize: "0.9rem", fontWeight: 600, color: "#374151", mb: 0.4 }}>No students found</Typography>
+          <Typography sx={{ fontSize: "0.74rem", color: C.gray }}>Try adjusting your search or filters</Typography>
         </GlassCard>
       ) : (
         <>
-          <GlassCard elevation={0} sx={{ p: 0, overflow: "hidden" }}>
-            <Box sx={{ p: 2, bgcolor: alpha(BRAND.primary, 0.05), borderBottom: `1px solid ${alpha(BRAND.primary, 0.1)}` }}>
-              <Typography variant="h6" sx={{ fontWeight: 700, fontSize: "1.1rem", color: BRAND.primary }}>
-                Student List
+          <GlassCard elevation={0} sx={{ p: 0, overflow: "hidden", borderTop: `3px solid ${C.sky}` }}>
+            <Box sx={{ px: 2, py: 1.3, borderBottom: `1px solid ${alpha(C.violet, 0.1)}` }}>
+              <Typography sx={{ fontWeight: 700, fontSize: "0.74rem", color: C.sky, letterSpacing: 0.6 }}>
+                STUDENT LIST
               </Typography>
             </Box>
             <TableContainer>
               <Table size="small">
                 <TableHead>
-                  <TableRow sx={{ bgcolor: alpha(BRAND.primary, 0.03) }}>
-                    <TableCell sx={{ fontWeight: 700, fontSize: "0.9rem", color: "text.secondary", py: 1.5 }}>Class</TableCell>
-                    <TableCell sx={{ fontWeight: 700, fontSize: "0.9rem", color: "text.secondary", py: 1.5 }}>Section</TableCell>
-                    <TableCell sx={{ fontWeight: 700, fontSize: "0.9rem", color: "text.secondary", py: 1.5 }}>Admission No</TableCell>
-                    <TableCell sx={{ fontWeight: 700, fontSize: "0.9rem", color: "text.secondary", py: 1.5 }}>Student Name</TableCell>
-                    <TableCell sx={{ fontWeight: 700, fontSize: "0.9rem", color: "text.secondary", py: 1.5 }}>Father Name</TableCell>
-                    <TableCell sx={{ fontWeight: 700, fontSize: "0.9rem", color: "text.secondary", py: 1.5 }}>Date Of Birth</TableCell>
-                    <TableCell sx={{ fontWeight: 700, fontSize: "0.9rem", color: "text.secondary", py: 1.5 }}>Mobile No.</TableCell>
-                    <TableCell sx={{ fontWeight: 700, fontSize: "0.9rem", color: "text.secondary", py: 1.5 }} align="center">Actions</TableCell>
+                  <TableRow sx={{ background: `linear-gradient(90deg, ${alpha(C.violet, 0.07)}, ${alpha(C.sky, 0.07)}, ${alpha(C.emerald, 0.07)})` }}>
+                    {["Class", "Section", "Admission No", "Student Name", "Father Name", "Date Of Birth", "Mobile No."].map((h) => (
+                      <TableCell key={h} sx={thSx}>{h}</TableCell>
+                    ))}
+                    <TableCell sx={thSx} align="center">Actions</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {students.map((student, i) => {
-                    const fullName = student.firstName 
+                    const fullName = student.firstName
                       ? `${student.firstName} ${student.lastName || ""}`.trim()
                       : student.studentName || "Unknown";
-                    
+                    const tone = ROW_COLORS[i % ROW_COLORS.length];
+                    const avatarTone = colorFor(student.firstName || fullName);
+
                     return (
                       <TableRow
                         key={student._id}
                         hover
                         sx={{
-                          cursor: "pointer",
-                          "&:hover": { bgcolor: alpha(BRAND.primary, 0.03) },
-                          animation: `${fadeIn} 0.3s ease ${i * 0.03}s both`,
+                          borderLeft: "3px solid transparent",
+                          transition: "all .2s ease",
+                          animation: `${fadeIn} 0.35s cubic-bezier(.2,.8,.2,1) ${i * 0.03}s both`,
+                          "&:hover": { bgcolor: alpha(tone, 0.05), borderLeftColor: tone, transform: "translateX(2px)" },
                         }}
                       >
-                        <TableCell sx={{ fontSize: "0.95rem", py: 1.5 }}>
-                          {student.class?.className || "N/A"}
+                        <TableCell sx={tdSx}>
+                          <Chip label={student.class?.class_text || "N/A"} size="small"
+                            sx={{ height: 20, fontSize: "0.68rem", fontWeight: 600, bgcolor: alpha(C.indigo, 0.1), color: C.indigo, borderRadius: "4px" }} />
                         </TableCell>
-                        <TableCell sx={{ fontSize: "0.95rem", py: 1.5 }}>
-                          {student.section || "N/A"}
+                        <TableCell sx={tdSx}>
+                          <Chip label={student.section || "N/A"} size="small"
+                            sx={{ height: 20, fontSize: "0.68rem", fontWeight: 600, bgcolor: alpha(C.teal, 0.1), color: C.teal, borderRadius: "4px" }} />
                         </TableCell>
-                        <TableCell sx={{ fontSize: "0.95rem", py: 1.5 }}>
+                        <TableCell sx={{ ...tdSx, fontFamily: "monospace", fontSize: "0.76rem" }}>
                           {student.admissionNo || student.admissionNumber || "N/A"}
                         </TableCell>
-                        <TableCell sx={{ fontSize: "0.95rem", py: 1.5, fontWeight: 600, color: BRAND.primary }}>
-                          {fullName}
+                        <TableCell sx={tdSx}>
+                          <Stack direction="row" alignItems="center" spacing={0.8}>
+                            <Avatar sx={{ width: 24, height: 24, fontSize: "0.62rem", fontWeight: 700, bgcolor: alpha(avatarTone, 0.15), color: avatarTone }}>
+                              {fullName.charAt(0).toUpperCase()}
+                            </Avatar>
+                            <Typography sx={{ fontSize: "0.78rem", fontWeight: 600, color: C.ink }}>{fullName}</Typography>
+                          </Stack>
                         </TableCell>
-                        <TableCell sx={{ fontSize: "0.95rem", py: 1.5 }}>
-                          {student.fatherName || "N/A"}
-                        </TableCell>
-                        <TableCell sx={{ fontSize: "0.95rem", py: 1.5 }}>
-                          {student.dateOfBirth 
-                            ? new Date(student.dateOfBirth).toLocaleDateString("en-IN", {
-                                day: "2-digit",
-                                month: "2-digit",
-                                year: "numeric",
-                              })
-                            : "N/A"}
-                        </TableCell>
-                        <TableCell sx={{ fontSize: "0.95rem", py: 1.5 }}>
-                          {student.mobileNumber || "N/A"}
-                        </TableCell>
-                        <TableCell align="center" sx={{ py: 1.5 }}>
-                          <Stack direction="row" spacing={1} justifyContent="center">
+                        <TableCell sx={tdSx}>{student.fatherName || "N/A"}</TableCell>
+                        <TableCell sx={tdSx}>{formatDate(student.dateOfBirth)}</TableCell>
+                        <TableCell sx={tdSx}>{student.mobileNumber || "N/A"}</TableCell>
+                        <TableCell align="center" sx={{ py: 1.1 }}>
+                          <Stack direction="row" spacing={0.8} justifyContent="center" alignItems="center">
                             <Tooltip title="View Receipt">
                               <IconButton
                                 size="small"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  console.log('🧾 Receipt icon clicked for:', student);
                                   handleViewReceipt(student);
                                 }}
                                 sx={{
-                                  color: BRAND.primary,
-                                  border: `1px solid ${alpha(BRAND.primary, 0.2)}`,
-                                  borderRadius: 1.5,
-                                  "&:hover": { 
-                                    bgcolor: alpha(BRAND.primary, 0.08),
-                                    borderColor: BRAND.primary,
-                                  },
+                                  color: C.emerald,
+                                  bgcolor: alpha(C.emerald, 0.1),
+                                  borderRadius: "5px",
+                                  p: 0.7,
+                                  transition: "all .2s cubic-bezier(.2,.8,.2,1)",
+                                  "&:hover": { bgcolor: C.emerald, color: C.white, transform: "translateY(-2px) scale(1.08)", boxShadow: `0 4px 10px ${alpha(C.emerald, 0.4)}` },
                                 }}
                               >
-                                <ReceiptIcon sx={{ fontSize: 18 }} />
+                                <ReceiptIcon sx={{ fontSize: 16 }} />
                               </IconButton>
                             </Tooltip>
-                            <Button
-                              size="small"
-                              variant="contained"
-                              onClick={() => handleStudentSelect(student)}
-                              sx={{
-                                fontSize: "0.75rem",
-                                textTransform: "none",
-                                fontWeight: 600,
-                                px: 2,
-                                py: 0.5,
-                                borderRadius: 1.5,
-                                background: `linear-gradient(135deg, ${BRAND.primary} 0%, ${BRAND.primaryDark} 100%)`,
-                                "&:hover": {
-                                  background: `linear-gradient(135deg, ${BRAND.primaryDark} 0%, ${BRAND.primary} 100%)`,
-                                },
-                              }}
-                            >
+                            <GradientBtn size="small" onClick={() => handleStudentSelect(student)} sx={{ px: 1.6, py: 0.4 }}>
                               Collect Fees
-                            </Button>
+                            </GradientBtn>
                           </Stack>
                         </TableCell>
                       </TableRow>
@@ -566,40 +483,29 @@ export default function StudentSearchPage() {
                 </TableBody>
               </Table>
             </TableContainer>
-            <Box sx={{ p: 2, borderTop: `1px solid ${alpha(BRAND.primary, 0.1)}` }}>
-              <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.75rem" }}>
+            <Box sx={{ px: 2, py: 1.3, borderTop: `1px solid ${alpha(C.violet, 0.1)}` }}>
+              <Typography sx={{ fontSize: "0.68rem", color: C.gray }}>
                 Records: 1 to {students.length} of {studentsPagination.total}
               </Typography>
             </Box>
           </GlassCard>
 
-          {/* ── Pagination ────────────────────────────────────────────────── */}
+          {/* ── Pagination ── */}
           {studentsPagination.pages > 1 && (
-            <GlassCard elevation={0} sx={{ p: 2, mt: 2 }}>
-              <Stack
-                direction="row"
-                justifyContent="space-between"
-                alignItems="center"
-              >
-                <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.75rem" }}>
+            <GlassCard elevation={0} sx={{ p: 1.4, mt: 1.6 }}>
+              <Stack direction="row" justifyContent="space-between" alignItems="center">
+                <Typography sx={{ fontSize: "0.68rem", color: C.gray }}>
                   Showing {students.length} of {studentsPagination.total} students
                 </Typography>
                 <Pagination
                   count={studentsPagination.pages}
                   page={studentsPagination.page}
                   onChange={(_, page) => handleFilterChange("page", page)}
-                  color="primary"
                   size="small"
                   sx={{
-                    "& .MuiPaginationItem-root": {
-                      borderRadius: 2,
-                      fontWeight: 600,
-                      fontSize: "0.75rem",
-                    },
-                    "& .Mui-selected": {
-                      background: `linear-gradient(135deg, ${BRAND.primary} 0%, ${BRAND.primaryDark} 100%) !important`,
-                      color: "white !important",
-                    },
+                    "& .MuiPaginationItem-root": { borderRadius: "5px", fontWeight: 600, fontSize: "0.7rem", transition: "all .2s" },
+                    "& .MuiPaginationItem-root:hover": { bgcolor: alpha(C.violet, 0.1), transform: "translateY(-1px)" },
+                    "& .Mui-selected": { backgroundImage: `linear-gradient(135deg, ${C.violet}, ${C.pink}) !important`, color: "white !important" },
                   }}
                 />
               </Stack>
@@ -608,31 +514,31 @@ export default function StudentSearchPage() {
         </>
       )}
 
-      {/* ── View Receipt Dialog ───────────────────────────────────────────── */}
+      {/* ── View Receipt Dialog ── */}
       <Dialog
         open={viewReceiptDialog}
-        onClose={() => {
-          console.log('🚪 Closing View Receipt Dialog');
-          setViewReceiptDialog(false);
-          setSelectedStudentForReceipt(null);
-        }}
+        onClose={closeReceipt}
         maxWidth="lg"
         fullWidth
-        slotProps={{ paper: { sx: { borderRadius: 3 } } }}
+        slots={{ transition: Grow }}
+        slotProps={{ paper: { sx: { borderRadius: `${RADIUS + 2}px`, overflow: "hidden" } } }}
       >
-        <DialogTitle sx={{ borderBottom: `1px solid ${alpha(BRAND.primary, 0.1)}`, pb: 2 }}>
+        <DialogTitle sx={{ background: `linear-gradient(120deg, ${C.emerald} 0%, ${C.teal} 55%, ${C.sky} 100%)`, color: C.white, py: 1.6 }}>
           <Stack direction="row" justifyContent="space-between" alignItems="center">
-            <Box>
-              <Typography sx={{ fontWeight: 700, fontSize: "1.1rem", color: BRAND.primary }}>
-                Student Fee Receipt
-              </Typography>
-              {selectedStudentForReceipt && (
-                <Typography variant="body2" color="text.secondary" sx={{ fontSize: "0.85rem", mt: 0.5 }}>
-                  {selectedStudentForReceipt.firstName} {selectedStudentForReceipt.lastName} ({selectedStudentForReceipt.admissionNo || selectedStudentForReceipt.admissionNumber})
-                </Typography>
-              )}
-            </Box>
-            <Stack direction="row" spacing={1}>
+            <Stack direction="row" spacing={1.3} alignItems="center">
+              <Box sx={{ p: 0.7, borderRadius: "50%", bgcolor: alpha(C.white, 0.2) }}>
+                <ReceiptIcon sx={{ fontSize: 18, display: "block" }} />
+              </Box>
+              <Box>
+                <Typography sx={{ fontWeight: 700, fontSize: "0.9rem" }}>Student Fee Receipt</Typography>
+                {selectedStudentForReceipt && (
+                  <Typography sx={{ fontSize: "0.68rem", opacity: 0.92 }}>
+                    {selectedStudentForReceipt.firstName} {selectedStudentForReceipt.lastName} ({selectedStudentForReceipt.admissionNo || selectedStudentForReceipt.admissionNumber})
+                  </Typography>
+                )}
+              </Box>
+            </Stack>
+            <Stack direction="row" spacing={1} alignItems="center">
               <Button
                 variant="contained"
                 size="small"
@@ -641,183 +547,93 @@ export default function StudentSearchPage() {
                 disabled={!feeAssignments || feeAssignments.length === 0}
                 sx={{
                   textTransform: "none",
-                  fontSize: "0.85rem",
-                  bgcolor: BRAND.primary,
-                  "&:hover": { bgcolor: BRAND.primaryDark },
+                  fontSize: "0.74rem",
+                  borderRadius: "5px",
+                  bgcolor: alpha(C.white, 0.2),
+                  color: C.white,
+                  boxShadow: "none",
+                  "&:hover": { bgcolor: alpha(C.white, 0.32), boxShadow: "none" },
+                  "&.Mui-disabled": { color: alpha(C.white, 0.5) },
                 }}
               >
                 Print
               </Button>
-              <IconButton
-                size="small"
-                onClick={() => {
-                  setViewReceiptDialog(false);
-                  setSelectedStudentForReceipt(null);
-                }}
-                sx={{
-                  color: "text.secondary",
-                  "&:hover": { bgcolor: alpha(BRAND.primary, 0.1) },
-                }}
-              >
-                <CloseIcon />
+              <IconButton size="small" onClick={closeReceipt}
+                sx={{ color: C.white, border: `1px solid ${alpha(C.white, 0.35)}`, borderRadius: "5px", "&:hover": { bgcolor: alpha(C.white, 0.18) } }}>
+                <CloseIcon sx={{ fontSize: 16 }} />
               </IconButton>
             </Stack>
           </Stack>
         </DialogTitle>
 
-        <DialogContent sx={{ pt: 3, minHeight: 300 }}>
+        <DialogContent sx={{ pt: 2.4, minHeight: 300 }}>
           {studentsLoading ? (
             <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", py: 8 }}>
-              <Stack alignItems="center" spacing={2}>
-                <CircularProgress sx={{ color: BRAND.primary }} size={50} />
-                <Typography variant="body2" color="text.secondary">
-                  Loading fee details...
-                </Typography>
+              <Stack alignItems="center" spacing={1.6}>
+                <CircularProgress sx={{ color: C.emerald }} size={42} />
+                <Typography sx={{ fontSize: "0.76rem", color: C.gray }}>Loading fee details...</Typography>
               </Stack>
             </Box>
           ) : !feeAssignments || feeAssignments.length === 0 ? (
             <Box sx={{ textAlign: "center", py: 6 }}>
-              <ReceiptIcon sx={{ fontSize: 64, color: "text.disabled", mb: 2 }} />
-              <Typography variant="h6" color="text.secondary" gutterBottom>
-                No Fees Found
-              </Typography>
-              <Typography variant="body2" color="text.disabled">
-                This student has no fee records yet
-              </Typography>
+              <ReceiptIcon sx={{ fontSize: 52, color: "#D1D5DB", mb: 1.6, animation: `${floaty} 3s ease-in-out infinite` }} />
+              <Typography sx={{ fontSize: "0.9rem", fontWeight: 600, color: C.gray }}>No Fees Found</Typography>
+              <Typography sx={{ fontSize: "0.74rem", color: "text.disabled" }}>This student has no fee records yet</Typography>
             </Box>
           ) : (
-            <Box>
-              {/* Summary Cards */}
-              <Grid2 container spacing={2} sx={{ mb: 3 }}>
-                <Grid2 size={{ xs: 6, sm: 3 }}>
-                  <Box
-                    sx={{
-                      p: 2,
-                      bgcolor: alpha(BRAND.primary, 0.05),
-                      borderRadius: 2,
-                      border: `1px solid ${alpha(BRAND.primary, 0.2)}`,
-                    }}
-                  >
-                    <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.75rem" }}>
-                      Total Amount
-                    </Typography>
-                    <Typography variant="h6" sx={{ fontWeight: 700, color: BRAND.primary, fontSize: "1.1rem" }}>
-                      {formatCurrency(feeAssignments.reduce((sum, f) => sum + f.amount, 0))}
-                    </Typography>
-                  </Box>
-                </Grid2>
-                <Grid2 size={{ xs: 6, sm: 3 }}>
-                  <Box
-                    sx={{
-                      p: 2,
-                      bgcolor: alpha("#10B981", 0.05),
-                      borderRadius: 2,
-                      border: `1px solid ${alpha("#10B981", 0.2)}`,
-                    }}
-                  >
-                    <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.75rem" }}>
-                      Paid Amount
-                    </Typography>
-                    <Typography variant="h6" sx={{ fontWeight: 700, color: "#10B981", fontSize: "1.1rem" }}>
-                      {formatCurrency(feeAssignments.reduce((sum, f) => sum + f.paidAmount, 0))}
-                    </Typography>
-                  </Box>
-                </Grid2>
-                <Grid2 size={{ xs: 6, sm: 3 }}>
-                  <Box
-                    sx={{
-                      p: 2,
-                      bgcolor: alpha("#F59E0B", 0.05),
-                      borderRadius: 2,
-                      border: `1px solid ${alpha("#F59E0B", 0.2)}`,
-                    }}
-                  >
-                    <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.75rem" }}>
-                      Discount
-                    </Typography>
-                    <Typography variant="h6" sx={{ fontWeight: 700, color: "#F59E0B", fontSize: "1.1rem" }}>
-                      {formatCurrency(feeAssignments.reduce((sum, f) => sum + f.discountAmount, 0))}
-                    </Typography>
-                  </Box>
-                </Grid2>
-                <Grid2 size={{ xs: 6, sm: 3 }}>
-                  <Box
-                    sx={{
-                      p: 2,
-                      bgcolor: alpha("#EF4444", 0.05),
-                      borderRadius: 2,
-                      border: `1px solid ${alpha("#EF4444", 0.2)}`,
-                    }}
-                  >
-                    <Typography variant="caption" color="text.secondary" sx={{ fontSize: "0.75rem" }}>
-                      Balance
-                    </Typography>
-                    <Typography variant="h6" sx={{ fontWeight: 700, color: "#EF4444", fontSize: "1.1rem" }}>
-                      {formatCurrency(feeAssignments.reduce((sum, f) => sum + f.balance, 0))}
-                    </Typography>
-                  </Box>
-                </Grid2>
+            <Box sx={{ mt: 1 }}>
+              <Grid2 container spacing={1.4} sx={{ mb: 2.4 }}>
+                {[
+                  ["Total Amount", sumOf("amount"), C.violet],
+                  ["Paid Amount", sumOf("paidAmount"), C.emerald],
+                  ["Discount", sumOf("discountAmount"), C.amber],
+                  ["Balance", sumOf("balance"), C.rose],
+                ].map(([label, val, color], i) => (
+                  <Grid2 key={label} size={{ xs: 6, sm: 3 }}>
+                    <Box
+                      sx={{
+                        p: 1.5,
+                        bgcolor: alpha(color, 0.07),
+                        borderRadius: `${RADIUS}px`,
+                        border: `1px solid ${alpha(color, 0.22)}`,
+                        borderTop: `3px solid ${color}`,
+                        animation: `${fadeIn} .45s ease ${i * 0.07}s both`,
+                        transition: "transform .2s",
+                        "&:hover": { transform: "translateY(-2px)" },
+                      }}
+                    >
+                      <Typography sx={{ fontSize: "0.62rem", color: C.gray, textTransform: "uppercase", letterSpacing: 0.4 }}>{label}</Typography>
+                      <Typography sx={{ fontWeight: 800, color, fontSize: "0.98rem" }}>{formatCurrency(val)}</Typography>
+                    </Box>
+                  </Grid2>
+                ))}
               </Grid2>
 
-              {/* Fees Table */}
-              <TableContainer component={Paper} elevation={0} sx={{ border: `1px solid ${alpha(BRAND.primary, 0.1)}` }}>
+              <TableContainer component={Paper} elevation={0} sx={{ border: `1px solid ${alpha(C.violet, 0.12)}`, borderRadius: `${RADIUS}px` }}>
                 <Table size="small">
                   <TableHead>
-                    <TableRow sx={{ bgcolor: alpha(BRAND.primary, 0.05) }}>
-                      <TableCell sx={{ fontWeight: 700, fontSize: "0.75rem" }}>Fees Group</TableCell>
-                      <TableCell sx={{ fontWeight: 700, fontSize: "0.75rem" }}>Fees Code</TableCell>
-                      <TableCell sx={{ fontWeight: 700, fontSize: "0.75rem" }}>Due Date</TableCell>
-                      <TableCell sx={{ fontWeight: 700, fontSize: "0.75rem" }}>Status</TableCell>
-                      <TableCell sx={{ fontWeight: 700, fontSize: "0.75rem" }} align="right">Amount</TableCell>
-                      <TableCell sx={{ fontWeight: 700, fontSize: "0.75rem" }} align="right">Paid</TableCell>
-                      <TableCell sx={{ fontWeight: 700, fontSize: "0.75rem" }} align="right">Discount</TableCell>
-                      <TableCell sx={{ fontWeight: 700, fontSize: "0.75rem" }} align="right">Fine</TableCell>
-                      <TableCell sx={{ fontWeight: 700, fontSize: "0.75rem" }} align="right">Balance</TableCell>
+                    <TableRow sx={{ background: `linear-gradient(90deg, ${alpha(C.emerald, 0.09)}, ${alpha(C.sky, 0.09)})` }}>
+                      {["Fees Group", "Fees Code", "Due Date", "Status", "Amount", "Paid", "Discount", "Fine", "Balance"].map((h, i) => (
+                        <TableCell key={h} align={i > 3 ? "right" : "left"}
+                          sx={{ fontWeight: 700, fontSize: "0.6rem", color: "#374151", letterSpacing: 0.4, textTransform: "uppercase" }}>{h}</TableCell>
+                      ))}
                     </TableRow>
                   </TableHead>
                   <TableBody>
                     {feeAssignments.map((fee, index) => (
-                      <TableRow key={index} hover>
-                        <TableCell sx={{ fontSize: "0.75rem" }}>{fee.feeMaster?.feesGroup || "N/A"}</TableCell>
-                        <TableCell sx={{ fontSize: "0.75rem" }}>{fee.feeMaster?.feesCode || "N/A"}</TableCell>
-                        <TableCell sx={{ fontSize: "0.75rem" }}>{formatDate(fee.dueDate)}</TableCell>
+                      <TableRow key={index} hover sx={{ animation: `${fadeIn} .3s ease ${index * 0.03}s both` }}>
+                        <TableCell sx={{ fontSize: "0.72rem" }}>{fee.feeMaster?.feesGroup || "N/A"}</TableCell>
+                        <TableCell sx={{ fontSize: "0.72rem" }}>{fee.feeMaster?.feesCode || "N/A"}</TableCell>
+                        <TableCell sx={{ fontSize: "0.72rem" }}>{formatDate(fee.dueDate)}</TableCell>
                         <TableCell>
-                          <Chip
-                            label={fee.status}
-                            size="small"
-                            sx={{
-                              bgcolor:
-                                fee.status === "Paid"
-                                  ? alpha("#10B981", 0.1)
-                                  : fee.status === "Partial"
-                                  ? alpha("#F59E0B", 0.1)
-                                  : alpha("#EF4444", 0.1),
-                              color:
-                                fee.status === "Paid"
-                                  ? "#10B981"
-                                  : fee.status === "Partial"
-                                  ? "#F59E0B"
-                                  : "#EF4444",
-                              fontWeight: 600,
-                              fontSize: "0.7rem",
-                            }}
-                          />
+                          <Chip label={fee.status} size="small"
+                            sx={{ height: 18, fontSize: "0.62rem", fontWeight: 700, borderRadius: "4px", bgcolor: alpha(statusTone(fee.status), 0.12), color: statusTone(fee.status) }} />
                         </TableCell>
-                        <TableCell align="right" sx={{ fontSize: "0.75rem", fontWeight: 600 }}>
-                          {formatCurrency(fee.amount)}
-                        </TableCell>
-                        <TableCell align="right" sx={{ fontSize: "0.75rem", color: "#10B981", fontWeight: 600 }}>
-                          {formatCurrency(fee.paidAmount)}
-                        </TableCell>
-                        <TableCell align="right" sx={{ fontSize: "0.75rem" }}>
-                          {formatCurrency(fee.discountAmount)}
-                        </TableCell>
-                        <TableCell align="right" sx={{ fontSize: "0.75rem" }}>
-                          {formatCurrency(fee.fineAmount)}
-                        </TableCell>
-                        <TableCell align="right" sx={{ fontSize: "0.75rem", color: "#EF4444", fontWeight: 600 }}>
-                          {formatCurrency(fee.balance)}
-                        </TableCell>
+                        <TableCell align="right" sx={{ fontSize: "0.72rem", fontWeight: 600 }}>{formatCurrency(fee.amount)}</TableCell>
+                        <TableCell align="right" sx={{ fontSize: "0.72rem", color: C.emerald, fontWeight: 600 }}>{formatCurrency(fee.paidAmount)}</TableCell>
+                        <TableCell align="right" sx={{ fontSize: "0.72rem", color: C.amber }}>{formatCurrency(fee.discountAmount)}</TableCell>
+                        <TableCell align="right" sx={{ fontSize: "0.72rem", color: C.orange }}>{formatCurrency(fee.fineAmount)}</TableCell>
+                        <TableCell align="right" sx={{ fontSize: "0.72rem", color: C.rose, fontWeight: 700 }}>{formatCurrency(fee.balance)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -827,55 +643,36 @@ export default function StudentSearchPage() {
           )}
         </DialogContent>
 
-        <DialogActions sx={{ p: 2, borderTop: `1px solid ${alpha(BRAND.primary, 0.1)}` }}>
-          <Button
-            onClick={() => setViewReceiptDialog(false)}
-            sx={{
-              textTransform: "none",
-              fontSize: "0.85rem",
-            }}
-          >
-            Close
-          </Button>
+        <DialogActions sx={{ px: 2, py: 1.4, borderTop: `1px solid ${alpha(C.violet, 0.1)}` }}>
+          <Button onClick={closeReceipt} sx={{ textTransform: "none", fontSize: "0.76rem" }}>Close</Button>
         </DialogActions>
       </Dialog>
 
-      {/* ── Print Receipt Dialog ──────────────────────────────────────────── */}
+      {/* ── Print Receipt Dialog ── */}
       <Dialog
         open={printDialog}
         onClose={() => setPrintDialog(false)}
         maxWidth="lg"
         fullWidth
-        slotProps={{ paper: { sx: { borderRadius: 3 } } }}
+        slots={{ transition: Grow }}
+        slotProps={{ paper: { sx: { borderRadius: `${RADIUS + 2}px`, overflow: "hidden" } } }}
       >
-        <DialogTitle sx={{ borderBottom: `1px solid ${alpha(BRAND.primary, 0.1)}`, pb: 2 }}>
+        <DialogTitle sx={{ background: `linear-gradient(120deg, ${C.violet} 0%, ${C.indigo} 55%, ${C.sky} 100%)`, color: C.white, py: 1.6 }}>
           <Stack direction="row" justifyContent="space-between" alignItems="center">
-            <Typography sx={{ fontWeight: 700, fontSize: "1.1rem", color: BRAND.primary }}>
-              Fee Receipt
-            </Typography>
-            <Stack direction="row" spacing={1}>
+            <Typography sx={{ fontWeight: 700, fontSize: "0.9rem" }}>Fee Receipt</Typography>
+            <Stack direction="row" spacing={1} alignItems="center">
               <Button
                 variant="contained"
+                size="small"
                 startIcon={<PrintIcon />}
                 onClick={handlePrint}
-                sx={{
-                  textTransform: "none",
-                  fontSize: "0.85rem",
-                  bgcolor: BRAND.primary,
-                  "&:hover": { bgcolor: BRAND.primaryDark },
-                }}
+                sx={{ textTransform: "none", fontSize: "0.74rem", borderRadius: "5px", bgcolor: alpha(C.white, 0.2), boxShadow: "none", "&:hover": { bgcolor: alpha(C.white, 0.32), boxShadow: "none" } }}
               >
                 Print
               </Button>
-              <IconButton
-                size="small"
-                onClick={() => setPrintDialog(false)}
-                sx={{
-                  color: "text.secondary",
-                  "&:hover": { bgcolor: alpha(BRAND.primary, 0.1) },
-                }}
-              >
-                <CloseIcon />
+              <IconButton size="small" onClick={() => setPrintDialog(false)}
+                sx={{ color: C.white, border: `1px solid ${alpha(C.white, 0.35)}`, borderRadius: "5px", "&:hover": { bgcolor: alpha(C.white, 0.18) } }}>
+                <CloseIcon sx={{ fontSize: 16 }} />
               </IconButton>
             </Stack>
           </Stack>
@@ -886,11 +683,7 @@ export default function StudentSearchPage() {
             <PrintReceipt
               student={studentFeesForCollection}
               feeAssignments={feeAssignments}
-              schoolInfo={{
-                name: "School Name",
-                address: "School Address",
-                logo: null,
-              }}
+              schoolInfo={{ name: "School Name", address: "School Address", logo: null }}
             />
           )}
         </DialogContent>

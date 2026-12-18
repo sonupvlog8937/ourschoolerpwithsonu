@@ -23,6 +23,22 @@ export const addCampusComment = createAsyncThunk("campusFeed/comment", async ({ 
   try { return { id, comment: (await axios.post(`${baseUrl}/campus-feed/posts/${id}/comments`, { text }, config())).data.data }; }
   catch (error) { return rejectWithValue(error.response?.data?.message || "Unable to add comment"); }
 });
+export const updateCampusPost = createAsyncThunk("campusFeed/update", async ({ id, data }, { rejectWithValue }) => {
+  try { return (await axios.put(`${baseUrl}/campus-feed/posts/${id}`, data, config())).data.data; }
+  catch (error) { return rejectWithValue(error.response?.data?.message || "Unable to update post"); }
+});
+export const toggleCampusPin = createAsyncThunk("campusFeed/pin", async (id, { rejectWithValue }) => {
+  try { return { id, ...(await axios.patch(`${baseUrl}/campus-feed/posts/${id}/pin`, {}, config())).data.data }; }
+  catch (error) { return rejectWithValue(error.response?.data?.message || "Unable to pin post"); }
+});
+export const deleteCampusComment = createAsyncThunk("campusFeed/deleteComment", async ({ id, commentId }, { rejectWithValue }) => {
+  try { await axios.delete(`${baseUrl}/campus-feed/posts/${id}/comments/${commentId}`, config()); return { id, commentId }; }
+  catch (error) { return rejectWithValue(error.response?.data?.message || "Unable to delete comment"); }
+});
+export const voteCampusPoll = createAsyncThunk("campusFeed/vote", async ({ id, optionIndex }, { rejectWithValue }) => {
+  try { return { id, poll: (await axios.post(`${baseUrl}/campus-feed/posts/${id}/vote`, { optionIndex }, config())).data.data }; }
+  catch (error) { return rejectWithValue(error.response?.data?.message || "Unable to vote"); }
+});
 export const removeCampusPost = createAsyncThunk("campusFeed/remove", async (id, { rejectWithValue }) => {
   try { await axios.delete(`${baseUrl}/campus-feed/posts/${id}`, config()); return id; }
   catch (error) { return rejectWithValue(error.response?.data?.message || "Unable to remove post"); }
@@ -41,7 +57,14 @@ const slice = createSlice({
       .addCase(publishCampusPost.rejected, (state, action) => { state.saving = false; state.error = action.payload; })
       .addCase(toggleCampusLike.fulfilled, (state, action) => { const post = state.posts.find((item) => item._id === action.payload.id); if (post) post.likes = Array(action.payload.likes).fill("like"); })
       .addCase(addCampusComment.fulfilled, (state, action) => { const post = state.posts.find((item) => item._id === action.payload.id); if (post) post.comments.push(action.payload.comment); })
-      .addCase(removeCampusPost.fulfilled, (state, action) => { state.posts = state.posts.filter((item) => item._id !== action.payload); state.success = "Post removed"; });
+      .addCase(removeCampusPost.fulfilled, (state, action) => { state.posts = state.posts.filter((item) => item._id !== action.payload); state.success = "Post removed"; })
+      .addCase(updateCampusPost.fulfilled, (state, action) => { const i = state.posts.findIndex((item) => item._id === action.payload._id); if (i >= 0) state.posts[i] = action.payload; state.success = "Post updated"; })
+      .addCase(updateCampusPost.rejected, (state, action) => { state.error = action.payload; })
+      .addCase(toggleCampusPin.fulfilled, (state, action) => { const post = state.posts.find((item) => item._id === action.payload.id); if (post) post.isPinned = action.payload.isPinned; })
+      .addCase(toggleCampusPin.rejected, (state, action) => { state.error = action.payload; })
+      .addCase(deleteCampusComment.fulfilled, (state, action) => { const post = state.posts.find((item) => item._id === action.payload.id); if (post) post.comments = post.comments.filter((c) => c._id !== action.payload.commentId); })
+      .addCase(voteCampusPoll.fulfilled, (state, action) => { const post = state.posts.find((item) => item._id === action.payload.id); if (post) post.poll = action.payload.poll; })
+      .addCase(voteCampusPoll.rejected, (state, action) => { state.error = action.payload; })
   },
 });
 

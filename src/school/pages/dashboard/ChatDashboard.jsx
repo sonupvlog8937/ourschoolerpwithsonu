@@ -152,7 +152,7 @@ function StatCard({ label, value, decimals = 0, icon, from, to, delay = 0, loadi
         ...enter(delay),
         position: "relative",
         overflow: "hidden",
-        borderRadius: "14px",
+        borderRadius: "8px",
         border: "1px solid rgba(148,163,184,.16)",
         boxShadow: `0 4px 14px ${from}14`,
         background: `linear-gradient(135deg, #ffffff 55%, ${from}12 100%)`,
@@ -188,7 +188,7 @@ function StatCard({ label, value, decimals = 0, icon, from, to, delay = 0, loadi
               flexShrink: 0,
               width: 36,
               height: 36,
-              borderRadius: "11px",
+              borderRadius: "7px",
               display: "grid",
               placeItems: "center",
               color: "#fff",
@@ -268,7 +268,7 @@ export default function ChatDashboard() {
     textTransform: "none",
     fontSize: 11.5,
     fontWeight: 600,
-    borderRadius: "10px",
+    borderRadius: "6px",
     px: 1.5,
     bgcolor: "rgba(255,255,255,.16)",
     backdropFilter: "blur(6px)",
@@ -296,7 +296,7 @@ export default function ChatDashboard() {
           position: "relative",
           overflow: "hidden",
           color: "#fff",
-          borderRadius: "18px",
+          borderRadius: "10px",
           border: "none",
           background: "linear-gradient(120deg, #4f46e5 0%, #7c3aed 40%, #db2777 75%, #f97316 100%)",
           backgroundSize: "220% 220%",
@@ -348,7 +348,7 @@ export default function ChatDashboard() {
                   sx={{
                     width: 38,
                     height: 38,
-                    borderRadius: "12px",
+                    borderRadius: "8px",
                     display: "grid",
                     placeItems: "center",
                     bgcolor: "rgba(255,255,255,.2)",
@@ -396,7 +396,7 @@ export default function ChatDashboard() {
             mb: 2,
             px: 2,
             py: 1,
-            borderRadius: "12px",
+            borderRadius: "8px",
             bgcolor: "#fff1f2",
             color: "#be123c",
             border: "1px solid #fecdd3",
@@ -432,7 +432,7 @@ export default function ChatDashboard() {
         sx={{
           ...enter(380),
           overflow: "hidden",
-          borderRadius: "18px",
+          borderRadius: "10px",
           border: "1px solid rgba(148,163,184,.18)",
           boxShadow: "0 10px 30px rgba(79,70,229,.08)",
           bgcolor: "rgba(255,255,255,.92)",
@@ -447,7 +447,7 @@ export default function ChatDashboard() {
                 sx={{
                   width: 28,
                   height: 28,
-                  borderRadius: "9px",
+                  borderRadius: "6px",
                   display: "grid",
                   placeItems: "center",
                   color: "#fff",
@@ -463,7 +463,7 @@ export default function ChatDashboard() {
                 sx={{
                   px: 1,
                   py: 0.15,
-                  borderRadius: "20px",
+                  borderRadius: "12px",
                   fontSize: 10.5,
                   fontWeight: 700,
                   color: "#4f46e5",
@@ -503,7 +503,7 @@ export default function ChatDashboard() {
                 "&:focus-within": { maxWidth: 420 },
                 "& .MuiInputBase-input": { fontSize: 12 },
                 "& .MuiOutlinedInput-root": {
-                  borderRadius: "10px",
+                  borderRadius: "6px",
                   bgcolor: "#f8fafc",
                   transition: "background .3s ease, box-shadow .3s ease",
                   "& fieldset": { borderColor: "#e2e8f0", transition: "border-color .3s ease" },
@@ -537,7 +537,7 @@ export default function ChatDashboard() {
                     fontSize: 11,
                     fontWeight: 700,
                     cursor: "pointer",
-                    borderRadius: "20px",
+                    borderRadius: "12px",
                     border: `1px solid ${active ? tone.color : "transparent"}`,
                     color: active ? "#fff" : tone.color,
                     bgcolor: active ? tone.color : tone.bg,
@@ -553,7 +553,7 @@ export default function ChatDashboard() {
                     component="span"
                     sx={{
                       px: 0.7,
-                      borderRadius: "10px",
+                      borderRadius: "6px",
                       fontSize: 10,
                       lineHeight: "16px",
                       bgcolor: active ? "rgba(255,255,255,.28)" : "rgba(255,255,255,.75)",
@@ -572,10 +572,10 @@ export default function ChatDashboard() {
             sx={{
               overflow: "auto",
               maxHeight: 560,
-              borderRadius: "12px",
+              borderRadius: "8px",
               border: "1px solid #eef2f7",
               "&::-webkit-scrollbar": { height: 8, width: 8 },
-              "&::-webkit-scrollbar-thumb": { background: "linear-gradient(135deg,#a5b4fc,#f9a8d4)", borderRadius: 8 },
+              "&::-webkit-scrollbar-thumb": { background: "linear-gradient(135deg,#a5b4fc,#f9a8d4)", borderRadius: 4.5 },
               "&::-webkit-scrollbar-track": { background: "#f8fafc" },
             }}
           >
@@ -642,7 +642,7 @@ export default function ChatDashboard() {
                         <TableCell>
                           <Box
                             component="span"
-                            sx={{ px: 0.9, py: 0.25, borderRadius: "6px", fontSize: 11, fontWeight: 700, color: "#4f46e5", bgcolor: "#eef2ff", whiteSpace: "nowrap" }}
+                            sx={{ px: 0.9, py: 0.25, borderRadius: "4px", fontSize: 11, fontWeight: 700, color: "#4f46e5", bgcolor: "#eef2ff", whiteSpace: "nowrap" }}
                           >
                             {ticket.ticketNumber || "-"}
                           </Box>
@@ -654,7 +654,7 @@ export default function ChatDashboard() {
 
                         <TableCell>
                           {ticket.category ? (
-                            <Box component="span" sx={{ px: 1, py: 0.25, borderRadius: "20px", fontSize: 10.5, fontWeight: 600, color: cat.color, bgcolor: cat.bg, whiteSpace: "nowrap" }}>
+                            <Box component="span" sx={{ px: 1, py: 0.25, borderRadius: "12px", fontSize: 10.5, fontWeight: 600, color: cat.color, bgcolor: cat.bg, whiteSpace: "nowrap" }}>
                               {ticket.category}
                             </Box>
                           ) : (
@@ -691,7 +691,7 @@ export default function ChatDashboard() {
 
                         <TableCell>
                           {ticket.section ? (
-                            <Box component="span" sx={{ px: 0.8, py: 0.2, borderRadius: "6px", fontSize: 10.5, fontWeight: 600, bgcolor: "#f1f5f9", color: "#475569" }}>
+                            <Box component="span" sx={{ px: 0.8, py: 0.2, borderRadius: "4px", fontSize: 10.5, fontWeight: 600, bgcolor: "#f1f5f9", color: "#475569" }}>
                               {ticket.section}
                             </Box>
                           ) : (
@@ -711,7 +711,7 @@ export default function ChatDashboard() {
                                 gap: 0.6,
                                 px: 1,
                                 py: 0.3,
-                                borderRadius: "20px",
+                                borderRadius: "12px",
                                 fontSize: 10.5,
                                 fontWeight: 700,
                                 color: st.color,
@@ -739,7 +739,7 @@ export default function ChatDashboard() {
 
                         <TableCell>
                           {ticket.rating ? (
-                            <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.4, px: 0.9, py: 0.25, borderRadius: "20px", fontSize: 10.5, fontWeight: 700, color: "#b45309", bgcolor: "#fffbeb" }}>
+                            <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.4, px: 0.9, py: 0.25, borderRadius: "12px", fontSize: 10.5, fontWeight: 700, color: "#b45309", bgcolor: "#fffbeb" }}>
                               <StarIcon sx={{ fontSize: 12, color: "#f59e0b" }} />
                               {ticket.rating}
                             </Box>
@@ -750,7 +750,7 @@ export default function ChatDashboard() {
 
                         <TableCell>
                           {ticket.tat ? (
-                            <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.4, px: 0.9, py: 0.25, borderRadius: "20px", fontSize: 10.5, fontWeight: 600, color: "#0e7490", bgcolor: "#ecfeff", whiteSpace: "nowrap" }}>
+                            <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.4, px: 0.9, py: 0.25, borderRadius: "12px", fontSize: 10.5, fontWeight: 600, color: "#0e7490", bgcolor: "#ecfeff", whiteSpace: "nowrap" }}>
                               <AccessTimeIcon sx={{ fontSize: 12 }} />
                               {ticket.tat}
                             </Box>
@@ -761,7 +761,7 @@ export default function ChatDashboard() {
 
                         <TableCell>
                           {ticket.reopened ? (
-                            <Box component="span" sx={{ px: 0.9, py: 0.25, borderRadius: "20px", fontSize: 10.5, fontWeight: 700, color: "#be123c", bgcolor: "#fff1f2" }}>
+                            <Box component="span" sx={{ px: 0.9, py: 0.25, borderRadius: "12px", fontSize: 10.5, fontWeight: 700, color: "#be123c", bgcolor: "#fff1f2" }}>
                               Yes
                             </Box>
                           ) : (
@@ -789,7 +789,7 @@ export default function ChatDashboard() {
                               fontWeight: 700,
                               textTransform: "none",
                               color: "#fff",
-                              borderRadius: "8px",
+                              borderRadius: "5px",
                               background: "linear-gradient(135deg, #6366f1, #8b5cf6)",
                               boxShadow: "0 4px 10px rgba(99,102,241,.3)",
                               transition: `all .3s ${EASE}`,
@@ -819,7 +819,7 @@ export default function ChatDashboard() {
                             mb: 1.5,
                             width: 56,
                             height: 56,
-                            borderRadius: "18px",
+                            borderRadius: "10px",
                             display: "grid",
                             placeItems: "center",
                             color: "#6366f1",
@@ -836,7 +836,7 @@ export default function ChatDashboard() {
                           <Button
                             size="small"
                             onClick={clearFilters}
-                            sx={{ mt: 1.5, textTransform: "none", fontSize: 11.5, fontWeight: 700, color: "#4f46e5", borderRadius: "10px", bgcolor: "#eef2ff", px: 1.5, "&:hover": { bgcolor: "#e0e7ff" } }}
+                            sx={{ mt: 1.5, textTransform: "none", fontSize: 11.5, fontWeight: 700, color: "#4f46e5", borderRadius: "6px", bgcolor: "#eef2ff", px: 1.5, "&:hover": { bgcolor: "#e0e7ff" } }}
                           >
                             Clear filters
                           </Button>

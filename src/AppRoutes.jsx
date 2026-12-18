@@ -15,6 +15,9 @@ const AllSchoolsPage = lazy(() => import("./client/components/schools/AllSchools
 const SchoolDetailsPage = lazy(() => import("./client/components/schools/SchoolDetailsPage"));
 const ApplyAdmissionPage = lazy(() => import("./client/components/schools/ApplyAdmissionPage"));
 const ApplicationSuccessPage = lazy(() => import("./client/components/schools/ApplicationSuccessPage"));
+const VisitorCheckIn = lazy(() => import("./client/pages/VisitorCheckIn"));
+const AdmissionForm = lazy(() => import("./client/pages/AdmissionForm"));
+const TakeTestPage = lazy(() => import("./client/pages/TakeTest"));
 
 const School = lazy(() => import("./school/School"));
 const SchoolDashboard = lazy(() => import("./school/pages/dashboard"));
@@ -29,6 +32,11 @@ const VisitorDashboard = lazy(() => import("./school/pages/dashboard/VisitorDash
 const ChatDashboard = lazy(() => import("./school/pages/dashboard/ChatDashboard"));
 const SchoolOperationsDashboard = lazy(() => import("./school/pages/dashboard/SchoolOperationsDashboard"));
 const UserActivityDashboard = lazy(() => import("./school/pages/dashboard/UserActivityDashboard"));
+const AnalyticsDashboard = lazy(() => import("./school/pages/dashboard/AnalyticsDashboard"));
+const HostelDashboard = lazy(() => import("./school/pages/dashboard/HostelDashboard"));
+const CommonDashboard = lazy(() => import("./school/pages/dashboard/CommonDashboard"));
+const AcademicsHubHome = lazy(() => import("./school/pages/academics/AcademicsHub"));
+const AcademicsHub = lazy(() => import("./school/pages/academics/AcademicsHub").then((m) => ({ default: m.AcademicsHub })));
 const SchoolInfo = lazy(() => import("./school/pages/masterconfiguration/SchoolInfo"));
 const SessionManagement = lazy(() => import("./school/pages/masterconfiguration/SessionManagement"));
 const RoomAssignment = lazy(() => import("./school/pages/masterconfiguration/RoomAssignment"));
@@ -52,6 +60,18 @@ const SchoolConfig = lazy(() => import("./school/pages/masterconfiguration/Schoo
 const Boards = lazy(() => import("./school/pages/masterconfiguration/Boards"));
 const EnquiryStatuses = lazy(() => import("./school/pages/masterconfiguration/EnquiryStatuses"));
 const EnquirySources = lazy(() => import("./school/pages/masterconfiguration/EnquirySources"));
+const Caste = lazy(() => import("./school/pages/masterconfiguration/Caste"));
+const SchoolGroup = lazy(() => import("./school/pages/masterconfiguration/SchoolGroup"));
+const MailSettings = lazy(() => import("./school/pages/masterconfiguration/MailSettings"));
+const CertificateSettings = lazy(() => import("./school/pages/masterconfiguration/CertificateSettings"));
+const IdCardSettings = lazy(() => import("./school/pages/masterconfiguration/IdCardSettings"));
+const UserStatus = lazy(() => import("./school/pages/masterconfiguration/UserStatus"));
+const ClassSubject = lazy(() => import("./school/pages/masterconfiguration/ClassSubject"));
+const StudentSubject = lazy(() => import("./school/pages/masterconfiguration/StudentSubject"));
+const StudentInfoHubHome = lazy(() => import("./school/pages/student-info/StudentInfoHub"));
+const StudentInfoHub = lazy(() => import("./school/pages/student-info/StudentInfoHub").then((m) => ({ default: m.StudentInfoHub })));
+const MasterConfigHome = lazy(() => import("./school/pages/masterconfiguration/MasterHub").then((m) => ({ default: m.default })));
+const MasterHub = lazy(() => import("./school/pages/masterconfiguration/MasterHub").then((m) => ({ default: m.MasterHub })));
 const Sections = lazy(() => import("./school/pages/academy/Sections"));
 const AcademicClasses = lazy(() => import("./school/pages/academy/Classes"));
 const AcademicSubjects = lazy(() => import("./school/pages/academy/Subjects"));
@@ -90,8 +110,6 @@ const EnhancedDemandBillPrint = lazy(() => import("./school/components/feeCollec
 const SearchDueFees = lazy(() => import("./school/components/feeCollections/SearchDueFees"));
 const StudentDemandBillPrint = lazy(() => import("./school/components/feeCollections/StudentDemandBillPrint"));
 const FeesMaster = lazy(() => import("./school/components/feeCollections/FeesMaster"));
-const FeesGroup = lazy(() => import("./school/components/feeCollections/FeesGroup"));
-const FeesType = lazy(() => import("./school/components/feeCollections/FeesType"));
 const FeesDiscount = lazy(() => import("./school/components/feeCollections/FeesDiscount"));
 const FeesCarryForward = lazy(() => import("./school/components/feeCollections/FeesCarryForward"));
 const OfflineBankPayment = lazy(() => import("./school/components/feeCollections/OfflineBankPayment"));
@@ -112,6 +130,9 @@ const StudentFeeDemandTermwise = lazy(() => import("./school/pages/student-fee/D
 const StudentFeePromote = lazy(() => import("./school/pages/student-fee/PromoteStructure"));
 const StudentFeePromoteBack = lazy(() => import("./school/pages/student-fee/PromoteBackDues"));
 const StudentFeePayment = lazy(() => import("./school/pages/student-fee/FeePayment"));
+const StudentFeeOverview = lazy(() => import("./school/pages/student-fee/FeeOverview"));
+const ExamHubHome = lazy(() => import("./school/pages/exam/ExamHub"));
+const ExamHub = lazy(() => import("./school/pages/exam/ExamHub").then((m) => ({ default: m.ExamHub })));
 const StudentBankWallets = lazy(() => import("./school/pages/student-bank/Wallets"));
 const StudentBankTransactions = lazy(() => import("./school/pages/student-bank/Transactions"));
 const TransportRoutes = lazy(() => import("./school/components/transport/TransportRoutes"));
@@ -146,6 +167,8 @@ const CommunicationPopups = lazy(() => import("./school/pages/communicate/Popups
 const HomeContent = lazy(() => import("./school/pages/communicate/HomeContent"));
 const SmsStudentUsername = lazy(() => import("./school/pages/communicate/SmsStudentUsername"));
 const SmsStaffUsername = lazy(() => import("./school/pages/communicate/SmsStaffUsername"));
+const CommunicateHubHome = lazy(() => import("./school/pages/communicate/CommunicateHub"));
+const CommunicateHub = lazy(() => import("./school/pages/communicate/CommunicateHub").then((m) => ({ default: m.CommunicateHub })));
 const CampusFeed = lazy(() => import("./school/pages/campus-feed/CampusFeed"));
 const StudentProfileHub = lazy(() => import("./school/pages/student-profile/StudentProfileHub"));
 const StudentProfilePillars = lazy(() => import("./school/pages/student-profile/Pillars"));
@@ -156,19 +179,22 @@ const StudentProfileVerification = lazy(() => import("./school/pages/student-pro
 const StudentProfileSports = lazy(() => import("./school/pages/student-profile/SportsProfile"));
 const StudentProfileSportsSetup = lazy(() => import("./school/pages/student-profile/SportsSetup"));
 const StudentProfileAnnual = lazy(() => import("./school/pages/student-profile/AnnualProfile"));
-const ActivityComplaintType = lazy(() => import("./school/pages/student-activity/ComplaintType"));
-const ActivityComplaintBooks = lazy(() => import("./school/pages/student-activity/ComplaintBooks"));
-const ActivityPostal = lazy(() => import("./school/pages/student-activity/Postal"));
-const ActivityVisitorPurposes = lazy(() => import("./school/pages/student-activity/VisitorPurposes"));
-const ActivityVisitorsBooks = lazy(() => import("./school/pages/student-activity/VisitorsBooks"));
-const ActivityVisitorQr = lazy(() => import("./school/pages/student-activity/VisitorQrCode"));
-const ActivityGatePass = lazy(() => import("./school/pages/student-activity/GatePass"));
-const ActivityAdmissionQuery = lazy(() => import("./school/pages/student-activity/AdmissionQuery"));
-const ActivitySeatMatrix = lazy(() => import("./school/pages/student-activity/SeatMatrix"));
-const ActivityEnquiryQr = lazy(() => import("./school/pages/student-activity/EnquiryQrCode"));
-const ActivityRegistration = lazy(() => import("./school/pages/student-activity/StudentRegistration"));
-const ActivityIdCard = lazy(() => import("./school/pages/student-activity/StudentIdCard"));
-const ActivityAchievements = lazy(() => import("./school/pages/student-activity/Achievements"));
+const StudentProfileSchoolCV = lazy(() => import("./school/pages/student-profile/SchoolCV"));
+const ActivityComplaintType = lazy(() => import("./school/pages/school-activity/ComplaintType"));
+const ActivityComplaintBooks = lazy(() => import("./school/pages/school-activity/ComplaintBooks"));
+const ActivityPostal = lazy(() => import("./school/pages/school-activity/Postal"));
+const ActivityVisitorPurposes = lazy(() => import("./school/pages/school-activity/VisitorPurposes"));
+const ActivityVisitorsBooks = lazy(() => import("./school/pages/school-activity/VisitorsBooks"));
+const ActivityVisitorQr = lazy(() => import("./school/pages/school-activity/VisitorQrCode"));
+const ActivityGatePass = lazy(() => import("./school/pages/school-activity/GatePass"));
+const ActivityAdmissionQuery = lazy(() => import("./school/pages/school-activity/AdmissionQuery"));
+const ActivitySeatMatrix = lazy(() => import("./school/pages/school-activity/SeatMatrix"));
+const ActivityEnquiryQr = lazy(() => import("./school/pages/school-activity/EnquiryQrCode"));
+const ActivityRegistration = lazy(() => import("./school/pages/school-activity/StudentRegistration"));
+const ActivityIdCard = lazy(() => import("./school/pages/school-activity/StudentIdCard"));
+const ActivityAchievements = lazy(() => import("./school/pages/school-activity/Achievements"));
+const SchoolActivityHubHome = lazy(() => import("./school/pages/school-activity/SchoolActivityHub"));
+const SchoolActivityHub = lazy(() => import("./school/pages/school-activity/SchoolActivityHub").then((m) => ({ default: m.SchoolActivityHub })));
 const StudentInfoPassout = lazy(() => import("./school/pages/student-info/Passout"));
 const StudentInfoLeaving = lazy(() => import("./school/pages/student-info/LeavingCertificate"));
 const StudentInfoDropout = lazy(() => import("./school/pages/student-info/Dropout"));
@@ -177,6 +203,8 @@ const StudentInfoPromote = lazy(() => import("./school/pages/student-info/Promot
 const StudentInfoAttendanceMessage = lazy(() => import("./school/pages/student-info/AttendanceMessage"));
 const StudentInfoRemarks = lazy(() => import("./school/pages/student-info/Remarks"));
 const StudentInfoPerformance = lazy(() => import("./school/pages/student-info/Performance"));
+const StudentInfoLeaveQuota = lazy(() => import("./school/pages/student-info/LeaveQuota"));
+const StudentInfoAdditionalSubjects = lazy(() => import("./school/pages/student-info/AdditionalSubjects"));
 const AccountPaymentRequests = lazy(() => import("./school/pages/account/PaymentRequests"));
 const AccountEventCollections = lazy(() => import("./school/pages/account/EventCollections"));
 const AccountIncomeCategory = lazy(() => import("./school/pages/account/IncomeCategory"));
@@ -219,6 +247,45 @@ const CurriculumMapsPage = lazy(() => import("./school/pages/curriculum/Curricul
 const CurriculumResourceLibraryPage = lazy(() => import("./school/pages/curriculum/ResourceLibrary"));
 const CurriculumReviewDashboardPage = lazy(() => import("./school/pages/curriculum/ReviewDashboard"));
 const ReportResourcePage = lazy(() => import("./school/pages/report/ReportResource"));
+const ReportDownloadsPage = lazy(() => import("./school/pages/report/ReportDownloads"));
+const CampusFeedEngagementPage = lazy(() => import("./school/pages/report/CampusFeedEngagement"));
+const StudentLeaveReportPage = lazy(() => import("./school/pages/report/StudentLeaveReport"));
+const StudentLeaveConsumptionPage = lazy(() => import("./school/pages/report/StudentLeaveConsumption"));
+const ReceiptWiseFeePage = lazy(() => import("./school/pages/report/ReceiptWiseFee"));
+const FeeCollectedPage = lazy(() => import("./school/pages/report/FeeCollected"));
+const FeeDiscountPage = lazy(() => import("./school/pages/report/FeeDiscount"));
+const FeeTypeTermWisePage = lazy(() => import("./school/pages/report/FeeTypeTermWise"));
+const DatewiseFeeCollectedPage = lazy(() => import("./school/pages/report/DatewiseFeeCollected"));
+const TermwiseFeeCollectedPage = lazy(() => import("./school/pages/report/TermwiseFeeCollected"));
+const FeeBalancePage = lazy(() => import("./school/pages/report/FeeBalance"));
+const TermwiseBalancePage = lazy(() => import("./school/pages/report/TermwiseBalance"));
+const FeeTypeTermwiseBalancePage = lazy(() => import("./school/pages/report/FeeTypeTermwiseBalance"));
+const FeeAdjustmentPage = lazy(() => import("./school/pages/report/FeeAdjustment"));
+const ClasswiseBalanceSummaryPage = lazy(() => import("./school/pages/report/ClasswiseBalanceSummary"));
+const TermWiseFeePage = lazy(() => import("./school/pages/report/TermWiseFee"));
+const StudentWithMoreBalancePage = lazy(() => import("./school/pages/report/StudentWithMoreBalance"));
+const FeeDueDatePage = lazy(() => import("./school/pages/report/FeeDueDate"));
+const FeeRebatePage = lazy(() => import("./school/pages/report/FeeRebate"));
+const DeletedFeeReceiptPage = lazy(() => import("./school/pages/report/DeletedFeeReceipt"));
+const SellSummaryPage = lazy(() => import("./school/pages/report/SellSummary"));
+const PurchaseSummaryPage = lazy(() => import("./school/pages/report/PurchaseSummary"));
+const InventoryStockPage = lazy(() => import("./school/pages/report/InventoryStock"));
+const RouteStudentPage = lazy(() => import("./school/pages/report/RouteStudent"));
+const TransportStoppageFeePage = lazy(() => import("./school/pages/report/TransportStoppageFee"));
+const ClasswiseAttendancePage = lazy(() => import("./school/pages/report/ClasswiseAttendance"));
+const SectionwiseAttendancePage = lazy(() => import("./school/pages/report/SectionwiseAttendance"));
+const StudentAttendancePage = lazy(() => import("./school/pages/report/StudentAttendance"));
+const HouseWiseStudentPage = lazy(() => import("./school/pages/report/HouseWiseStudent"));
+const AttendanceWorkingDaysPage = lazy(() => import("./school/pages/report/AttendanceWorkingDays"));
+const StaffAttendancePage = lazy(() => import("./school/pages/report/StaffAttendance"));
+const DaywiseStaffAttendancePage = lazy(() => import("./school/pages/report/DaywiseStaffAttendance"));
+const StaffLeaveReportPage = lazy(() => import("./school/pages/report/StaffLeaveReport"));
+const DiseReligionReportPage = lazy(() => import("./school/pages/report/DiseReligionReport"));
+const DiseCategoryReportPage = lazy(() => import("./school/pages/report/DiseCategoryReport"));
+const DiseGenderReportPage = lazy(() => import("./school/pages/report/DiseGenderReport"));
+const HobbyClubReportPage = lazy(() => import("./school/pages/report/HobbyClubReport"));
+const MessageReportPage = lazy(() => import("./school/pages/report/MessageReport"));
+const TotalAdmissionCurrentAcyPage = lazy(() => import("./school/pages/report/TotalAdmissionCurrentAcy"));
 const TransportRoutesPage = lazy(() => import("./school/pages/transport/Routes"));
 const TransportStoppagePage = lazy(() => import("./school/pages/transport/Stoppage"));
 const TransportAssignStudentPage = lazy(() => import("./school/pages/transport/AssignStudent"));
@@ -244,6 +311,7 @@ const ParentAccountsPage = lazy(() => import("./school/pages/parent-account/Pare
 const WebsiteGalleryPage = lazy(() => import("./school/pages/website-configuration/Gallery"));
 const WebsiteBulletinBoardPage = lazy(() => import("./school/pages/website-configuration/BulletinBoard"));
 const WebsitePublicDisclosurePage = lazy(() => import("./school/pages/website-configuration/PublicDisclosure"));
+const BehaviourDashboardPage = lazy(() => import("./school/pages/behaviour/Dashboard"));
 const BehaviourQuickLogPage = lazy(() => import("./school/pages/behaviour/QuickLog"));
 const BehaviourEscalationTicketsPage = lazy(() => import("./school/pages/behaviour/EscalationTickets"));
 const BehaviourReportsPage = lazy(() => import("./school/pages/behaviour/Reports"));
@@ -274,10 +342,13 @@ const ExamMarksPage = lazy(() => import("./school/pages/exam/ExamMarks"));
 const CoScholasticMarksPage = lazy(() => import("./school/pages/exam/CoScholasticMarks"));
 const MarksReportPage = lazy(() => import("./school/pages/exam/MarksReport"));
 const ReportCardPage = lazy(() => import("./school/pages/exam/ReportCard"));
+const ReportCardSettingsPage = lazy(() => import("./school/pages/exam/ReportCardSettings"));
+const ReportCardGeneratorPage = lazy(() => import("./school/pages/exam/ReportCardGenerator"));
 const PromoteStructurePage = lazy(() => import("./school/pages/exam/PromoteStructure"));
 const TestAssignmentPage = lazy(() => import("./school/pages/exam/TestAssignment"));
 const BulkAttendanceUpdatePage = lazy(() => import("./school/pages/exam/BulkAttendanceUpdate"));
 const ExamSystemConfigPage = lazy(() => import("./school/pages/exam/SystemConfig"));
+const ExamQuestionsPage = lazy(() => import("./school/pages/exam/Questions"));
 const StudentAdmissionPage = lazy(() => import("./school/pages/student-info/Admission"));
 const CurrentStudentsPage = lazy(() => import("./school/pages/student-info/CurrentStudents"));
 const AllStudentDetailsPage = lazy(() => import("./school/pages/student-info/AllStudentDetails"));
@@ -288,6 +359,8 @@ const StudentExaminations = lazy(() => import("./student/components/examination/
 const ScheduleStudent = lazy(() => import("./student/components/schedule/ScheduleStudent"));
 const AttendanceStudent = lazy(() => import("./student/components/attendance/AttendanceStudent"));
 const NoticeStudent = lazy(() => import("./student/components/notice/NoticeStudent"));
+const SchoolMyProfilePage = lazy(() => import("./school/pages/MyProfile"));
+const MyProfile = lazy(() => import("./student/components/profile/MyProfile"));
 
 const Teacher = lazy(() => import("./teacher/Teacher"));
 const TeacherDetails = lazy(() => import("./teacher/components/teacher details/TeacherDetails"));
@@ -329,7 +402,12 @@ export default function AppRoutes() {
       <Routes>
         <Route path="school" element={<ProtectedRoute allowedRoles={["SCHOOL"]}><School /></ProtectedRoute>}>
           <Route index element={<SchoolDashboard />} />
+          <Route path="myprofile" element={<SchoolMyProfilePage />} />
+          <Route path="profile" element={<SchoolMyProfilePage />} />
           <Route path="dashboard" element={<SchoolDashboard />} />
+          <Route path="dashboard/common" element={<CommonDashboard />} />
+          <Route path="dashboard/analytics" element={<AnalyticsDashboard />} />
+          <Route path="dashboard/hostel" element={<HostelDashboard />} />
           <Route path="dashboard/staff" element={<StaffDashboard />} />
           <Route path="dashboard/accounts" element={<AccountsDashboard />} />
           <Route path="dashboard/fee-assignment" element={<FeeAssignmentDashboard />} />
@@ -340,6 +418,16 @@ export default function AppRoutes() {
           <Route path="dashboard/visitor" element={<VisitorDashboard />} />
           <Route path="dashboard/chat" element={<ChatDashboard />} />
           <Route path="dashboard/user-activity" element={<UserActivityDashboard />} />
+          <Route path="master" element={<MasterConfigHome />} />
+          <Route path="master/hub/:hubId" element={<MasterHub />} />
+          <Route path="master/caste" element={<Caste />} />
+          <Route path="master/school-group" element={<SchoolGroup />} />
+          <Route path="master/mail-settings" element={<MailSettings />} />
+          <Route path="master/certificate-settings" element={<CertificateSettings />} />
+          <Route path="master/id-card-settings" element={<IdCardSettings />} />
+          <Route path="master/user-status" element={<UserStatus />} />
+          <Route path="master/class-subject" element={<ClassSubject />} />
+          <Route path="master/student-subject" element={<StudentSubject />} />
           <Route path="master/session" element={<SessionManagement />} />
           <Route path="master/school-info" element={<SchoolInfo />} />
           <Route path="master/app-version" element={<AppVersion />} />
@@ -363,6 +451,8 @@ export default function AppRoutes() {
           <Route path="master/enquiry-statuses" element={<EnquiryStatuses />} />
           <Route path="master/enquiry-sources" element={<EnquirySources />} />
           <Route path="master/rooms-assign" element={<RoomAssignment />} />
+          <Route path="academics" element={<AcademicsHubHome />} />
+          <Route path="academics/hub/:hubId" element={<AcademicsHub />} />
           <Route path="academics/sections" element={<Sections />} />
           <Route path="academics/classes" element={<AcademicClasses />} />
           <Route path="academics/subject" element={<AcademicSubjects />} />
@@ -379,6 +469,8 @@ export default function AppRoutes() {
           <Route path="class" element={<Class />} />
           <Route path="class-details" element={<ClassDetails />} />
           <Route path="subject" element={<Subject />} />
+          <Route path="student-info" element={<StudentInfoHubHome />} />
+          <Route path="student-info/hub/:hubId" element={<StudentInfoHub />} />
           <Route path="students" element={<Students />} />
           <Route path="teachers" element={<Teachers />} />
           <Route path="assign-period" element={<AssignPeriod2 />} />
@@ -395,6 +487,8 @@ export default function AppRoutes() {
           <Route path="front-office/complain"         element={<Complaint />} />
           <Route path="front-office/setup"            element={<SetupFrontOffice />} />
           <Route path="homework/list" element={<HomeworkList />} />
+          <Route path="communicate" element={<CommunicateHubHome />} />
+          <Route path="communicate/hub/:hubId" element={<CommunicateHub />} />
           <Route path="communicate/group-message" element={<GroupMessage />} />
           <Route path="communicate/particular-student" element={<ParticularStudent />} />
           <Route path="communicate/particular-staff" element={<ParticularStaff />} />
@@ -423,6 +517,9 @@ export default function AppRoutes() {
           <Route path="student-profile/sports-profile" element={<StudentProfileSports />} />
           <Route path="student-profile/sports-setup" element={<StudentProfileSportsSetup />} />
           <Route path="student-profile/annual-profile" element={<StudentProfileAnnual />} />
+          <Route path="student-profile/school-cv" element={<StudentProfileSchoolCV />} />
+          <Route path="activity" element={<SchoolActivityHubHome />} />
+          <Route path="activity/hub/:hubId" element={<SchoolActivityHub />} />
           <Route path="activity/complaint-type" element={<ActivityComplaintType />} />
           <Route path="activity/complaint-books" element={<ActivityComplaintBooks />} />
           <Route path="activity/postal" element={<ActivityPostal />} />
@@ -444,10 +541,12 @@ export default function AppRoutes() {
           <Route path="students/attendance-message" element={<StudentInfoAttendanceMessage />} />
           <Route path="students/remarks" element={<StudentInfoRemarks />} />
           <Route path="students/performance" element={<StudentInfoPerformance />} />
+          <Route path="students/additional-subjects" element={<StudentInfoAdditionalSubjects />} />
           <Route path="leave/apply" element={<LeaveManagement />} />
           <Route path="leave/records" element={<LeaveManagement />} />
-          <Route path="leave/quota" element={<LeaveManagement />} />
+          <Route path="leave/quota" element={<StudentInfoLeaveQuota />} />
           <Route path="library/books" element={<LibraryBooks />} />
+          <Route path="fees/overview" element={<StudentFeeOverview />} />
           <Route path="fees/collect" element={<StudentFeePayment />} />
           <Route path="fees/schedule-class-wise" element={<StudentFeeSchedule />} />
           <Route path="fees/term" element={<StudentFeeTerm />} />
@@ -470,7 +569,9 @@ export default function AppRoutes() {
           <Route path="expenses/category" element={<AccountExpenseCategory />} />
           <Route path="accounts/account-head" element={<AccountHead />} />
           <Route path="accounts/income" element={<AccountIncome />} />
+          <Route path="income/add" element={<AccountIncome />} />
           <Route path="accounts/expenses" element={<AccountExpenses />} />
+          <Route path="expenses/add" element={<AccountExpenses />} />
           <Route path="accounts/income-report" element={<AccountIncomeReport />} />
           <Route path="accounts/expense-report" element={<AccountExpenseReport />} />
           <Route path="accounts/daily-monthly-report" element={<AccountDailyMonthlyReport />} />
@@ -506,12 +607,53 @@ export default function AppRoutes() {
           <Route path="curriculum/curriculum-maps" element={<CurriculumMapsPage />} />
           <Route path="curriculum/resource-library" element={<CurriculumResourceLibraryPage />} />
           <Route path="curriculum/review-dashboard" element={<CurriculumReviewDashboardPage />} />
+          <Route path="reports/downloads" element={<ReportDownloadsPage />} />
+          <Route path="reports/campus-feed-engagement" element={<CampusFeedEngagementPage />} />
+          <Route path="reports/student-leave" element={<StudentLeaveReportPage />} />
+          <Route path="reports/student-leave-consumption" element={<StudentLeaveConsumptionPage />} />
+          <Route path="reports/receipt-wise-fee" element={<ReceiptWiseFeePage />} />
+          <Route path="reports/fee-collected" element={<FeeCollectedPage />} />
+          <Route path="reports/fee-discount" element={<FeeDiscountPage />} />
+          <Route path="reports/fee-type-term-wise" element={<FeeTypeTermWisePage />} />
+          <Route path="reports/datewise-fee-collected" element={<DatewiseFeeCollectedPage />} />
+          <Route path="reports/termwise-fee-collected" element={<TermwiseFeeCollectedPage />} />
+          <Route path="reports/fee-balance" element={<FeeBalancePage />} />
+          <Route path="reports/termwise-balance" element={<TermwiseBalancePage />} />
+          <Route path="reports/fee-type-termwise-balance" element={<FeeTypeTermwiseBalancePage />} />
+          <Route path="reports/fee-adjustment" element={<FeeAdjustmentPage />} />
+          <Route path="reports/classwise-balance-summary" element={<ClasswiseBalanceSummaryPage />} />
+          <Route path="reports/term-wise-fee" element={<TermWiseFeePage />} />
+          <Route path="reports/student-more-balance" element={<StudentWithMoreBalancePage />} />
+          <Route path="reports/fee-due-date" element={<FeeDueDatePage />} />
+          <Route path="reports/fee-rebate" element={<FeeRebatePage />} />
+          <Route path="reports/deleted-fee-receipt" element={<DeletedFeeReceiptPage />} />
+          <Route path="reports/sell-summary" element={<SellSummaryPage />} />
+          <Route path="reports/purchase-summary" element={<PurchaseSummaryPage />} />
+          <Route path="reports/inventory-stock" element={<InventoryStockPage />} />
+          <Route path="reports/route-student" element={<RouteStudentPage />} />
+          <Route path="reports/transport-stoppage-fee" element={<TransportStoppageFeePage />} />
+          <Route path="reports/classwise-attendance" element={<ClasswiseAttendancePage />} />
+          <Route path="reports/sectionwise-attendance" element={<SectionwiseAttendancePage />} />
+          <Route path="reports/student-attendance" element={<StudentAttendancePage />} />
+          <Route path="reports/house-wise-student" element={<HouseWiseStudentPage />} />
+          <Route path="reports/attendance-with-working-days" element={<AttendanceWorkingDaysPage />} />
+          <Route path="reports/staff-attendance" element={<StaffAttendancePage />} />
+          <Route path="reports/daywise-staff-attendance" element={<DaywiseStaffAttendancePage />} />
+          <Route path="reports/staff-leave" element={<StaffLeaveReportPage />} />
+          <Route path="reports/dise-religion" element={<DiseReligionReportPage />} />
+          <Route path="reports/dise-category" element={<DiseCategoryReportPage />} />
+          <Route path="reports/dise-gender" element={<DiseGenderReportPage />} />
+          <Route path="reports/hobby-club" element={<HobbyClubReportPage />} />
+          <Route path="reports/message" element={<MessageReportPage />} />
+          <Route path="reports/total-admission-current-acy" element={<TotalAdmissionCurrentAcyPage />} />
           <Route path="reports/:resource" element={<ReportResourcePage />} />
           <Route path="reports" element={<ReportResourcePage />} />
           <Route path="hr/add-staff" element={<HumanResourceAddStaff />} />
           <Route path="hr/manage-staff" element={<HumanResourceManageStaff />} />
           <Route path="hr/payroll" element={<HumanResourcePayroll />} />
           <Route path="hr/staff-attendance" element={<HumanResourceStaffAttendance />} />
+          <Route path="exam" element={<ExamHubHome />} />
+          <Route path="exam/hub/:hubId" element={<ExamHub />} />
           <Route path="exam/terms" element={<ExamTerms />} />
           <Route path="exam/common-type" element={<ExamCommonType />} />
           <Route path="exam/type" element={<ExamTypePage />} />
@@ -531,22 +673,24 @@ export default function AppRoutes() {
           <Route path="exam/co-scholastic-marks" element={<CoScholasticMarksPage />} />
           <Route path="exam/marks-report" element={<MarksReportPage />} />
           <Route path="exam/report-card" element={<ReportCardPage />} />
+          <Route path="exam/report-card-settings" element={<ReportCardSettingsPage />} />
+          <Route path="exam/report-card-generator" element={<ReportCardGeneratorPage />} />
           <Route path="exam/promote-structure" element={<PromoteStructurePage />} />
           <Route path="exam/test-assignment" element={<TestAssignmentPage />} />
           <Route path="exam/bulk-attendance-update" element={<BulkAttendanceUpdatePage />} />
           <Route path="exam/system-config" element={<ExamSystemConfigPage />} />
+          <Route path="exam/questions" element={<ExamQuestionsPage />} />
           <Route path="fees/student/:studentId" element={<StudentFeesPage />} />
           <Route path="fees/demand-bill" element={<EnhancedDemandBillPrint />} />
           <Route path="fees/search-due" element={<SearchDueFees />} />
           <Route path="fees/master" element={<FeesMaster />} />
-          <Route path="fees/group" element={<FeesGroup />} />
-          <Route path="fees/type" element={<FeesType />} />
           <Route path="fees/discount" element={<FeesDiscount />} />
           <Route path="fees/carry-forward" element={<FeesCarryForward />} />
           <Route path="fee-collection/demand-bill/:studentId" element={<StudentDemandBillPrint />} />
           <Route path="fees/offline-bank-payment" element={<OfflineBankPayment />} />
           <Route path="fees/search-payment" element={<SearchFeesPayment />} />
-          <Route path="fee-collection" element={<StudentSearchPage />} />
+          <Route path="fee-collection" element={<StudentFeePayment />} />
+          <Route path="fee-collection/:studentId" element={<StudentFeePayment />} />
           <Route path="fee-collection/collect/:studentId" element={<FeeCollectionPage />} />
           <Route path="transport/routes" element={<TransportRoutesPage />} />
           <Route path="transport/stoppage" element={<TransportStoppagePage />} />
@@ -573,6 +717,7 @@ export default function AppRoutes() {
           <Route path="website/gallery" element={<WebsiteGalleryPage />} />
           <Route path="website/bulletin-board" element={<WebsiteBulletinBoardPage />} />
           <Route path="website/public-disclosure" element={<WebsitePublicDisclosurePage />} />
+          <Route path="behaviour/dashboard" element={<BehaviourDashboardPage />} />
           <Route path="behaviour/quick-log" element={<BehaviourQuickLogPage />} />
           <Route path="behaviour/escalation-tickets" element={<BehaviourEscalationTicketsPage />} />
           <Route path="behaviour/reports" element={<BehaviourReportsPage />} />
@@ -604,6 +749,8 @@ export default function AppRoutes() {
           <Route index element={<StudentDetails />} />
           <Route path="student-details" element={<StudentDetails />} />
           <Route path="examinations" element={<StudentExaminations />} />
+          <Route path="profile" element={<SchoolMyProfilePage />} />
+          <Route path="myprofile" element={<SchoolMyProfilePage />} />
           <Route path="periods" element={<ScheduleStudent />} />
           <Route path="attendance" element={<AttendanceStudent />} />
           <Route path="notice" element={<NoticeStudent />} />
@@ -669,7 +816,11 @@ export default function AppRoutes() {
           <Route path="school/:id" element={<SchoolDetailsPage />} />
           <Route path="school/:id/apply" element={<ApplyAdmissionPage />} />
           <Route path="application-success" element={<ApplicationSuccessPage />} />
+          <Route path="visitor-checkin" element={<VisitorCheckIn />} />
+          <Route path="admission-form" element={<AdmissionForm />} />
         </Route>
+
+        <Route path="take-test/:token" element={<TakeTestPage />} />
 
         <Route path="*" element={<NotFound />} />
       </Routes>

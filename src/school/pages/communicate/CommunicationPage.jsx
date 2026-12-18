@@ -1,70 +1,172 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { CommunicateShell, PageHeader, StatChips, StatusPill, accentFor, colorAt } from "./communicateTheme";
+import { alpha } from "@mui/material/styles";
 import PropTypes from "prop-types";
-import { Alert, Box, Button, Card, CardContent, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Divider, Grid, IconButton, Snackbar, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from "@mui/material";
-import { Add, Delete, Refresh } from "@mui/icons-material";
+import { Alert, Avatar, Box, Button, Card, CardContent, Chip, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, Grid, IconButton, InputAdornment, MenuItem, Skeleton, Snackbar, Stack, Switch, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Tooltip, Typography } from "@mui/material";
+import { Add, Delete, Edit, Inbox, Refresh, Search } from "@mui/icons-material";
 import { useDispatch, useSelector } from "react-redux";
 import { useParams } from "react-router-dom";
-import { createCommunication, deleteCommunication, fetchCommunication, sendCommunication, clearCommunicationNotice } from "../../../state/communicationSlice";
+import { createCommunication, deleteCommunication, fetchCommunication, updateCommunication, clearCommunicationNotice } from "../../../state/communicationSlice";
+import { fetchClassesForDropdown, fetchTeachersForDropdown } from "../../../state/academicModuleSlice";
+import { fetchProfileStudents } from "../../../state/studentProfileSlice";
 import { useDocumentTitle } from "../../../hooks/useDocumentTitle";
+import { resourceConfigs } from "./communicateConfigs";
+import axios from "axios";
 
-const labels = {
-  "group-message": "Group Message", "particular-student": "Particular Student", "particular-staff": "Particular Staff",
-  "particular-number-sms": "Send SMS to Numbers", "particular-email": "Send Email to Addresses", homework: "Homework",
-  holidays: "Holidays", events: "Events", "academic-calendar": "Academic Calendar", birthday: "Student Birthday",
-  gallery: "Photo Gallery", "hobby-group-members": "Student Hobby Group", circular: "Circular", popups: "App Popups",
-  "home-content": "Home Content", "sms-student-username": "SMS Student Username", "sms-staff-username": "SMS Staff Username",
-};
+
 const messageResources = new Set(["group-message", "particular-student", "particular-staff", "particular-number-sms", "particular-email"]);
-const isEmail = (resource) => resource === "particular-email";
+const fallbackTitles = { "particular-student": "Particular Student Message", "particular-staff": "Particular Staff Message", "particular-number-sms": "Send SMS to Numbers", "particular-email": "Send Email to Addresses", "group-message": "Group Message" };
+
+const cellText = (record, key) => {
+  const d = record.data || record;
+  if (key === "status") return d.status || record.status || "Active";
+  if (key === "isAppPopup") return d.isAppPopup === false ? "No" : "Yes";
+  if (["fromDate", "toDate", "startDate", "endDate", "dateOfBirth"].includes(key) && d[key]) return new Date(d[key]).toLocaleDateString();
+  const v = d[key] ?? record[key];
+  return v === undefined || v === null || v === "" ? "-" : String(v);
+};
 
 const CommunicationPage = ({ resource: resourceProp }) => {
   const params = useParams();
   const resource = resourceProp || params.resource || "group-message";
   const dispatch = useDispatch();
   const { records, loading, saving, error, success } = useSelector((state) => state.communication);
-  const [open, setOpen] = useState(false);
-  const [form, setForm] = useState({ title: "", message: "", recipients: "", subject: "", fromDate: "", toDate: "", className: "", section: "" });
-  const title = labels[resource] || "Communication";
+  const { dropdownData } = useSelector((state) => state.academicModule);
+  const students = useSelector((state) => state.studentProfile?.students || []);
+  const config = resourceConfigs[resource];
+  const title = config?.title || fallbackTitles[resource] || "Communication";
   useDocumentTitle(title);
 
-  useEffect(() => { dispatch(fetchCommunication(resource)); }, [dispatch, resource]);
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [form, setForm] = useState({});
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [typeFilter, setTypeFilter] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+
+  useEffect(() => {
+    dispatch(fetchCommunication({ resource, limit: 200 }));
+    dispatch(fetchClassesForDropdown());
+    dispatch(fetchTeachersForDropdown());
+    dispatch(fetchProfileStudents());
+  }, [dispatch, resource]);
   useEffect(() => () => dispatch(clearCommunicationNotice()), [dispatch, resource]);
 
-  const columns = useMemo(() => {
-    if (messageResources.has(resource)) return ["channel", "recipients", "subject", "message", "sentAt"];
-    if (resource === "academic-calendar") return ["title", "fromDate", "toDate", "type", "status"];
-    if (["holidays", "events", "circular", "popups"].includes(resource)) return ["title", "message", "fromDate", "toDate", "status"];
-    return ["title", "message", "className", "section", "status"];
-  }, [resource]);
-
-  const update = (key) => (event) => setForm((current) => ({ ...current, [key]: event.target.value }));
-  const save = () => {
-    if (messageResources.has(resource)) {
-      const recipients = form.recipients.split(",").map((value) => value.trim()).filter(Boolean);
-      dispatch(sendCommunication({ channel: isEmail(resource) ? "email" : "sms", recipients, message: form.message, subject: form.subject }));
-    } else {
-      dispatch(createCommunication({ resource, data: { ...form, status: "Active" } }));
-    }
-    setOpen(false);
-    setForm({ title: "", message: "", recipients: "", subject: "", fromDate: "", toDate: "", className: "", section: "" });
+  const fields = config?.fields || [];
+  const columns = config?.columns || ["title", "message", "status"];
+  const optionsFor = (fieldDef) => {
+    const src = fieldDef.options;
+    if (Array.isArray(src)) return src.map((o) => ({ value: o, label: o }));
+    if (src?.from === "classes") return (dropdownData.classes || []).map((c) => ({ value: c._id || c.id || c.class_text || c.name, label: c.class_text || c.name || c._id }));
+    if (src?.from === "sections") return (dropdownData.sections || []).map((s) => ({ value: s._id || s.name, label: s.name || s.section || s._id }));
+    if (src?.from === "students") return students.map((s) => ({ value: s.id, label: `${s.name}${s.className ? ` · ${s.className}` : ""}` }));
+    if (src?.from === "teachers") return (dropdownData.teachers || []).map((t) => ({ value: t._id || t.id, label: t.name || t.teacherName || t._id }));
+    if (src?.from === "groups") return (records.length ? [...new Set(records.map((r) => r.data?.groupName).filter(Boolean))] : []).map((g) => ({ value: g, label: g }));
+    return [];
   };
 
-  return <Box sx={{ p: { xs: 2, md: 4 }, backgroundColor: "#f3f5f9", minHeight: "calc(100vh - 64px)" }}>
-    <Card sx={{ borderRadius: 2, boxShadow: "0 8px 24px rgba(25, 35, 55, .06)" }}>
-      <CardContent sx={{ p: { xs: 2, md: 3 } }}>
-        <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" alignItems={{ sm: "center" }} gap={2}>
-          <Box><Typography variant="h6" color="error.main" fontWeight={700}>{title}</Typography><Typography variant="body2" color="text.secondary">Manage school communication records</Typography></Box>
-          <Stack direction="row" gap={1}><Button startIcon={<Refresh />} onClick={() => dispatch(fetchCommunication(resource))}>Refresh</Button><Button variant="contained" startIcon={<Add />} onClick={() => setOpen(true)}>Add</Button></Stack>
-        </Stack>
-        <Divider sx={{ my: 2 }} />
-        {loading ? <Box sx={{ display: "grid", placeItems: "center", minHeight: 220 }}><CircularProgress /></Box> : <TableContainer><Table size="small"><TableHead><TableRow>{columns.map((column) => <TableCell key={column}>{column.replace(/([A-Z])/g, " $1").replace(/^./, (char) => char.toUpperCase())}</TableCell>)}<TableCell>Action</TableCell></TableRow></TableHead><TableBody>{records.length ? records.map((record) => <TableRow key={record._id}>{columns.map((column) => <TableCell key={column} sx={{ maxWidth: 260 }}>{String(record.data?.[column] ?? record[column] ?? "-")}</TableCell>)}<TableCell><IconButton color="error" onClick={() => dispatch(deleteCommunication({ resource, id: record._id }))}><Delete /></IconButton></TableCell></TableRow>) : <TableRow><TableCell colSpan={columns.length + 1} align="center" sx={{ py: 8, color: "text.secondary" }}>No data</TableCell></TableRow>}</TableBody></Table></TableContainer>}
-      </CardContent>
-    </Card>
-    <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="sm"><DialogTitle>{title}</DialogTitle><DialogContent><Grid container spacing={2} sx={{ pt: 1 }}>{messageResources.has(resource) ? <><Grid item xs={12}><TextField label={isEmail(resource) ? "Email addresses" : "Phone numbers"} placeholder="comma separated" value={form.recipients} onChange={update("recipients")} fullWidth required /></Grid>{isEmail(resource) && <Grid item xs={12}><TextField label="Subject" value={form.subject} onChange={update("subject")} fullWidth /></Grid>}<Grid item xs={12}><TextField label="Message" value={form.message} onChange={update("message")} fullWidth multiline minRows={5} required /></Grid></> : <><Grid item xs={12}><TextField label="Title" value={form.title} onChange={update("title")} fullWidth /></Grid><Grid item xs={12}><TextField label="Message / description" value={form.message} onChange={update("message")} fullWidth multiline minRows={4} /></Grid><Grid item xs={6}><TextField label="From date" type="date" value={form.fromDate} onChange={update("fromDate")} fullWidth InputLabelProps={{ shrink: true }} /></Grid><Grid item xs={6}><TextField label="To date" type="date" value={form.toDate} onChange={update("toDate")} fullWidth InputLabelProps={{ shrink: true }} /></Grid></>}</Grid></DialogContent><DialogActions><Button onClick={() => setOpen(false)}>Cancel</Button><Button variant="contained" disabled={saving} onClick={save}>{saving ? "Saving..." : messageResources.has(resource) ? "Send" : "Save"}</Button></DialogActions></Dialog>
-    <Snackbar open={Boolean(error || success)} autoHideDuration={4000} onClose={() => dispatch(clearCommunicationNotice())}><Alert severity={error ? "error" : "success"}>{error || success}</Alert></Snackbar>
-  </Box>;
+  const filtered = useMemo(() => records.filter((record) => {
+    const d = record.data || record;
+    if (statusFilter !== "all" && (d.status || record.status || "Active") !== statusFilter) return false;
+    if (typeFilter && d.type !== typeFilter) return false;
+    if (dateFrom || dateTo) {
+      const dateKeys = ["fromDate", "toDate", "startDate", "endDate", "date"];
+      const dates = dateKeys.map((k) => d[k]).filter(Boolean).map((v) => new Date(v).getTime());
+      if (!dates.length) return false;
+      if (dateFrom && Math.min(...dates) < new Date(dateFrom).getTime()) return false;
+      if (dateTo && Math.max(...dates) > new Date(dateTo).getTime() + 86400000) return false;
+    }
+    if (search) {
+      const hay = [d.title, d.message, d.name, d.holidayName, d.eventName, d.studentName, d.groupName, d.smsName].filter(Boolean).join(" ").toLowerCase();
+      if (!hay.includes(search.toLowerCase())) return false;
+    }
+    return true;
+  }), [records, search, statusFilter, typeFilter, dateFrom, dateTo]);
+
+  const counts = useMemo(() => {
+    const c = { total: records.length, active: 0, inactive: 0 };
+    records.forEach((r) => {
+      const st = (r.data || r).status || r.status || "Active";
+      if (["Inactive", "Draft", "Rejected"].includes(st)) c.inactive += 1; else c.active += 1;
+    });
+    return c;
+  }, [records]);
+
+  const openAdd = () => { setEditing(null); const init = {}; fields.forEach((f) => { if (f.defaultValue !== undefined) init[f.key] = f.defaultValue; }); setForm(init); setOpen(true); };
+  const openEdit = (record) => { setEditing(record); setForm({ ...(record.data || record) }); setOpen(true); };
+  const setField = (key, value) => setForm((f) => ({ ...f, [key]: value }));
+
+  const pickStudent = (id) => { const s = students.find((x) => String(x.id) === String(id)); setForm((f) => ({ ...f, studentId: id, studentName: s?.name || "" })); };
+
+  const save = () => {
+    const payload = { ...form, status: form.status || "Active" };
+    if (editing) dispatch(updateCommunication({ resource, id: editing._id, data: payload }));
+    else dispatch(createCommunication({ resource, data: payload }));
+    setOpen(false); setEditing(null);
+  };
+
+  const statuses = ["Active", "Inactive", "Sent", "Scheduled", "Draft"];
+  const typeOptions = [...new Set(fields.filter((f) => f.type === "select" && Array.isArray(f.options)).flatMap((f) => f.options))];
+
+  return (
+    <CommunicateShell accent={accentFor(resource)}>
+      <Card key={resource}>
+        <CardContent sx={{ p: { xs: 2, md: 3 } }}>
+          <PageHeader title={title} subtitle={config?.subtitle || "Manage school communication records"} accent={accentFor(resource)} actions={<>
+            {config && <Button variant="contained" color="warning" startIcon={<Add />} onClick={openAdd}>Add</Button>}
+            <Button variant="outlined" color="secondary" startIcon={<Refresh />} onClick={() => dispatch(fetchCommunication({ resource, limit: 200 }))}>Refresh</Button>
+          </>} />
+          {config && <StatChips items={[{ label: "Total", value: counts.total, color: "#6366f1" }, { label: "Active", value: counts.active, color: "#14b8a6" }, { label: "Inactive", value: counts.inactive, color: "#f59e0b" }, { label: "Matching", value: filtered.length, color: "#ec4899" }]} />}
+          {config && (
+            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mb: 2, p: 1.25, border: "1px solid #e8ebf4", borderRadius: "6px", background: "linear-gradient(100deg,rgba(99,102,241,.07),rgba(14,165,233,.05) 40%,rgba(236,72,153,.06))", animation: "cmFadeUp .6s cubic-bezier(.22,1,.36,1) .2s backwards" }} alignItems="center">
+              <TextField size="small" placeholder="Search..." value={search} onChange={(e) => setSearch(e.target.value)} InputProps={{ startAdornment: <InputAdornment position="start"><Search sx={{ fontSize: 17, color: "#8b95b3" }} /></InputAdornment> }} sx={{ minWidth: 200, "& .MuiInputBase-input": { fontSize: 12 } }} />
+              <TextField size="small" type="date" label="From" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} InputLabelProps={{ shrink: true }} sx={{ width: 150, "& .MuiInputBase-input": { fontSize: 12 } }} />
+              <TextField size="small" type="date" label="To" value={dateTo} onChange={(e) => setDateTo(e.target.value)} InputLabelProps={{ shrink: true }} sx={{ width: 150, "& .MuiInputBase-input": { fontSize: 12 } }} />
+              <TextField size="small" select label="Status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} sx={{ minWidth: 130, "& .MuiInputBase-input": { fontSize: 12 } }}>
+                <MenuItem value="all">All</MenuItem>{statuses.map((s) => <MenuItem key={s} value={s}>{s}</MenuItem>)}
+              </TextField>
+              {typeOptions.length > 0 && (
+                <TextField size="small" select label="Type" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} sx={{ minWidth: 130, "& .MuiInputBase-input": { fontSize: 12 } }}>
+                  <MenuItem value="">All</MenuItem>{typeOptions.map((t) => <MenuItem key={t} value={t}>{t}</MenuItem>)}
+                </TextField>
+              )}
+              <Chip size="small" color="primary" label={`${filtered.length} of ${records.length}`} variant="outlined" sx={{ ml: "auto !important" }} />
+            </Stack>
+          )}
+          {loading ? <Stack gap={1} sx={{ py: 1 }}>{[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} variant="rectangular" height={34} sx={{ opacity: 1 - i * 0.14 }} />)}</Stack> : (
+            <TableContainer sx={{ border: "1px solid #e8ebf4", borderRadius: "6px", bgcolor: "#fff", boxShadow: "0 1px 2px rgba(16,24,40,.04), 0 10px 24px -18px rgba(79,70,229,.35)", maxHeight: "62vh", animation: "cmFadeUp .65s cubic-bezier(.22,1,.36,1) .3s backwards" }}><Table size="small" stickyHeader><TableHead><TableRow><TableCell>S.No</TableCell>{columns.map((column) => <TableCell key={column}>{column.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase())}</TableCell>)}<TableCell>Status</TableCell><TableCell>Action</TableCell></TableRow></TableHead>
+              <TableBody>{filtered.length ? filtered.map((record, index) => {
+                const status = cellText(record, "status");
+                return <TableRow key={record._id} hover>
+                  <TableCell><Box component="span" sx={{ display: "inline-grid", placeItems: "center", minWidth: 24, height: 22, px: 0.75, borderRadius: "4px", fontWeight: 700, fontSize: "0.68rem", color: colorAt(index), bgcolor: alpha(colorAt(index), 0.12), border: `1px solid ${alpha(colorAt(index), 0.25)}` }}>{index + 1}</Box></TableCell>
+                  {columns.map((column, ci) => <TableCell key={column} sx={{ maxWidth: 260, ...(ci === 0 && { fontWeight: 600 }) }}>
+                    {config?.imageColumn === column && cellText(record, column) !== "-" ? <Avatar src={cellText(record, column)} variant="rounded" sx={{ width: 56, height: 36 }} /> : cellText(record, column)}
+                  </TableCell>)}
+                  <TableCell><StatusPill status={status} /></TableCell>
+                  <TableCell><Tooltip title="Edit"><span><IconButton size="small" color="primary" aria-label="Edit" onClick={() => openEdit(record)} disabled={!config} sx={{ mr: 0.5, bgcolor: alpha("#6366f1", 0.1), "&:hover": { bgcolor: alpha("#6366f1", 0.2) } }}><Edit fontSize="small" /></IconButton></span></Tooltip><Tooltip title="Delete"><IconButton size="small" color="error" aria-label="Delete" onClick={() => dispatch(deleteCommunication({ resource, id: record._id }))} sx={{ bgcolor: alpha("#e11d48", 0.09), "&:hover": { bgcolor: alpha("#e11d48", 0.18) } }}><Delete fontSize="small" /></IconButton></Tooltip></TableCell>
+                </TableRow>;
+              }) : <TableRow><TableCell colSpan={columns.length + 3} align="center" sx={{ py: 7, borderBottom: 0, color: "text.secondary" }}><Stack alignItems="center" gap={1}><Box sx={{ width: 48, height: 48, display: "grid", placeItems: "center", borderRadius: "6px", color: "#fff", background: "linear-gradient(135deg,#a5b4fc,#c4b5fd 50%,#f9a8d4)", boxShadow: "0 12px 20px -12px #8b5cf6", animation: "cmFloat 3.2s ease-in-out infinite" }}><Inbox /></Box><Typography sx={{ fontWeight: 700, fontSize: "0.85rem", color: "text.primary" }}>No records found</Typography><Typography variant="body2" color="text.secondary">{config ? "Add dabake nayi entry banao ya filters change karo." : "Is section ke liye abhi configuration available nahi hai."}</Typography></Stack></TableCell></TableRow>}</TableBody></Table></TableContainer>
+          )}
+        </CardContent>
+      </Card>
+      <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="sm"><DialogTitle>{editing ? `Edit ${title}` : title}</DialogTitle><DialogContent><Grid container spacing={2} sx={{ pt: 1 }}>
+        {fields.map((f) => {
+          const opts = f.type === "select" ? optionsFor(f) : null;
+          const common = { fullWidth: true, size: "small", label: f.label, required: f.required, value: form[f.key] ?? "", onChange: (e) => setField(f.key, f.type === "boolean" ? e.target.checked : e.target.value), sx: { mb: 0.5 } };
+          if (f.type === "boolean") return <Grid item xs={12} key={f.key}><FormControlLabel control={<Switch checked={Boolean(form[f.key])} onChange={(e) => setField(f.key, e.target.checked)} />} label={f.label} /></Grid>;
+          if (f.type === "textarea") return <Grid item xs={12} key={f.key}><TextField {...common} multiline minRows={3} /></Grid>;
+          if (f.type === "date") return <Grid item xs={6} key={f.key}><TextField {...common} type="date" InputLabelProps={{ shrink: true }} /></Grid>;
+          if (f.type === "number") return <Grid item xs={6} key={f.key}><TextField {...common} type="number" /></Grid>;
+          if (opts) return <Grid item xs={12} key={f.key}><TextField {...common} select>{opts.map((o) => <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>)}</TextField></Grid>;
+          return <Grid item xs={12} key={f.key}><TextField {...common} /></Grid>;
+        })}
+      </Grid></DialogContent><DialogActions><Button onClick={() => setOpen(false)}>Cancel</Button><Button variant="contained" disabled={saving} onClick={save}>{editing ? "Update" : "Save"}</Button></DialogActions></Dialog>
+      <Snackbar open={Boolean(error || success)} autoHideDuration={4000} onClose={() => dispatch(clearCommunicationNotice())}><Alert severity={error ? "error" : "success"}>{error || success}</Alert></Snackbar>
+    </CommunicateShell>
+  );
 };
 
 CommunicationPage.propTypes = { resource: PropTypes.string };
-
 export default CommunicationPage;

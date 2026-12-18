@@ -90,7 +90,7 @@ const pick = (str, list) =>
   list[[...String(str ?? '')].reduce((a, c) => a + c.charCodeAt(0), 0) % list.length];
 
 const cardSx = {
-  borderRadius: '16px',
+  borderRadius: '10px',
   border: '1px solid rgba(148,163,184,.18)',
   boxShadow: '0 6px 20px rgba(15,23,42,.05)',
   transition: `transform .35s ${EASE}, box-shadow .35s ${EASE}`,
@@ -112,7 +112,7 @@ const fieldSx = {
   '& .MuiInputBase-input': { fontSize: 12.5 },
   '& .MuiInputLabel-root': { fontSize: 12.5 },
   '& .MuiOutlinedInput-root': {
-    borderRadius: '10px',
+    borderRadius: '6px',
     transition: 'box-shadow .25s ease',
     '&.Mui-focused': { boxShadow: '0 0 0 3px rgba(99,102,241,.15)' },
     '&.Mui-focused fieldset': { borderColor: '#6366f1' },
@@ -124,7 +124,7 @@ const gradBtn = {
   fontSize: 12,
   fontWeight: 600,
   textTransform: 'none',
-  borderRadius: '10px',
+  borderRadius: '6px',
   color: '#fff',
   background: 'linear-gradient(135deg,#6366f1,#a855f7)',
   boxShadow: '0 6px 16px rgba(99,102,241,.35)',
@@ -142,7 +142,7 @@ const glassBtn = {
   fontSize: 12,
   fontWeight: 600,
   textTransform: 'none',
-  borderRadius: '10px',
+  borderRadius: '6px',
   bgcolor: 'rgba(255,255,255,.18)',
   backdropFilter: 'blur(6px)',
   border: '1px solid rgba(255,255,255,.35)',
@@ -189,7 +189,7 @@ function StatCard({ title, value, suffix, subtitle, icon, g, delay = 0 }) {
       <Box sx={{ position: 'absolute', top: -28, right: -28, width: 96, height: 96, borderRadius: '50%', bgcolor: 'rgba(255,255,255,.16)' }} />
       <Box sx={{ position: 'absolute', bottom: -36, right: 26, width: 66, height: 66, borderRadius: '50%', bgcolor: 'rgba(255,255,255,.10)' }} />
       <CardContent sx={{ p: 2.2, position: 'relative', '&:last-child': { pb: 2.2 } }}>
-        <Box sx={{ width: 34, height: 34, borderRadius: '11px', bgcolor: 'rgba(255,255,255,.22)', display: 'grid', placeItems: 'center', mb: 1.5, '& svg': { fontSize: 19 } }}>
+        <Box sx={{ width: 34, height: 34, borderRadius: '7px', bgcolor: 'rgba(255,255,255,.22)', display: 'grid', placeItems: 'center', mb: 1.5, '& svg': { fontSize: 19 } }}>
           {icon}
         </Box>
         <Typography sx={{ fontSize: 22, fontWeight: 800, lineHeight: 1.1, letterSpacing: '-0.02em' }}>
@@ -210,7 +210,7 @@ function Pill({ label, color }) {
         display: 'inline-block',
         px: 1,
         py: 0.2,
-        borderRadius: '8px',
+        borderRadius: '5px',
         bgcolor: `${color}1A`,
         color,
         fontSize: 11,
@@ -258,7 +258,7 @@ function Initial({ text, g, size = 28 }) {
         width: size,
         height: size,
         flexShrink: 0,
-        borderRadius: '10px',
+        borderRadius: '6px',
         display: 'grid',
         placeItems: 'center',
         color: '#fff',
@@ -275,7 +275,7 @@ function Initial({ text, g, size = 28 }) {
 function SectionTitle({ color, children, hint }) {
   return (
     <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, mb: 2 }}>
-      <Box sx={{ width: 4, height: 16, borderRadius: 2, bgcolor: color, alignSelf: 'center' }} />
+      <Box sx={{ width: 4, height: 16, borderRadius: 1.5, bgcolor: color, alignSelf: 'center' }} />
       <Typography sx={{ fontWeight: 700, fontSize: 15, color: '#1e293b' }}>{children}</Typography>
       {hint && <Typography sx={{ fontSize: 11, color: '#94a3b8' }}>{hint}</Typography>}
     </Box>
@@ -562,7 +562,7 @@ const FeeAssignmentDashboard = () => {
           alignItems: 'center',
           mb: 3,
           p: 2.5,
-          borderRadius: '18px',
+          borderRadius: '10px',
           color: '#fff',
           background: 'linear-gradient(120deg,#6366f1 0%,#a855f7 45%,#ec4899 75%,#f97316 100%)',
           backgroundSize: '200% 200%',
@@ -600,11 +600,11 @@ const FeeAssignmentDashboard = () => {
           sx={{
             mb: 3,
             height: 6,
-            borderRadius: 3,
+            borderRadius: 2,
             bgcolor: '#e2e8f0',
             '& .MuiLinearProgress-bar': {
               background: 'linear-gradient(90deg,#6366f1,#ec4899,#f97316)',
-              borderRadius: 3,
+              borderRadius: 2,
             },
           }}
         />
@@ -709,10 +709,10 @@ const FeeAssignmentDashboard = () => {
                             sx={{
                               flex: 1,
                               height: 7,
-                              borderRadius: 4,
+                              borderRadius: 2.5,
                               bgcolor: '#e2e8f0',
                               '& .MuiLinearProgress-bar': {
-                                borderRadius: 4,
+                                borderRadius: 2.5,
                                 transition: `transform 1.1s ${EASE}`,
                                 background: done
                                   ? 'linear-gradient(90deg,#34d399,#059669)'
@@ -874,7 +874,7 @@ const FeeAssignmentDashboard = () => {
                   fontSize: 12,
                   fontWeight: 600,
                   textTransform: 'none',
-                  borderRadius: '10px',
+                  borderRadius: '6px',
                   color: '#ec4899',
                   borderColor: '#ec489966',
                   transition: `all .25s ${EASE}`,
@@ -893,7 +893,7 @@ const FeeAssignmentDashboard = () => {
             </Box>
           ) : (
             <>
-              <TableContainer sx={{ borderRadius: '12px', border: '1px solid #f1f5f9' }}>
+              <TableContainer sx={{ borderRadius: '8px', border: '1px solid #f1f5f9' }}>
                 <Table size="small">
                   <TableHead>
                     <TableRow sx={headSx}>
@@ -1006,7 +1006,7 @@ const FeeAssignmentDashboard = () => {
         onClose={() => setOpenAssignDialog(false)}
         maxWidth="sm"
         fullWidth
-        PaperProps={{ sx: { borderRadius: '18px', animation: `${popIn} .35s ${EASE}`, ...NO_MOTION } }}
+        PaperProps={{ sx: { borderRadius: '10px', animation: `${popIn} .35s ${EASE}`, ...NO_MOTION } }}
       >
         <DialogTitle
           sx={{
@@ -1064,7 +1064,7 @@ const FeeAssignmentDashboard = () => {
           variant="filled"
           onClose={() => setSnackbar({ ...snackbar, open: false })}
           severity={snackbar.severity}
-          sx={{ fontSize: 12.5, borderRadius: '12px', boxShadow: '0 10px 24px rgba(15,23,42,.18)' }}
+          sx={{ fontSize: 12.5, borderRadius: '8px', boxShadow: '0 10px 24px rgba(15,23,42,.18)' }}
         >
           {snackbar.message}
         </Alert>
