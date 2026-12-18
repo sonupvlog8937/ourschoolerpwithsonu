@@ -61,7 +61,7 @@ export default function TakeTest() {
         setStage("lobby");
       }
     } catch (e) {
-      setError(e.message || "Unable to load test data. Please check your test link or contact your teacher.");
+      setError(e.message || "Unable to load test link");
     } finally {
       setLoading(false);
     }
