@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchSchoolData } from '../state/schoolSlice';
 import { fetchAllMasterSettings } from '../state/masterConfigurationSlice';
+import { fetchMyPermissions } from '../state/rbacSlice';
 import { filterNavItemsByPermissions } from '../utils/rbacUtils';
 import { styled, useTheme, alpha, keyframes } from '@mui/material/styles';
 import Box from '@mui/material/Box';
@@ -1405,19 +1406,9 @@ export default function School() {
     }, [myPermissions]);
 
     React.useEffect(() => {
-        if (!myPermissionsLoaded || !myPermissions || myPermissions.isSuperAdmin) return;
-        const onIndex = location.pathname === '/school' || location.pathname === '/school/';
-        if (!onIndex) return;
-        const canViewOverview = Boolean(myPermissions.permissions?.['dashboards.dashboard']?.view);
-        const canViewStaff = Boolean(myPermissions.permissions?.['dashboards.staff']?.view);
-        if ((isTeacherOnlyRbac || !canViewOverview) && canViewStaff) {
-            navigate('/school/dashboard/staff', { replace: true });
-        }
-    }, [myPermissionsLoaded, myPermissions, isTeacherOnlyRbac, location.pathname, navigate]);
-
-    React.useEffect(() => {
         dispatch(fetchSchoolData());
         dispatch(fetchAllMasterSettings());
+        dispatch(fetchMyPermissions());
     }, [dispatch]);
 
     const schoolDisplayName =
@@ -1570,6 +1561,26 @@ export default function School() {
         },
         [myPermissions, catalog, isTeacherOnlyRbac],
     );
+
+    React.useEffect(() => {
+        if (!myPermissionsLoaded || !myPermissions || myPermissions.isSuperAdmin) return;
+        const onIndex = location.pathname === '/school' || location.pathname === '/school/';
+        if (!onIndex) return;
+        const canViewOverview = Boolean(myPermissions.permissions?.['dashboards.dashboard']?.view);
+        const canViewStaff = Boolean(myPermissions.permissions?.['dashboards.staff']?.view);
+        if ((isTeacherOnlyRbac || !canViewOverview) && canViewStaff) {
+            navigate('/school/dashboard/staff', { replace: true });
+            return;
+        }
+        if (!canViewOverview) {
+            const firstPermitted = permittedNav
+                .flatMap((item) => (item.children?.length ? item.children : item.link ? [item] : []))
+                .find((entry) => entry.link && entry.link !== '/school' && entry.link !== '/logout');
+            if (firstPermitted?.link) {
+                navigate(firstPermitted.link, { replace: true });
+            }
+        }
+    }, [myPermissionsLoaded, myPermissions, isTeacherOnlyRbac, location.pathname, navigate, permittedNav]);
     const searching = query.trim().length > 0;
     const filteredNav = React.useMemo(() => {
         const q = query.trim().toLowerCase();
