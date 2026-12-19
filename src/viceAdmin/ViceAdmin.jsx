@@ -1,6 +1,7 @@
 import * as React from "react";
 import { useSelector } from "react-redux";
 import { filterNavItemsByPermissions } from "../utils/rbacUtils";
+import DynamicRoleModulesList from "../components/rbac/DynamicRoleModulesList";
 import { styled, useTheme, alpha } from "@mui/material/styles";
 import Box from "@mui/material/Box";
 import MuiDrawer from "@mui/material/Drawer";
@@ -227,6 +228,7 @@ export default function ViceAdmin() {
               </ListItem>
             );
           })}
+          <DynamicRoleModulesList open={open} excludeModuleKeys={["student_info", "human_resource", "academics", "exam", "communicate", "report"]} />
         </List>
       </Drawer>
 

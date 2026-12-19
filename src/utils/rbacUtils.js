@@ -179,3 +179,36 @@ export function filterNavItemsByPermissions(navItems, myPermissions, catalog = [
     })
     .filter(Boolean);
 }
+
+/**
+ * Returns additional RBAC modules granted to the current user's role
+ * that are not already covered by `excludeModuleKeys` (for standalone portals).
+ */
+export function getDynamicPortalModules(myPermissions, catalog = [], excludeModuleKeys = []) {
+  if (!myPermissions || !Array.isArray(catalog) || catalog.length === 0) return [];
+  const excluded = new Set(excludeModuleKeys);
+  const result = [];
+
+  for (const mod of catalog) {
+    if (excluded.has(mod.moduleKey)) continue;
+    const subs = (mod.submodules || []).filter((sub) =>
+      myPermissions.isSuperAdmin ? true : Boolean(myPermissions.permissions?.[sub.key]?.view)
+    );
+    const moduleAllowed = myPermissions.isSuperAdmin || Boolean(myPermissions.moduleActions?.[mod.moduleKey]?.view);
+    if (subs.length > 0) {
+      result.push({
+        moduleKey: mod.moduleKey,
+        label: mod.moduleName,
+        link: subs[0].route,
+      });
+    } else if (moduleAllowed && mod.submodules?.[0]?.route) {
+      result.push({
+        moduleKey: mod.moduleKey,
+        label: mod.moduleName,
+        link: mod.submodules[0].route,
+      });
+    }
+  }
+
+  return result;
+}

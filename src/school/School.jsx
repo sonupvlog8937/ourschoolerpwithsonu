@@ -1396,7 +1396,24 @@ export default function School() {
     const schoolData = useSelector((state) => state.school?.data || state.school?.schoolData);
     const allMasterSettings = useSelector((state) => state.masterConfiguration?.allSettings);
     const rbac = useSelector((state) => state.rbac);
-    const { myPermissions, catalog } = rbac || {};
+    const { myPermissions, myPermissionsLoaded, catalog } = rbac || {};
+
+    const isTeacherOnlyRbac = React.useMemo(() => {
+        if (!myPermissions || myPermissions.isSuperAdmin) return false;
+        const keys = myPermissions.roleKeys || [];
+        return keys.length > 0 && keys.every((k) => k === 'teacher' || k === 'subject_teacher');
+    }, [myPermissions]);
+
+    React.useEffect(() => {
+        if (!myPermissionsLoaded || !myPermissions || myPermissions.isSuperAdmin) return;
+        const onIndex = location.pathname === '/school' || location.pathname === '/school/';
+        if (!onIndex) return;
+        const canViewOverview = Boolean(myPermissions.permissions?.['dashboards.dashboard']?.view);
+        const canViewStaff = Boolean(myPermissions.permissions?.['dashboards.staff']?.view);
+        if ((isTeacherOnlyRbac || !canViewOverview) && canViewStaff) {
+            navigate('/school/dashboard/staff', { replace: true });
+        }
+    }, [myPermissionsLoaded, myPermissions, isTeacherOnlyRbac, location.pathname, navigate]);
 
     React.useEffect(() => {
         dispatch(fetchSchoolData());
@@ -1540,8 +1557,18 @@ export default function School() {
 
     // Search: group label match → show all children; otherwise show only matching children
     const permittedNav = React.useMemo(
-        () => filterNavItemsByPermissions(NAV_ITEMS, myPermissions, catalog),
-        [myPermissions, catalog],
+        () => {
+            const filtered = filterNavItemsByPermissions(NAV_ITEMS, myPermissions, catalog);
+            if (!isTeacherOnlyRbac) return filtered;
+            return filtered
+                .map((item) => {
+                    if (item.label !== 'Dashboard Center' || !item.children) return item;
+                    const children = item.children.filter((c) => c.link === '/school/dashboard/staff');
+                    return children.length ? { ...item, children } : null;
+                })
+                .filter(Boolean);
+        },
+        [myPermissions, catalog, isTeacherOnlyRbac],
     );
     const searching = query.trim().length > 0;
     const filteredNav = React.useMemo(() => {

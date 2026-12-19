@@ -401,7 +401,7 @@ export default function AppRoutes() {
   return (
     <Suspense fallback={<PageLoader message="Loading application…" />}>
       <Routes>
-        <Route path="school" element={<ProtectedRoute allowedRoles={["SCHOOL"]}><School /></ProtectedRoute>}>
+        <Route path="school" element={<ProtectedRoute allowedRoles={["SCHOOL", "TEACHER", "ACCOUNTANT", "LIBRARIAN", "RECEPTIONIST", "VICEADMIN"]}><School /></ProtectedRoute>}>
           <Route index element={<SchoolDashboard />} />
           <Route path="myprofile" element={<SchoolMyProfilePage />} />
           <Route path="profile" element={<SchoolMyProfilePage />} />

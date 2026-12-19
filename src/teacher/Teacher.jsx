@@ -1,6 +1,7 @@
 import * as React from "react";
 import { useSelector } from "react-redux";
 import { filterNavItemsByPermissions } from "../utils/rbacUtils";
+import DynamicRoleModulesList from "../components/rbac/DynamicRoleModulesList";
 import { styled, useTheme, alpha } from "@mui/material/styles";
 import Box from "@mui/material/Box";
 import MuiDrawer from "@mui/material/Drawer";
@@ -315,6 +316,7 @@ export default function Teacher() {
               </ListItem>
             );
           })}
+          <DynamicRoleModulesList open={open} excludeModuleKeys={["timetable", "student_info", "exam", "communicate"]} />
         </List>
       </Drawer>
       <Box component="main" sx={{ flexGrow: 1, minHeight: "100vh" }}>

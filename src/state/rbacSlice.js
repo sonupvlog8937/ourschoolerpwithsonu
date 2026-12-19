@@ -217,7 +217,11 @@ const rbacSlice = createSlice({
   extraReducers: (builder) => {
     builder
       .addCase(fetchMyPermissions.fulfilled, (state, action) => {
-        state.myPermissions = action.payload || null;
+        const payload = action.payload || null;
+        state.myPermissions = payload;
+        if (Array.isArray(payload?.catalog) && payload.catalog.length > 0) {
+          state.catalog = payload.catalog;
+        }
         state.myPermissionsLoaded = true;
       })
       .addCase(fetchMyPermissions.rejected, (state) => {
