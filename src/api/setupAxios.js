@@ -51,13 +51,13 @@ export function setupAxios() {
 
       console.log('❌ Axios Error:', { status, url, isAuthRoute, isPublicRoute });
 
-      // Only redirect to login if NOT a public route or auth route
-      if ((status === 401 || status === 403) && !isAuthRoute && !isPublicRoute) {
+      // Only redirect to login on 401 (unauthenticated/expired) if NOT a public route or auth route.
+      // Do NOT log the user out on 403 (forbidden): the user is authenticated, just lacking permission for that specific endpoint.
+      if (status === 401 && !isAuthRoute && !isPublicRoute) {
         console.log('🔄 Redirecting to login...');
         localStorage.removeItem("token");
         localStorage.removeItem("user");
-        const reason = status === 403 ? "forbidden" : "expired";
-        const login = `/login?session=${reason}`;
+        const login = `/login?session=expired`;
         if (!window.location.pathname.includes("/login")) {
           window.location.assign(login);
         }
