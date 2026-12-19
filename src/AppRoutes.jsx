@@ -171,6 +171,7 @@ const SmsStaffUsername = lazy(() => import("./school/pages/communicate/SmsStaffU
 const CommunicateHubHome = lazy(() => import("./school/pages/communicate/CommunicateHub"));
 const CommunicateHub = lazy(() => import("./school/pages/communicate/CommunicateHub").then((m) => ({ default: m.CommunicateHub })));
 const CampusFeed = lazy(() => import("./school/pages/campus-feed/CampusFeed"));
+const StudentProfileDashboard = lazy(() => import("./school/pages/student-profile/Dashboard"));
 const StudentProfileHub = lazy(() => import("./school/pages/student-profile/StudentProfileHub"));
 const StudentProfilePillars = lazy(() => import("./school/pages/student-profile/Pillars"));
 const StudentProfileEventTypes = lazy(() => import("./school/pages/student-profile/EventTypes"));
@@ -205,6 +206,8 @@ const StudentInfoAttendanceMessage = lazy(() => import("./school/pages/student-i
 const StudentInfoRemarks = lazy(() => import("./school/pages/student-info/Remarks"));
 const StudentInfoPerformance = lazy(() => import("./school/pages/student-info/Performance"));
 const StudentInfoLeaveQuota = lazy(() => import("./school/pages/student-info/LeaveQuota"));
+const StudentInfoApplyLeave = lazy(() => import("./school/pages/student-info/ApplyStudentLeave"));
+const StudentInfoLeaveRecords = lazy(() => import("./school/pages/student-info/StudentLeaveRecords"));
 const StudentInfoAdditionalSubjects = lazy(() => import("./school/pages/student-info/AdditionalSubjects"));
 const AccountPaymentRequests = lazy(() => import("./school/pages/account/PaymentRequests"));
 const AccountEventCollections = lazy(() => import("./school/pages/account/EventCollections"));
@@ -509,6 +512,7 @@ export default function AppRoutes() {
           <Route path="communicate/sms-staff-username" element={<SmsStaffUsername />} />
           <Route path="communicate/:resource" element={<CommunicationPage />} />
           <Route path="campus-feed" element={<CampusFeed />} />
+          <Route path="student-profile/dashboard" element={<StudentProfileDashboard />} />
           <Route path="student-profile/hub" element={<StudentProfileHub />} />
           <Route path="student-profile/pillars" element={<StudentProfilePillars />} />
           <Route path="student-profile/event-types" element={<StudentProfileEventTypes />} />
@@ -543,8 +547,8 @@ export default function AppRoutes() {
           <Route path="students/remarks" element={<StudentInfoRemarks />} />
           <Route path="students/performance" element={<StudentInfoPerformance />} />
           <Route path="students/additional-subjects" element={<StudentInfoAdditionalSubjects />} />
-          <Route path="leave/apply" element={<LeaveManagement />} />
-          <Route path="leave/records" element={<LeaveManagement />} />
+          <Route path="leave/apply" element={<StudentInfoApplyLeave />} />
+          <Route path="leave/records" element={<StudentInfoLeaveRecords />} />
           <Route path="leave/quota" element={<StudentInfoLeaveQuota />} />
           <Route path="library/books" element={<LibraryBooks />} />
           <Route path="fees/overview" element={<StudentFeeOverview />} />

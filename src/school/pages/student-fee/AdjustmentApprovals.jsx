@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import PropTypes from "prop-types";
 import {
   Alert, Autocomplete, Avatar, Box, Button, Card, Checkbox, Chip, CircularProgress,
-  Dialog, DialogActions, DialogContent, DialogTitle, IconButton, InputAdornment,
+  Dialog, DialogActions, DialogContent, DialogTitle, GlobalStyles, IconButton, InputAdornment,
   MenuItem, Snackbar, Stack, Switch, Table, TableBody, TableCell, TableContainer,
   TableHead, TableRow, TextField, Tooltip, Typography,
 } from "@mui/material";
@@ -19,6 +20,13 @@ import {
   saveAdjustmentApprovalSettingsThunk,
 } from "../../../state/studentFeeSlice";
 
+/* ------------------------------------------------------------------ */
+/* Design tokens: small fonts, minimal radius, multi-colour accents    */
+/* ------------------------------------------------------------------ */
+const R = "2px";
+const ease = "all .2s cubic-bezier(.4,0,.2,1)";
+const RAINBOW = "linear-gradient(90deg,#2563eb,#06b6d4,#10b981,#f59e0b,#ec4899,#8b5cf6)";
+
 const ROLE_COLORS = {
   "School Admin": { bg: "#f3e8ff", color: "#7e22ce", border: "#d8b4fe" },
   "Vice Admin": { bg: "#e0e7ff", color: "#4338ca", border: "#c7d2fe" },
@@ -34,6 +42,8 @@ const STATUS_TABS = [
   { key: "All", label: "All", color: "#6366f1" },
 ];
 
+const STATUS_COLOR = { Pending: "#f59e0b", Approved: "#10b981", Rejected: "#ef4444" };
+
 const inr = (v) => `₹${Number(v || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 
 const fmtDate = (d) => {
@@ -47,13 +57,70 @@ const fmtDate = (d) => {
 
 const compactInputSx = {
   "& .MuiOutlinedInput-root": {
-    borderRadius: "6px",
+    borderRadius: R,
     fontSize: "11px",
     bgcolor: "#fff",
-    "& fieldset": { borderColor: "#cbd5e1" },
+    transition: ease,
+    "& fieldset": { borderColor: "#bfdbfe" },
     "&:hover fieldset": { borderColor: "#3b82f6" },
+    "&.Mui-focused": { boxShadow: "0 0 0 3px rgba(37,99,235,0.13)" },
     "&.Mui-focused fieldset": { borderColor: "#2563eb", borderWidth: "1.5px" },
   },
+};
+
+const globalStyles = {
+  "@keyframes aaFade": { from: { opacity: 0, transform: "translateY(6px)" }, to: { opacity: 1, transform: "none" } },
+  "@keyframes aaShine": { "0%": { backgroundPosition: "0% 50%" }, "100%": { backgroundPosition: "200% 50%" } },
+  ".aa-scroll::-webkit-scrollbar": { width: 7, height: 7 },
+  ".aa-scroll::-webkit-scrollbar-thumb": { background: "#bfdbfe", borderRadius: 1 },
+  "@media (prefers-reduced-motion: reduce)": { "*": { animation: "none !important", transition: "none !important" } },
+};
+
+const cardSx = (accent) => ({
+  borderRadius: R,
+  border: "1px solid #e2e8f0",
+  borderTop: `3px solid ${accent}`,
+  overflow: "hidden",
+  bgcolor: "#fff",
+  boxShadow: "0 2px 8px rgba(15,23,42,0.05)",
+  transition: ease,
+  animation: "aaFade .35s ease both",
+  "&:hover": { boxShadow: "0 6px 18px rgba(15,23,42,0.08)" },
+});
+
+const chipSx = (bg, color, extra = {}) => ({
+  height: 19, fontSize: "10px", fontWeight: 700, borderRadius: R, bgcolor: bg, color, ...extra,
+});
+
+function StatTile({ label, value, color, active, onClick }) {
+  return (
+    <Box
+      onClick={onClick}
+      sx={{
+        px: 1.1,
+        py: 0.4,
+        minWidth: 96,
+        borderRadius: R,
+        cursor: onClick ? "pointer" : "default",
+        bgcolor: active ? `${color}24` : `${color}12`,
+        borderLeft: `3px solid ${color}`,
+        outline: active ? `1px solid ${color}` : "none",
+        transition: ease,
+        "&:hover": onClick ? { bgcolor: `${color}26`, transform: "translateY(-1px)" } : {},
+      }}
+    >
+      <Typography sx={{ fontSize: "9.5px", color: "#64748b", lineHeight: 1.2 }}>{label}</Typography>
+      <Typography sx={{ fontSize: "12.5px", fontWeight: 800, color, lineHeight: 1.3 }}>{value}</Typography>
+    </Box>
+  );
+}
+
+StatTile.propTypes = {
+  label: PropTypes.string,
+  value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]),
+  color: PropTypes.string,
+  active: PropTypes.bool,
+  onClick: PropTypes.func,
 };
 
 export default function AdjustmentApprovals() {
@@ -154,68 +221,74 @@ export default function AdjustmentApprovals() {
     }
   };
 
+  const isApprove = reviewAction?.type === "approve";
+  const reviewColor = isApprove ? "#10b981" : "#ef4444";
+
+  const tabBadge = (key) => {
+    if (key === "Pending") return counts.pending;
+    if (key === "Approved") return counts.approved;
+    if (key === "Rejected") return counts.rejected;
+    return counts.total;
+  };
+
   return (
     <Box
       sx={{
         minHeight: "100%",
         pb: 3,
+        pt: { xs: 1, md: 1.5 },
+        px: "20px",
+        boxSizing: "border-box",
+        width: "100%",
         background:
           "radial-gradient(circle at 8% 5%, rgba(59,130,246,0.08), transparent 36%), radial-gradient(circle at 92% 8%, rgba(168,85,247,0.08), transparent 35%), radial-gradient(circle at 50% 95%, rgba(16,185,129,0.07), transparent 40%), #f6f8fc",
       }}
     >
+      <GlobalStyles styles={globalStyles} />
+
       {/* Top Rainbow Accent Bar */}
       <Box
         sx={{
           height: 4,
-          borderRadius: "6px 6px 0 0",
-          background: "linear-gradient(90deg, #2563eb, #06b6d4, #10b981, #f59e0b, #ec4899)",
+          borderRadius: R,
+          background: RAINBOW,
+          backgroundSize: "200% 100%",
+          animation: "aaShine 6s linear infinite",
           mb: 1.4,
         }}
       />
 
       {/* Compact Top Summary & Session Bar */}
       <Stack
-        direction={{ xs: "column", sm: "row" }}
+        direction={{ xs: "column", md: "row" }}
         justifyContent="space-between"
-        alignItems={{ xs: "stretch", sm: "center" }}
+        alignItems={{ xs: "stretch", md: "center" }}
         spacing={1}
         sx={{ mb: 1.5 }}
       >
         <Stack direction="row" spacing={0.8} alignItems="center" flexWrap="wrap" useFlexGap>
-          <Chip
-            size="small"
-            icon={<VerifiedUserOutlined sx={{ fontSize: "14px !important", color: "#fff !important" }} />}
-            label="FEE ADJUSTMENT APPROVAL"
+          <Box
             sx={{
-              height: 24,
-              fontSize: "10.8px",
-              fontWeight: 800,
-              letterSpacing: "0.03em",
+              px: 1.2,
+              py: 0.5,
+              borderRadius: R,
+              background: "linear-gradient(135deg,#2563eb,#06b6d4)",
               color: "#fff",
-              background: "linear-gradient(135deg, #2563eb, #06b6d4)",
-              borderRadius: "6px",
+              display: "flex",
+              alignItems: "center",
+              gap: 0.7,
+              boxShadow: "0 3px 10px rgba(37,99,235,0.22)",
             }}
-          />
-          <Chip
-            size="small"
-            label={`Pending: ${counts.pending}`}
-            sx={{ height: 22, fontSize: "10.3px", fontWeight: 700, bgcolor: "#fef3c7", color: "#b45309", border: "1px solid #fcd34d" }}
-          />
-          <Chip
-            size="small"
-            label={`Pending Amt: ${inr(counts.pendingAmount)}`}
-            sx={{ height: 22, fontSize: "10.3px", fontWeight: 700, bgcolor: "#fff1f2", color: "#be123c", border: "1px solid #fecdd3" }}
-          />
-          <Chip
-            size="small"
-            label={`Approved: ${counts.approved}`}
-            sx={{ height: 22, fontSize: "10.3px", fontWeight: 700, bgcolor: "#dcfce7", color: "#15803d", border: "1px solid #86efac" }}
-          />
-          <Chip
-            size="small"
-            label={`Rejected: ${counts.rejected}`}
-            sx={{ height: 22, fontSize: "10.3px", fontWeight: 700, bgcolor: "#f1f5f9", color: "#475569", border: "1px solid #cbd5e1" }}
-          />
+          >
+            <VerifiedUserOutlined sx={{ fontSize: 15 }} />
+            <Typography sx={{ fontSize: "11.5px", fontWeight: 800, letterSpacing: "0.03em" }}>
+              FEE ADJUSTMENT APPROVAL
+            </Typography>
+          </Box>
+          <StatTile label="Pending" value={counts.pending} color="#f59e0b" active={statusTab === "Pending"} onClick={() => setStatusTab("Pending")} />
+          <StatTile label="Pending Amount" value={inr(counts.pendingAmount)} color="#e11d48" />
+          <StatTile label="Approved" value={counts.approved} color="#10b981" active={statusTab === "Approved"} onClick={() => setStatusTab("Approved")} />
+          <StatTile label="Rejected" value={counts.rejected} color="#64748b" active={statusTab === "Rejected"} onClick={() => setStatusTab("Rejected")} />
         </Stack>
 
         <TextField
@@ -248,16 +321,7 @@ export default function AdjustmentApprovals() {
       </Stack>
 
       {/* ═══ CARD 1: FEE ADJUSTMENT APPROVAL SETTINGS ═══ */}
-      <Card
-        elevation={0}
-        sx={{
-          borderRadius: "8px",
-          border: "1px solid #dbeafe",
-          overflow: "hidden",
-          mb: 2,
-          boxShadow: "0 4px 18px rgba(37,99,235,0.07)",
-        }}
-      >
+      <Card elevation={0} sx={{ ...cardSx("#2563eb"), mb: 2 }}>
         <Box
           sx={{
             px: 1.8,
@@ -265,7 +329,7 @@ export default function AdjustmentApprovals() {
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            background: "linear-gradient(90deg, #2563eb 0%, #3b82f6 52%, #06b6d4 100%)",
+            background: "linear-gradient(90deg,#2563eb 0%,#3b82f6 52%,#06b6d4 100%)",
             color: "#fff",
           }}
         >
@@ -282,6 +346,8 @@ export default function AdjustmentApprovals() {
               height: 20,
               fontSize: "9.8px",
               fontWeight: 800,
+              borderRadius: R,
+              transition: ease,
               bgcolor: requireApproval ? "#fef3c7" : "rgba(255,255,255,0.22)",
               color: requireApproval ? "#92400e" : "#fff",
             }}
@@ -291,7 +357,18 @@ export default function AdjustmentApprovals() {
         <Box sx={{ p: 2, bgcolor: "#fff" }}>
           <Stack spacing={1.8}>
             {/* Toggle row */}
-            <Stack direction="row" spacing={1.2} alignItems="flex-start">
+            <Stack
+              direction="row"
+              spacing={1.2}
+              alignItems="flex-start"
+              sx={{
+                p: 1.2,
+                borderRadius: R,
+                transition: ease,
+                bgcolor: requireApproval ? "#eff6ff" : "#f8fafc",
+                borderLeft: `3px solid ${requireApproval ? "#2563eb" : "#cbd5e1"}`,
+              }}
+            >
               <Switch
                 size="small"
                 checked={requireApproval}
@@ -314,8 +391,8 @@ export default function AdjustmentApprovals() {
 
             {/* Who can approve selector */}
             <Box sx={{ maxWidth: 460 }}>
-              <Typography sx={{ fontSize: "11px", fontWeight: 700, color: "#334155", mb: 0.6 }}>
-                Who can approve
+              <Typography sx={{ fontSize: "11px", fontWeight: 700, color: requireApproval ? "#1d4ed8" : "#94a3b8", mb: 0.6 }}>
+                Who can approve {requireApproval ? "" : "(turn ON approval to choose)"}
               </Typography>
               <Autocomplete
                 multiple
@@ -332,22 +409,14 @@ export default function AdjustmentApprovals() {
                   return (
                     <li {...props} key={opt.id} style={{ fontSize: "11px", padding: "4px 8px" }}>
                       <Checkbox size="small" checked={selected} sx={{ p: 0.3, mr: 0.7 }} />
-                      <Avatar sx={{ width: 22, height: 22, fontSize: "10px", fontWeight: 700, mr: 0.8, bgcolor: rc.color }}>
+                      <Avatar variant="rounded" sx={{ width: 22, height: 22, borderRadius: R, fontSize: "10px", fontWeight: 700, mr: 0.8, bgcolor: rc.color }}>
                         {(opt.name || "U")[0]?.toUpperCase()}
                       </Avatar>
                       <Box sx={{ flex: 1, minWidth: 0 }}>
-                        <Typography sx={{ fontSize: "11px", fontWeight: 700, color: "#0f172a", lineHeight: 1.2 }}>
-                          {opt.name}
-                        </Typography>
-                        {opt.email && (
-                          <Typography sx={{ fontSize: "9.8px", color: "#64748b" }}>{opt.email}</Typography>
-                        )}
+                        <Typography sx={{ fontSize: "11px", fontWeight: 700, color: "#0f172a", lineHeight: 1.2 }}>{opt.name}</Typography>
+                        {opt.email && <Typography sx={{ fontSize: "9.8px", color: "#64748b" }}>{opt.email}</Typography>}
                       </Box>
-                      <Chip
-                        size="small"
-                        label={opt.role}
-                        sx={{ height: 18, fontSize: "9.5px", fontWeight: 700, bgcolor: rc.bg, color: rc.color, border: `1px solid ${rc.border}` }}
-                      />
+                      <Chip size="small" label={opt.role} sx={{ ...chipSx(rc.bg, rc.color, { height: 18, fontSize: "9.5px" }), border: `1px solid ${rc.border}` }} />
                     </li>
                   );
                 }}
@@ -360,14 +429,7 @@ export default function AdjustmentApprovals() {
                         key={opt.id}
                         size="small"
                         label={`${opt.name} · ${opt.role}`}
-                        sx={{
-                          height: 21,
-                          fontSize: "10px",
-                          fontWeight: 700,
-                          bgcolor: rc.bg,
-                          color: rc.color,
-                          border: `1px solid ${rc.border}`,
-                        }}
+                        sx={{ ...chipSx(rc.bg, rc.color, { height: 21 }), border: `1px solid ${rc.border}` }}
                       />
                     );
                   })
@@ -375,9 +437,7 @@ export default function AdjustmentApprovals() {
                 renderInput={(params) => (
                   <TextField
                     {...params}
-                    placeholder={
-                      selectedApprovers.length === 0 ? "Search and select approver(s)" : ""
-                    }
+                    placeholder={selectedApprovers.length === 0 ? "Search and select approver(s)" : ""}
                     sx={{
                       ...compactInputSx,
                       "& .MuiOutlinedInput-root": {
@@ -404,10 +464,11 @@ export default function AdjustmentApprovals() {
                   fontSize: "11px",
                   fontWeight: 700,
                   textTransform: "none",
-                  borderRadius: "6px",
-                  background: "linear-gradient(135deg, #2563eb, #3b82f6)",
+                  borderRadius: R,
+                  background: "linear-gradient(135deg,#2563eb,#06b6d4)",
                   boxShadow: "0 3px 10px rgba(37,99,235,0.28)",
-                  "&:hover": { background: "linear-gradient(135deg, #1d4ed8, #2563eb)" },
+                  transition: ease,
+                  "&:hover": { filter: "brightness(1.08)", transform: "translateY(-1px)" },
                 }}
               >
                 Save Settings
@@ -417,16 +478,8 @@ export default function AdjustmentApprovals() {
         </Box>
       </Card>
 
-      {/* ═══ CARD 2: PENDING FEE ADJUSTMENTS TABLE ═══ */}
-      <Card
-        elevation={0}
-        sx={{
-          borderRadius: "8px",
-          border: "1px solid #e2e8f0",
-          overflow: "hidden",
-          boxShadow: "0 4px 18px rgba(15,23,42,0.06)",
-        }}
-      >
+      {/* ═══ CARD 2: FEE ADJUSTMENTS TABLE ═══ */}
+      <Card elevation={0} sx={cardSx("#4f46e5")}>
         <Box
           sx={{
             px: 1.8,
@@ -436,7 +489,7 @@ export default function AdjustmentApprovals() {
             gap: 1,
             alignItems: "center",
             justifyContent: "space-between",
-            background: "linear-gradient(90deg, #334155 0%, #3b4a68 55%, #4f46e5 100%)",
+            background: "linear-gradient(90deg,#334155 0%,#3b4a68 50%,#4f46e5 100%)",
             color: "#fff",
           }}
         >
@@ -449,17 +502,9 @@ export default function AdjustmentApprovals() {
 
           <Stack direction="row" spacing={0.7} alignItems="center" flexWrap="wrap" useFlexGap>
             {/* Status Filter Pills */}
-            <Stack direction="row" spacing={0.4} sx={{ bgcolor: "rgba(255,255,255,0.12)", p: 0.3, borderRadius: "5px" }}>
+            <Stack direction="row" spacing={0.4} sx={{ bgcolor: "rgba(255,255,255,0.12)", p: 0.3, borderRadius: R }}>
               {STATUS_TABS.map((t) => {
                 const active = statusTab === t.key;
-                const badgeCount =
-                  t.key === "Pending"
-                    ? counts.pending
-                    : t.key === "Approved"
-                      ? counts.approved
-                      : t.key === "Rejected"
-                        ? counts.rejected
-                        : counts.total;
                 return (
                   <Button
                     key={t.key}
@@ -473,13 +518,14 @@ export default function AdjustmentApprovals() {
                       fontSize: "10.2px",
                       fontWeight: 700,
                       textTransform: "none",
-                      borderRadius: "4px",
+                      borderRadius: R,
+                      transition: ease,
                       bgcolor: active ? "#fff" : "transparent",
-                      color: active ? "#1e293b" : "rgba(255,255,255,0.88)",
+                      color: active ? t.color : "rgba(255,255,255,0.9)",
                       "&:hover": { bgcolor: active ? "#fff" : "rgba(255,255,255,0.16)" },
                     }}
                   >
-                    {t.label} ({badgeCount})
+                    {t.label} ({tabBadge(t.key)})
                   </Button>
                 );
               })}
@@ -493,18 +539,19 @@ export default function AdjustmentApprovals() {
               InputProps={{
                 startAdornment: (
                   <InputAdornment position="start">
-                    <Search sx={{ fontSize: 13, color: "#64748b" }} />
+                    <Search sx={{ fontSize: 13, color: "#4f46e5" }} />
                   </InputAdornment>
                 ),
               }}
               sx={{
-                width: 175,
+                width: 185,
                 "& .MuiOutlinedInput-root": {
                   height: 26,
-                  borderRadius: "5px",
+                  borderRadius: R,
                   fontSize: "10.5px",
-                  bgcolor: "rgba(255,255,255,0.95)",
+                  bgcolor: "rgba(255,255,255,0.96)",
                   "& input": { py: "3px", fontSize: "10.5px" },
+                  "& fieldset": { border: "none" },
                 },
               }}
             />
@@ -521,11 +568,13 @@ export default function AdjustmentApprovals() {
                 fontSize: "10.5px",
                 fontWeight: 700,
                 textTransform: "none",
-                borderRadius: "5px",
+                borderRadius: R,
                 color: "#fff",
                 borderColor: "rgba(255,255,255,0.4)",
                 bgcolor: "rgba(255,255,255,0.12)",
+                transition: ease,
                 "&:hover": { bgcolor: "rgba(255,255,255,0.22)", borderColor: "#fff" },
+                "&.Mui-disabled": { color: "rgba(255,255,255,0.6)", borderColor: "rgba(255,255,255,0.25)" },
               }}
             >
               Refresh
@@ -533,7 +582,7 @@ export default function AdjustmentApprovals() {
           </Stack>
         </Box>
 
-        <TableContainer sx={{ bgcolor: "#fff" }}>
+        <TableContainer className="aa-scroll" sx={{ bgcolor: "#fff" }}>
           <Table size="small">
             <TableHead>
               <TableRow
@@ -541,10 +590,10 @@ export default function AdjustmentApprovals() {
                   "& th": {
                     fontSize: "10.8px",
                     fontWeight: 700,
-                    bgcolor: "#f8fafc",
-                    color: "#334155",
+                    background: "linear-gradient(90deg,#eef2ff,#fdf2f8)",
+                    color: "#312e81",
                     py: 0.9,
-                    borderBottom: "1px solid #e2e8f0",
+                    borderBottom: "2px solid #c7d2fe",
                     whiteSpace: "nowrap",
                   },
                 }}
@@ -569,7 +618,8 @@ export default function AdjustmentApprovals() {
               ) : visibleAdjustments.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={8} align="center" sx={{ py: 4.5 }}>
-                    <Typography sx={{ fontSize: "11.2px", color: "#94a3b8", fontWeight: 500 }}>
+                    <CheckCircleOutline sx={{ fontSize: 30, color: "#cbd5e1", mb: 0.3 }} />
+                    <Typography sx={{ fontSize: "11.2px", color: "#94a3b8", fontWeight: 600 }}>
                       {statusTab === "Pending"
                         ? "No pending fee adjustments"
                         : `No ${statusTab.toLowerCase()} fee adjustments found`}
@@ -583,13 +633,13 @@ export default function AdjustmentApprovals() {
                     hover
                     sx={{
                       bgcolor: idx % 2 === 1 ? "#fafbff" : "#fff",
+                      boxShadow: `inset 3px 0 0 ${STATUS_COLOR[row.status] || "#cbd5e1"}`,
+                      transition: ease,
                       "& td": { fontSize: "10.8px", py: 0.75, borderBottom: "1px solid #f1f5f9" },
                     }}
                   >
                     <TableCell>
-                      <Typography sx={{ fontSize: "11px", fontWeight: 700, color: "#1e293b" }}>
-                        {row.studentName || "-"}
-                      </Typography>
+                      <Typography sx={{ fontSize: "11px", fontWeight: 700, color: "#1e293b" }}>{row.studentName || "-"}</Typography>
                       <Typography sx={{ fontSize: "9.8px", color: "#64748b" }}>
                         {row.admissionNo ? `Adm: ${row.admissionNo}` : ""}
                         {row.session ? ` · ${row.session}` : ""}
@@ -597,60 +647,38 @@ export default function AdjustmentApprovals() {
                     </TableCell>
 
                     <TableCell>
-                      <Chip
-                        size="small"
-                        label={row.grade || row.className || "-"}
-                        sx={{ height: 19, fontSize: "10px", fontWeight: 700, bgcolor: "#f3e8ff", color: "#7e22ce" }}
-                      />
+                      <Chip size="small" label={row.grade || row.className || "-"} sx={chipSx("#f3e8ff", "#7e22ce")} />
                     </TableCell>
 
                     <TableCell>
                       <Stack direction="row" spacing={0.5} alignItems="center" flexWrap="wrap" useFlexGap>
-                        <Chip
-                          size="small"
-                          label={row.feeType || "General"}
-                          sx={{ height: 19, fontSize: "10px", fontWeight: 700, bgcolor: "#e0f2fe", color: "#0369a1" }}
-                        />
+                        <Chip size="small" label={row.feeType || "General"} sx={chipSx("#e0f2fe", "#0369a1")} />
                         {row.feeTerm && row.feeTerm !== "-" && (
-                          <Chip
-                            size="small"
-                            label={row.feeTerm}
-                            sx={{ height: 19, fontSize: "9.8px", fontWeight: 700, bgcolor: "#eef2ff", color: "#4338ca" }}
-                          />
+                          <Chip size="small" label={row.feeTerm} sx={chipSx("#eef2ff", "#4338ca", { fontSize: "9.8px" })} />
                         )}
                       </Stack>
                       {row.reason && (
-                        <Typography sx={{ fontSize: "9.8px", color: "#64748b", mt: 0.3 }}>
-                          {row.reason}
-                        </Typography>
+                        <Typography sx={{ fontSize: "9.8px", color: "#64748b", mt: 0.3 }}>{row.reason}</Typography>
                       )}
                     </TableCell>
 
-                    <TableCell align="right" sx={{ fontWeight: 700, color: "#334155" }}>
-                      {inr(row.actualFee)}
-                    </TableCell>
+                    <TableCell align="right" sx={{ fontWeight: 700, color: "#334155" }}>{inr(row.actualFee)}</TableCell>
 
                     <TableCell align="right">
                       <Chip
                         size="small"
                         label={`${row.adjustmentType === "Debit" ? "+" : "-"}${inr(row.amount)}`}
-                        sx={{
-                          height: 20,
-                          fontSize: "10.3px",
-                          fontWeight: 800,
-                          bgcolor: row.adjustmentType === "Debit" ? "#fee2e2" : "#dcfce7",
-                          color: row.adjustmentType === "Debit" ? "#b91c1c" : "#15803d",
-                        }}
+                        sx={chipSx(
+                          row.adjustmentType === "Debit" ? "#fee2e2" : "#dcfce7",
+                          row.adjustmentType === "Debit" ? "#b91c1c" : "#15803d",
+                          { height: 20, fontSize: "10.3px", fontWeight: 800 }
+                        )}
                       />
                     </TableCell>
 
-                    <TableCell sx={{ fontWeight: 600, color: "#475569" }}>
-                      {row.requestedBy || "Admin"}
-                    </TableCell>
+                    <TableCell sx={{ fontWeight: 600, color: "#475569" }}>{row.requestedBy || "Admin"}</TableCell>
 
-                    <TableCell sx={{ color: "#64748b", whiteSpace: "nowrap" }}>
-                      {fmtDate(row.createdAt)}
-                    </TableCell>
+                    <TableCell sx={{ color: "#64748b", whiteSpace: "nowrap" }}>{fmtDate(row.createdAt)}</TableCell>
 
                     <TableCell align="center" sx={{ whiteSpace: "nowrap" }}>
                       {row.status === "Pending" ? (
@@ -667,10 +695,11 @@ export default function AdjustmentApprovals() {
                               fontSize: "10.2px",
                               fontWeight: 700,
                               textTransform: "none",
-                              borderRadius: "5px",
-                              bgcolor: "#10b981",
+                              borderRadius: R,
+                              background: "linear-gradient(135deg,#10b981,#059669)",
                               boxShadow: "none",
-                              "&:hover": { bgcolor: "#059669" },
+                              transition: ease,
+                              "&:hover": { filter: "brightness(1.08)", transform: "translateY(-1px)" },
                               "& .MuiButton-startIcon": { mr: 0.35 },
                             }}
                           >
@@ -679,7 +708,6 @@ export default function AdjustmentApprovals() {
                           <Button
                             size="small"
                             variant="outlined"
-                            color="error"
                             startIcon={<CancelOutlined sx={{ fontSize: "12px !important" }} />}
                             onClick={() => handleOpenReview(row, "reject")}
                             sx={{
@@ -689,8 +717,12 @@ export default function AdjustmentApprovals() {
                               fontSize: "10.2px",
                               fontWeight: 700,
                               textTransform: "none",
-                              borderRadius: "5px",
+                              borderRadius: R,
+                              color: "#dc2626",
+                              borderColor: "#fca5a5",
                               bgcolor: "#fff1f2",
+                              transition: ease,
+                              "&:hover": { bgcolor: "#fee2e2", borderColor: "#dc2626", transform: "translateY(-1px)" },
                               "& .MuiButton-startIcon": { mr: 0.35 },
                             }}
                           >
@@ -702,13 +734,11 @@ export default function AdjustmentApprovals() {
                           <Chip
                             size="small"
                             label={`${row.status}${row.approvedBy ? ` · ${row.approvedBy}` : ""}`}
-                            sx={{
-                              height: 20,
-                              fontSize: "9.8px",
-                              fontWeight: 700,
-                              bgcolor: row.status === "Approved" ? "#dcfce7" : "#fee2e2",
-                              color: row.status === "Approved" ? "#15803d" : "#b91c1c",
-                            }}
+                            sx={chipSx(
+                              row.status === "Approved" ? "#dcfce7" : "#fee2e2",
+                              row.status === "Approved" ? "#15803d" : "#b91c1c",
+                              { height: 20, fontSize: "9.8px" }
+                            )}
                           />
                         </Tooltip>
                       )}
@@ -727,14 +757,9 @@ export default function AdjustmentApprovals() {
         onClose={() => setReviewAction(null)}
         maxWidth="xs"
         fullWidth
-        PaperProps={{ sx: { borderRadius: "8px", overflow: "hidden" } }}
+        PaperProps={{ sx: { borderRadius: R, overflow: "hidden" } }}
       >
-        <Box
-          sx={{
-            height: 4,
-            bgcolor: reviewAction?.type === "approve" ? "#10b981" : "#ef4444",
-          }}
-        />
+        <Box sx={{ height: 4, background: isApprove ? "linear-gradient(90deg,#10b981,#06b6d4)" : "linear-gradient(90deg,#ef4444,#f59e0b)" }} />
         <DialogTitle
           sx={{
             py: 1.1,
@@ -742,21 +767,31 @@ export default function AdjustmentApprovals() {
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            bgcolor: "#f8fafc",
+            background: isApprove ? "linear-gradient(90deg,#ecfdf5,#eff6ff)" : "linear-gradient(90deg,#fef2f2,#fffbeb)",
             borderBottom: "1px solid #e2e8f0",
           }}
         >
-          <Typography sx={{ fontSize: "12.5px", fontWeight: 800 }}>
-            {reviewAction?.type === "approve" ? "Approve Fee Adjustment" : "Reject Fee Adjustment"}
+          <Typography sx={{ fontSize: "12.5px", fontWeight: 800, color: isApprove ? "#047857" : "#b91c1c" }}>
+            {isApprove ? "Approve Fee Adjustment" : "Reject Fee Adjustment"}
           </Typography>
-          <IconButton size="small" onClick={() => setReviewAction(null)}>
+          <IconButton size="small" onClick={() => setReviewAction(null)} sx={{ borderRadius: R }}>
             <Close sx={{ fontSize: 16 }} />
           </IconButton>
         </DialogTitle>
         <DialogContent sx={{ p: 2 }}>
           {reviewAction?.record && (
-            <Stack spacing={1.2}>
-              <Box sx={{ p: 1.2, borderRadius: "6px", bgcolor: "#f8fafc", border: "1px solid #e2e8f0", fontSize: "11px" }}>
+            <Stack spacing={1.2} sx={{ mt: 1.5 }}>
+              <Box
+                sx={{
+                  p: 1.2,
+                  borderRadius: R,
+                  bgcolor: "#f8fafc",
+                  border: "1px solid #e2e8f0",
+                  borderLeft: `3px solid ${reviewColor}`,
+                  fontSize: "11px",
+                  lineHeight: 1.7,
+                }}
+              >
                 <div><b>Student:</b> {reviewAction.record.studentName} ({reviewAction.record.grade})</div>
                 <div><b>Fee Type / Term:</b> {reviewAction.record.feeType} ({reviewAction.record.feeTerm})</div>
                 <div><b>Actual Fee:</b> {inr(reviewAction.record.actualFee)}</div>
@@ -775,11 +810,7 @@ export default function AdjustmentApprovals() {
                 multiline
                 rows={2}
                 label="Review Note (Optional)"
-                placeholder={
-                  reviewAction.type === "approve"
-                    ? "e.g. Approved as per principal concession"
-                    : "e.g. Reason for rejection"
-                }
+                placeholder={isApprove ? "e.g. Approved as per principal concession" : "e.g. Reason for rejection"}
                 value={reviewNote}
                 onChange={(e) => setReviewNote(e.target.value)}
                 sx={compactInputSx}
@@ -787,26 +818,33 @@ export default function AdjustmentApprovals() {
             </Stack>
           )}
         </DialogContent>
-        <DialogActions sx={{ px: 2, py: 1.1, bgcolor: "#f8fafc", borderTop: "1px solid #e2e8f0" }}>
-          <Button size="small" onClick={() => setReviewAction(null)} sx={{ fontSize: "11px", textTransform: "none" }}>
+        <DialogActions sx={{ px: 2, py: 1.1, bgcolor: "#f8fafc", borderTop: "1px solid #e2e8f0", gap: 0.5 }}>
+          <Button
+            size="small"
+            onClick={() => setReviewAction(null)}
+            sx={{ fontSize: "11px", textTransform: "none", color: "#64748b", borderRadius: R, transition: ease, "&:hover": { bgcolor: "#f1f5f9" } }}
+          >
             Cancel
           </Button>
           <Button
             size="small"
             variant="contained"
+            disableElevation
             disabled={adjustmentApprovalSaving}
             onClick={handleConfirmReview}
             sx={{
               fontSize: "11px",
               fontWeight: 700,
               textTransform: "none",
-              bgcolor: reviewAction?.type === "approve" ? "#10b981" : "#ef4444",
-              "&:hover": { bgcolor: reviewAction?.type === "approve" ? "#059669" : "#dc2626" },
+              borderRadius: R,
+              transition: ease,
+              background: isApprove ? "linear-gradient(135deg,#10b981,#059669)" : "linear-gradient(135deg,#ef4444,#dc2626)",
+              "&:hover": { filter: "brightness(1.08)", transform: "translateY(-1px)" },
             }}
           >
             {adjustmentApprovalSaving
               ? "Processing..."
-              : reviewAction?.type === "approve"
+              : isApprove
                 ? "Confirm Approve & Apply"
                 : "Confirm Reject"}
           </Button>
@@ -824,7 +862,7 @@ export default function AdjustmentApprovals() {
           severity={error ? "error" : "success"}
           variant="filled"
           onClose={() => dispatch(clearStudentFeeNotice())}
-          sx={{ fontSize: "11.5px", borderRadius: "6px" }}
+          sx={{ fontSize: "11.5px", borderRadius: R }}
         >
           {error || success}
         </Alert>

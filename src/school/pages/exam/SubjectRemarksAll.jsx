@@ -1,435 +1,652 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Alert, Box, Button, Card, CardContent, Grid, MenuItem, Stack, Table, TableBody, TableCell,
-  TableHead, TableRow, TextField, Typography,
-} from "@mui/material";
-import { keyframes } from "@mui/system";
-import { CloudUpload, Download, Save, People, MenuBook, EditNote, Search, KeyboardArrowDown } from "@mui/icons-material";
 import { useDispatch, useSelector } from "react-redux";
 import * as XLSX from "xlsx";
 import {
-  ExamNotices, ExamPageShell, useExamResource,
-} from "./examShared";
+  Alert,
+  Box,
+  Button,
+  CircularProgress,
+  MenuItem,
+  Paper,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TextField,
+  Typography,
+} from "@mui/material";
+import DownloadIcon from "@mui/icons-material/Download";
+import InboxOutlinedIcon from "@mui/icons-material/InboxOutlined";
+import SaveOutlinedIcon from "@mui/icons-material/SaveOutlined";
+import SearchIcon from "@mui/icons-material/Search";
+import UploadIcon from "@mui/icons-material/Upload";
 import {
-  downloadExamTemplate, fetchExam, fetchExamStudents, importExamRemarks,
+  downloadExamTemplate,
+  fetchExam,
+  fetchExamOptions,
+  fetchExamStudents,
+  importExamRemarks,
 } from "../../../state/examSlice";
+import { ExamNotices } from "./examShared";
 
 const RESOURCE = "subject-remarks-all";
-const PAGE_SIZE = 50;
+const ACCENTS = ["#6366f1", "#14b8a6", "#f59e0b", "#ec4899", "#06b6d4", "#8b5cf6"];
 
-/* ---------- design tokens ---------- */
-const C = {
-  brand: "#e11d48", brandDark: "#be123c", orange: "#f97316", blue: "#2563eb", violet: "#7c3aed",
-  green: "#16a34a", amber: "#d97706", teal: "#0d9488", ink: "#0f172a", muted: "#64748b", line: "#e2e8f0",
-};
+// Design tokens
 const R = "3px";
-const EASE = "cubic-bezier(.22,1,.36,1)";
-const REDGRAD = `linear-gradient(90deg, ${C.brand}, ${C.orange})`;
-const RAINBOW = `linear-gradient(90deg, ${C.brand}, ${C.violet}, ${C.blue}, ${C.teal}, ${C.violet}, ${C.brand})`;
+const C = {
+  indigo: "#6366f1",
+  teal: "#0d9488",
+  amber: "#f59e0b",
+  pink: "#ec4899",
+  orange: "#f97316",
+  text: "#1e293b",
+  muted: "#64748b",
+  line: "#e2e8f0",
+};
+const EASE = "all .18s ease";
 
-/* ---------- animations ---------- */
-const fadeUp = keyframes`from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}`;
-const rowIn = keyframes`from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:translateX(0)}`;
-const flow = keyframes`from{background-position:0% 50%}to{background-position:200% 50%}`;
-const pop = keyframes`0%{transform:scale(.8)}60%{transform:scale(1.15)}100%{transform:scale(1)}`;
-const shine = keyframes`0%{transform:translateX(-120%) skewX(-20deg)}100%{transform:translateX(280%) skewX(-20deg)}`;
-const alertIn = keyframes`from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}`;
-
-const anim = (i = 0) => ({ animation: `${fadeUp} .55s ${EASE} ${i * 70}ms backwards` });
-
-const cardSx = (color, i) => ({
-  mb: 1.5, borderRadius: R, border: `1px solid ${C.line}`, borderTop: `3px solid ${color}`, overflow: "visible",
-  background: `linear-gradient(180deg, ${color}0a 0, #fff 60px)`, boxShadow: "0 6px 20px -14px rgba(15,23,42,.35)",
-  transition: "box-shadow .3s ease, transform .3s ease", ...anim(i),
-  "&:hover": { boxShadow: `0 14px 28px -18px ${color}` },
-});
+/* ---------- Small UI helpers ---------- */
 
 const fieldSx = {
-  "& .MuiInputBase-root": { fontSize: 11.5, borderRadius: R, background: "#fff7f8", transition: "box-shadow .25s ease, background .25s ease" },
-  "& .MuiInputBase-root:hover": { background: "#fff1f3" },
-  "& .MuiInputBase-root.Mui-focused": { background: "#fff", boxShadow: `0 0 0 3px ${C.brand}22` },
-  "& .MuiOutlinedInput-notchedOutline": { borderColor: "#f3d5da", transition: "border-color .25s ease" },
-  "& .MuiInputBase-root:hover .MuiOutlinedInput-notchedOutline": { borderColor: C.brand },
-  "& .MuiInputBase-root.Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: C.brand, borderWidth: 1 },
-  "& .MuiInputBase-input::placeholder": { fontSize: 11, opacity: 0.6 },
+  "& .MuiOutlinedInput-root": {
+    borderRadius: R,
+    fontSize: 12.5,
+    bgcolor: "#fff",
+    transition: EASE,
+    "& fieldset": { borderColor: C.line },
+    "&:hover fieldset": { borderColor: "#a5b4fc" },
+    "&.Mui-focused fieldset": { borderColor: C.indigo, borderWidth: "1px" },
+    "&.Mui-focused": { boxShadow: "0 0 0 3px rgba(99,102,241,0.12)" },
+  },
+  "& .MuiOutlinedInput-input": { py: "7px", px: "10px" },
 };
 
-const btnBase = {
-  textTransform: "none", fontSize: 11.5, fontWeight: 700, borderRadius: R, position: "relative", overflow: "hidden",
-  transition: "transform .2s ease, box-shadow .2s ease, background .2s ease, border-color .2s ease",
-  "&:not(.Mui-disabled):hover": { transform: "translateY(-1px)", boxShadow: "0 8px 16px -8px rgba(15,23,42,.5)" },
-  "&:not(.Mui-disabled):active": { transform: "scale(.98)" },
-  "& .MuiButton-startIcon": { transition: "transform .25s ease" },
-  "&:not(.Mui-disabled):hover .MuiButton-startIcon": { transform: "scale(1.15) rotate(-6deg)" },
-};
-const solidBtn = (grad = REDGRAD) => ({
-  ...btnBase, color: "#fff", background: grad,
-  "&:hover": { filter: "brightness(1.07)" },
-  "&:not(.Mui-disabled)::after": { content: '""', position: "absolute", top: 0, left: 0, width: "35%", height: "100%", background: "linear-gradient(90deg,transparent,rgba(255,255,255,.4),transparent)", transform: "translateX(-120%) skewX(-20deg)" },
-  "&:not(.Mui-disabled):hover::after": { animation: `${shine} .8s ease` },
-  "&.Mui-disabled": { color: "#fff", opacity: 0.6, background: grad },
-});
-const ghostBtn = (color) => ({
-  ...btnBase, color, borderColor: `${color}66`, background: `${color}0d`,
-  "&:hover": { borderColor: color, background: `${color}1a` },
-});
+const menuItemSx = { fontSize: 12.5, minHeight: 32 };
 
-/* colour-coded dropdown: tinted box, thick coloured left edge, coloured chevron that flips when open */
-function FilterSelect({ label, required, value, onChange, options = [], color = C.blue }) {
-  const [open, setOpen] = useState(false);
+function Field({ label, color = C.indigo, children }) {
   return (
-    <TextField
-      select fullWidth size="small" required={required} label={label} value={value ?? ""}
-      onChange={(e) => onChange(e.target.value)}
-      SelectProps={{
-        open, onOpen: () => setOpen(true), onClose: () => setOpen(false),
-        IconComponent: (props) => (
-          <KeyboardArrowDown {...props} sx={{ color: `${color} !important`, fontSize: "18px !important", right: "6px !important", transition: "transform .25s ease", transform: open ? "rotate(180deg) !important" : "none" }} />
-        ),
-        MenuProps: {
-          PaperProps: { sx: { borderRadius: R, mt: 0.5, maxHeight: 300, border: `1px solid ${color}33`, borderTop: `3px solid ${color}`, "& .MuiMenuItem-root": { fontSize: 11, minHeight: 30, "&:hover": { background: `${color}14` }, "&.Mui-selected": { background: `${color}1f`, color, fontWeight: 700 } } } },
-        },
-      }}
-      sx={{
-        ...fieldSx,
-        "& .MuiInputBase-root": { ...fieldSx["& .MuiInputBase-root"], background: `${color}0f`, borderLeft: `3px solid ${color}`, borderTopLeftRadius: 0, borderBottomLeftRadius: 0 },
-        "& .MuiInputBase-root:hover": { background: `${color}1a` },
-        "& .MuiInputBase-root.Mui-focused": { background: "#fff", boxShadow: `0 0 0 3px ${color}26` },
-        "& .MuiOutlinedInput-notchedOutline": { borderColor: `${color}44`, borderLeft: "none", transition: "border-color .25s ease" },
-        "& .MuiInputBase-root:hover .MuiOutlinedInput-notchedOutline": { borderColor: color },
-        "& .MuiInputBase-root.Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: color, borderWidth: 1 },
-        "& .MuiInputLabel-root.Mui-focused, & .MuiInputLabel-root.MuiFormLabel-filled": { color },
-        "& .MuiSelect-select": { fontSize: 11, py: "6px", pr: "28px !important", minWidth: 110 },
-        "& .MuiInputLabel-root": { fontSize: 11 },
-      }}
-    >
-      {!required ? <MenuItem value="" sx={{ color: C.muted }}>All</MenuItem> : null}
-      {options.map((o) => <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>)}
-    </TextField>
-  );
-}
-
-function Stat({ color, icon, value, label, delay }) {
-  return (
-    <Box sx={{
-      ...anim(delay), display: "flex", alignItems: "center", gap: 1.25, px: 1.5, py: 1, borderRadius: R,
-      border: `1px solid ${color}33`, background: `linear-gradient(90deg, ${color}1c, ${color}08 60%, #fff)`,
-      transition: "transform .3s ease, box-shadow .3s ease", "&:hover": { transform: "translateY(-2px)", boxShadow: `0 10px 22px -14px ${color}` },
-    }}>
-      <Box sx={{ width: 32, height: 32, borderRadius: R, display: "grid", placeItems: "center", color: "#fff", background: `linear-gradient(135deg, ${color}, ${color}bb)`, boxShadow: `0 6px 12px -6px ${color}`, flexShrink: 0 }}>{icon}</Box>
-      <Box>
-        <Typography key={String(value)} sx={{ fontSize: 16, fontWeight: 800, color, lineHeight: 1.1, animation: `${pop} .35s ease` }}>{value}</Typography>
-        <Typography sx={{ fontSize: 10.5, fontWeight: 600, color: C.muted }}>{label}</Typography>
-      </Box>
+    <Box>
+      <Typography sx={{ fontSize: 10.5, fontWeight: 700, color, mb: 0.4, letterSpacing: 0.2 }}>{label}</Typography>
+      {children}
     </Box>
   );
 }
 
-const alertSx = { mt: 1, fontSize: 11, borderRadius: R, animation: `${alertIn} .3s ${EASE}` };
-const headCell = { fontWeight: 700, fontSize: 10.5, color: "#fff", letterSpacing: ".04em", textTransform: "uppercase", borderBottom: "none" };
+function SelectField({ label, color, value, onChange, placeholder, options }) {
+  return (
+    <Field label={label} color={color}>
+      <TextField
+        select
+        fullWidth
+        size="small"
+        value={value}
+        onChange={onChange}
+        sx={fieldSx}
+        SelectProps={{ displayEmpty: true, MenuProps: { PaperProps: { sx: { borderRadius: R, maxHeight: 280 } } } }}
+      >
+        <MenuItem value="" sx={{ ...menuItemSx, color: "#94a3b8" }}>
+          {placeholder}
+        </MenuItem>
+        {options.map((o) => (
+          <MenuItem key={o.value} value={o.value} sx={menuItemSx}>
+            {o.label}
+          </MenuItem>
+        ))}
+      </TextField>
+    </Field>
+  );
+}
+
+function Section({ step, color, title, hint, action, children }) {
+  return (
+    <Paper
+      elevation={0}
+      sx={{
+        mb: 1.5,
+        bgcolor: "#fff",
+        border: `1px solid ${color}33`,
+        borderTop: `3px solid ${color}`,
+        borderRadius: R,
+        overflow: "hidden",
+        boxShadow: "0 1px 6px rgba(15,23,42,0.05)",
+      }}
+    >
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 1,
+          flexWrap: "wrap",
+          px: 1.5,
+          py: 0.9,
+          bgcolor: `${color}12`,
+          borderBottom: `1px solid ${color}22`,
+        }}
+      >
+        <Stack direction="row" alignItems="center" spacing={1}>
+          <Box
+            sx={{
+              width: 20,
+              height: 20,
+              bgcolor: color,
+              color: "#fff",
+              fontSize: 11,
+              fontWeight: 700,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              borderRadius: "2px",
+            }}
+          >
+            {step}
+          </Box>
+          <Box>
+            <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: C.text, lineHeight: 1.2 }}>{title}</Typography>
+            {hint ? <Typography sx={{ fontSize: 10.5, color: C.muted, lineHeight: 1.3 }}>{hint}</Typography> : null}
+          </Box>
+        </Stack>
+        {action}
+      </Box>
+      <Box sx={{ p: 1.5 }}>{children}</Box>
+    </Paper>
+  );
+}
+
+const actionBtnSx = (from, to) => ({
+  background: `linear-gradient(90deg,${from},${to})`,
+  textTransform: "none",
+  fontSize: 12,
+  fontWeight: 600,
+  borderRadius: R,
+  boxShadow: "none",
+  px: 1.5,
+  transition: EASE,
+  "&:hover": { boxShadow: `0 3px 10px ${from}55`, transform: "translateY(-1px)" },
+  "&.Mui-disabled": { background: "#e2e8f0", color: "#94a3b8" },
+});
+
+const outlineBtnSx = (color, bg) => ({
+  textTransform: "none",
+  fontSize: 12,
+  fontWeight: 600,
+  borderRadius: R,
+  px: 1.5,
+  color,
+  borderColor: `${color}66`,
+  bgcolor: bg,
+  transition: EASE,
+  "&:hover": { borderColor: color, bgcolor: bg, transform: "translateY(-1px)" },
+});
 
 export default function SubjectRemarksAll() {
-  const { records: remarkRecords, error, success, optionList, refresh, dispatch } = useExamResource(RESOURCE);
-  const reduxDispatch = useDispatch();
-  const examSystems = useSelector((s) => s.exam.byResource?.system || []);
-  const schedules = useSelector((s) => s.exam.byResource?.schedule || []);
-  const singleRemarkRecords = useSelector((s) => s.exam.byResource?.["subject-remarks"] || []);
+  const dispatch = useDispatch();
+  const options = useSelector((s) => s.exam?.options || {});
+  const schedules = useSelector((s) => s.exam?.byResource?.schedule || []);
+  const examSystems = useSelector((s) => s.exam?.byResource?.system || []);
+  const allRemarkDocs = useSelector((s) => s.exam?.byResource?.[RESOURCE] || []);
+  const singleRemarkDocs = useSelector((s) => s.exam?.byResource?.["subject-remarks"] || []);
+  const saving = useSelector((s) => s.exam?.saving);
+  const error = useSelector((s) => s.exam?.error);
+  const success = useSelector((s) => s.exam?.success);
 
-  const [filters, setFilters] = useState({ className: "", section: "", examType: "", examName: "", term: "", session: "" });
+  const [filters, setFilters] = useState({ classId: "", section: "", term: "", examType: "" });
   const [students, setStudents] = useState([]);
   const [studentsLoading, setStudentsLoading] = useState(false);
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-  const [search, setSearch] = useState("");
+  const [hasSearched, setHasSearched] = useState(false);
   const [grid, setGrid] = useState({});
-  const [selectedSubject, setSelectedSubject] = useState("");
-  const [submitError, setSubmitError] = useState("");
-  const [submitMsg, setSubmitMsg] = useState("");
+  const [msg, setMsg] = useState("");
+  const [errMsg, setErrMsg] = useState("");
   const fileRef = useRef(null);
 
-  const setF = (key) => (value) => setFilters((p) => ({ ...p, [key]: value }));
-
   useEffect(() => {
-    reduxDispatch(fetchExam("schedule"));
-    reduxDispatch(fetchExam("system"));
-    reduxDispatch(fetchExam("subject-remarks"));
-  }, [reduxDispatch]);
+    dispatch(fetchExamOptions());
+    dispatch(fetchExam("schedule"));
+    dispatch(fetchExam("system"));
+    dispatch(fetchExam(RESOURCE));
+    dispatch(fetchExam("subject-remarks"));
+  }, [dispatch]);
 
-  useEffect(() => {
-    setStudents([]); setGrid({}); setVisibleCount(PAGE_SIZE); setSearch("");
-  }, [filters.className, filters.section, filters.examType, filters.term]);
+  const classOptions = useMemo(() => options?.classes || [], [options]);
+  const sectionOptions = useMemo(() => options?.sections || [], [options]);
+  const termOptions = useMemo(() => options?.terms || [], [options]);
+  const examTypeOptions = useMemo(() => options?.examTypes || [], [options]);
+  const allSubjects = useMemo(() => options?.subjects || [], [options]);
 
-  const classLabel = useMemo(() => optionList("classes").find((c) => c.value === filters.className)?.label || filters.className, [optionList, filters.className]);
-  const examTypeLabel = useMemo(() => optionList("examTypes").find((t) => t.value === filters.examType)?.label || filters.examType, [optionList, filters.examType]);
-  const termLabel = useMemo(() => optionList("terms").find((t) => t.value === filters.term)?.label || filters.term, [optionList, filters.term]);
-
-  const examSystem = useMemo(() => {
-    return examSystems.find((s) => s.className === classLabel) || null;
-  }, [examSystems, classLabel]);
-
-  // us class ke subjects — matching exam schedules se, fallback exam system
-  const subjects = useMemo(() => {
-    const names = new Set();
-    (schedules || [])
-      .filter((s) =>
-        s.className === classLabel &&
-        (!filters.section || !s.section || s.section === filters.section) &&
-        (!filters.examType || s.examType === examTypeLabel || s.examType === filters.examType || !s.examType)
-      )
-      .forEach((sch) => (sch.subjects || []).forEach((sub) => { if (sub.subjectName) names.add(sub.subjectName); }));
-    if (names.size) return [...names];
-    return (examSystem?.subjects || []).map((s) => s.subjectName).filter(Boolean);
-  }, [schedules, classLabel, filters.section, filters.examType, examTypeLabel, examSystem]);
-
-  const filteredStudents = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return students;
-    return students.filter((s) => [s.rollNumber, s.username, s.studentName, s.label, s.admissionNo, s.section]
-      .some((v) => String(v || "").toLowerCase().includes(q)));
-  }, [students, search]);
-
-  // number of remarks currently filled in the grid (for the stat card)
-  const filledCount = useMemo(
-    () => Object.values(grid).reduce((total, cells) => total + Object.values(cells || {}).filter((v) => String(v || "").trim()).length, 0),
-    [grid]
+  const classLabel = useMemo(
+    () => classOptions.find((c) => c.value === filters.classId)?.label || "",
+    [classOptions, filters.classId]
   );
 
-  const loadStudents = async () => {
-    if (!filters.className || !filters.section) { setSubmitError("Class and Section are required"); return; }
-    setStudentsLoading(true); setSubmitError(""); setGrid({});
-    try {
-      const classId = optionList("classes").find((c) => c.value === filters.className || c.label === filters.className)?.value || filters.className;
-      const [list, freshAll, freshSingle] = await Promise.all([
-        reduxDispatch(fetchExamStudents({ classId, section: filters.section })).unwrap(),
-        reduxDispatch(fetchExam(RESOURCE)).unwrap().catch(() => null),
-        reduxDispatch(fetchExam("subject-remarks")).unwrap().catch(() => null),
-      ]);
-      const allDocs = freshAll?.records || remarkRecords || [];
-      const singleDocs = freshSingle?.records || singleRemarkRecords || [];
-      const norm = (v) => String(v || "").trim().toLowerCase();
-      const matchesScope = (doc) =>
-        (!filters.term || !doc.term || doc.term === filters.term || doc.term === termLabel) &&
-        (!filters.examType || !doc.examType || doc.examType === filters.examType || doc.examType === examTypeLabel);
+  const subjectsList = useMemo(() => {
+    if (!classLabel) return [];
+    const matchedSch = (schedules || []).filter((sch) => {
+      if (sch.status === "Inactive") return false;
+      if (sch.className !== classLabel) return false;
+      if (filters.section && sch.section && sch.section !== filters.section) return false;
+      if (filters.examType && sch.examType !== filters.examType && sch.examName !== filters.examType) return false;
+      return true;
+    });
+    const set = new Set();
+    matchedSch.forEach((sch) => (sch.subjects || []).forEach((s) => s.subjectName && set.add(s.subjectName)));
+    if (set.size > 0) return Array.from(set);
 
-      setStudents(list);
-      setVisibleCount(PAGE_SIZE); setSearch("");
+    const sys = (examSystems || []).find(
+      (s) => s.className === classLabel || (s.classAssignments || []).some((a) => a.className === classLabel)
+    );
+    if (sys) {
+      const subs = sys.subjects?.length
+        ? sys.subjects
+        : (sys.subjectAssignments || []).filter((a) => a.enabled !== false);
+      subs.forEach((s) => s.subjectName && set.add(s.subjectName));
+    }
+    if (set.size > 0) return Array.from(set);
+
+    const cls = classOptions.find((c) => c.value === filters.classId);
+    if (cls?.subjectIds?.length) {
+      allSubjects.filter((s) => cls.subjectIds.includes(s.id)).forEach((s) => set.add(s.label));
+    }
+    return Array.from(set);
+  }, [schedules, examSystems, classOptions, allSubjects, classLabel, filters.classId, filters.section, filters.examType]);
+
+  const setFilter = (key) => (e) => setFilters((p) => ({ ...p, [key]: e.target.value }));
+
+  const handleSearch = async () => {
+    setErrMsg("");
+    setMsg("");
+    if (!filters.classId || !filters.term) {
+      setErrMsg("Please select Class and Term.");
+      return;
+    }
+    setStudentsLoading(true);
+    setHasSearched(true);
+    try {
+      const [list, freshAll, freshSingle] = await Promise.all([
+        dispatch(fetchExamStudents({ classId: filters.classId, section: filters.section || undefined })).unwrap(),
+        dispatch(fetchExam(RESOURCE)).unwrap().catch(() => null),
+        dispatch(fetchExam("subject-remarks")).unwrap().catch(() => null),
+      ]);
+      const studentArr = Array.isArray(list) ? list : [];
+      setStudents(studentArr);
+
+      const docsAll = freshAll?.records || allRemarkDocs || [];
+      const docsSingle = freshSingle?.records || singleRemarkDocs || [];
+      const combined = [...docsAll, ...docsSingle];
+
       const init = {};
-      list.forEach((s) => {
-        const sid = String(s.value || "");
-        const adm = norm(s.admissionNo);
-        const sName = norm(s.studentName || s.label);
-        const matchesStudent = (r) =>
-          (sid && r.studentId && String(r.studentId) === sid) ||
-          (adm && norm(r.admissionNo) === adm) ||
-          (sName && norm(r.studentName) === sName);
-        const cells = {};
-        subjects.forEach((sub) => {
-          const targetSub = norm(sub);
-          let best = null;
-          const consider = (text, ts) => {
-            const clean = String(text || "").trim();
-            if (!clean) return;
-            const time = ts ? new Date(ts).getTime() || 0 : 0;
-            if (!best || time >= best.time) best = { text: clean, time };
-          };
-          allDocs.forEach((doc) => {
-            const classOk = !doc.className || doc.className === filters.className || doc.className === classLabel;
-            const secOk = !doc.section || doc.section === filters.section;
-            if (!classOk || !secOk || !matchesScope(doc)) return;
-            (doc.remarks || []).forEach((r) => {
-              if (norm(r.subject) === targetSub && matchesStudent(r)) consider(r.remark, doc.updatedAt || doc.createdAt);
-            });
-          });
-          singleDocs.forEach((r) => {
-            if (norm(r.subject) === targetSub && matchesStudent(r) && matchesScope(r)) {
-              consider(r.remark, r.updatedAt || r.createdAt);
-            }
-          });
-          cells[sub] = best?.text || "";
+      studentArr.forEach((stu) => {
+        const rowMap = {};
+        subjectsList.forEach((subj) => {
+          const found = combined.find(
+            (r) =>
+              r.subject === subj &&
+              (r.admissionNo === stu.admissionNo || String(r.studentId) === String(stu.value)) &&
+              (!filters.term || r.term === filters.term || !r.term) &&
+              (!filters.examType || r.examType === filters.examType || !r.examType)
+          );
+          rowMap[subj] = found?.remark || "";
         });
-        init[s.value] = cells;
+        init[stu.value] = rowMap;
       });
       setGrid(init);
-    } catch (e) { setSubmitError(typeof e === "string" ? e : "Unable to load students"); }
-    finally { setStudentsLoading(false); }
+    } catch (err) {
+      setErrMsg(typeof err === "string" ? err : "Unable to load students.");
+    } finally {
+      setStudentsLoading(false);
+    }
   };
 
-  const setRemark = (sid, subject, val) => setGrid((p) => ({ ...p, [sid]: { ...(p[sid] || {}), [subject]: val } }));
-
-  const downloadTemplate = () => {
-    const clsLabel = optionList("classes").find((c) => c.value === filters.className)?.label || filters.className || "";
-    downloadExamTemplate({ kind: "remarks", className: clsLabel, section: filters.section, examName: filters.examName, examType: filters.examType, term: filters.term });
+  const onEnterSearch = (e) => {
+    if (e.key === "Enter" && !studentsLoading) handleSearch();
   };
 
-  const onFile = async (e) => {
+  const setRemark = (sid, subj, val) => {
+    setGrid((p) => ({
+      ...p,
+      [sid]: { ...(p[sid] || {}), [subj]: val },
+    }));
+  };
+
+  const effectiveExamName = filters.examType
+    ? `${classLabel} - ${filters.examType}`
+    : `${classLabel} - ${filters.term}`;
+
+  // How many remarks are filled (for the little progress chip)
+  const filledCount = useMemo(() => {
+    let n = 0;
+    students.forEach((stu) => {
+      subjectsList.forEach((subj) => {
+        if (String(grid[stu.value]?.[subj] || "").trim() !== "") n += 1;
+      });
+    });
+    return n;
+  }, [students, subjectsList, grid]);
+
+  const totalCells = students.length * subjectsList.length;
+
+  const handleSaveRemarks = async () => {
+    setErrMsg("");
+    setMsg("");
+    const rows = [];
+    students.forEach((stu) => {
+      Object.entries(grid[stu.value] || {}).forEach(([subj, remark]) => {
+        if (String(remark || "").trim() === "") return;
+        rows.push({
+          studentId: stu.value,
+          studentName: stu.studentName || stu.label,
+          admissionNo: stu.admissionNo,
+          rollNumber: stu.rollNumber,
+          subject: subj,
+          remark: String(remark).trim(),
+          examType: filters.examType || "",
+          term: filters.term,
+        });
+      });
+    });
+    if (!rows.length) {
+      setErrMsg("Enter at least one remark before saving.");
+      return;
+    }
+    try {
+      const res = await dispatch(
+        importExamRemarks({
+          className: classLabel,
+          section: filters.section || "",
+          term: filters.term,
+          examType: filters.examType || "",
+          examName: effectiveExamName,
+          rows,
+        })
+      ).unwrap();
+      setMsg(res?.message || "Remarks saved successfully.");
+      dispatch(fetchExam(RESOURCE));
+      dispatch(fetchExam("subject-remarks"));
+    } catch (err) {
+      setErrMsg(typeof err === "string" ? err : "Failed to save remarks.");
+    }
+  };
+
+  const handleDownloadTemplate = () => {
+    downloadExamTemplate({
+      kind: "remarks",
+      className: classLabel,
+      section: filters.section,
+      examName: effectiveExamName,
+      examType: filters.examType,
+      term: filters.term,
+    });
+  };
+
+  const handleUploadExcel = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    setSubmitError(""); setSubmitMsg("");
+    setErrMsg("");
+    setMsg("");
     try {
       const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
       const ws = wb.Sheets[wb.SheetNames[0]];
       const rows = XLSX.utils.sheet_to_json(ws, { defval: "" });
-      const mapped = rows
-        .filter((r) => r["Admission NO"] || r.Name)
-        .flatMap((r) => {
-          const name = String(r.Name || "").trim();
-          const adm = String(r["Admission NO"] || "");
-          const roll = String(r["Roll No"] || "");
-          return Object.keys(r)
-            .filter((k) => !["S.No", "Admission NO", "Roll No", "Name", "REMARKS", "Remark", "remark"].includes(k) && String(r[k]).trim() !== "")
-            .map((k) => ({ studentName: name, admissionNo: adm, rollNumber: roll, subject: k, remark: String(r[k]) }));
-        });
-      if (!mapped.length) { setSubmitError("No remarks found in file"); return; }
-      const res = await reduxDispatch(importExamRemarks({ ...filters, rows: mapped })).unwrap();
-      setSubmitMsg(res?.message || `Imported ${mapped.length} remarks`);
-      reduxDispatch(fetchExam(RESOURCE));
-      reduxDispatch(fetchExam("subject-remarks"));
-    } catch (err) { setSubmitError(typeof err === "string" ? err : "Unable to import file"); }
-  };
-
-  const submitGrid = async () => {
-    setSubmitError(""); setSubmitMsg("");
-    const rows = [];
-    students.forEach((s) => {
-      Object.entries(grid[s.value] || {}).forEach(([subject, remark]) => {
-        if (!remark || !String(remark).trim()) return;
-        rows.push({
-          studentId: s.value,
-          studentName: s.studentName || s.label,
-          admissionNo: s.admissionNo,
-          rollNumber: s.rollNumber,
-          subject,
-          remark: String(remark).trim(),
+      const mapped = [];
+      rows.forEach((r) => {
+        const name = String(r.Name || r.name || r.studentName || "").trim();
+        const adm = String(r["Admission NO"] || r["Admission No"] || r.admissionNo || "");
+        const roll = String(r["Roll No"] || r["Roll NO"] || r.rollNumber || "");
+        if (!adm && !name) return;
+        Object.keys(r).forEach((k) => {
+          if (["S.No", "SNO", "Admission NO", "Admission No", "Roll No", "Roll NO", "Name", "name", "studentName", "admissionNo", "rollNumber", "Exam Type", "examType"].includes(k)) return;
+          const val = String(r[k] || "").trim();
+          if (!val) return;
+          mapped.push({
+            studentName: name,
+            admissionNo: adm,
+            rollNumber: roll,
+            subject: k,
+            remark: val,
+            examType: filters.examType || "",
+            term: filters.term,
+          });
         });
       });
-    });
-    if (!rows.length) { setSubmitError("Enter at least one remark"); return; }
-    try {
-      const res = await reduxDispatch(importExamRemarks({ ...filters, rows })).unwrap();
-      setSubmitMsg(res?.message || "Remarks saved");
-      reduxDispatch(fetchExam(RESOURCE));
-      reduxDispatch(fetchExam("subject-remarks"));
-    } catch (e) { setSubmitError(typeof e === "string" ? e : "Unable to save remarks"); }
+      if (!mapped.length) {
+        setErrMsg("No remarks found in file.");
+        return;
+      }
+      const res = await dispatch(
+        importExamRemarks({
+          className: classLabel,
+          section: filters.section || "",
+          term: filters.term,
+          examType: filters.examType || "",
+          examName: effectiveExamName,
+          rows: mapped,
+        })
+      ).unwrap();
+      setMsg(res?.message || `Imported ${mapped.length} remarks.`);
+      handleSearch();
+    } catch (err) {
+      setErrMsg(typeof err === "string" ? err : "Unable to upload remarks file.");
+    }
   };
 
+  const headCellSx = {
+    fontWeight: 700,
+    fontSize: 11.5,
+    color: "#fff",
+    py: 0.9,
+    whiteSpace: "nowrap",
+    background: "linear-gradient(90deg,#4f46e5,#7c3aed)",
+    borderBottom: "none",
+  };
+
+  const hasStudents = students.length > 0;
+
   return (
-    <>
-      <ExamPageShell title="Subject Remarks (All)" description="Term/exam-wise remarks for every subject — grid entry or Excel upload." onRefresh={refresh}>
-        {/* animated colour strip */}
-        <Box sx={{ height: 3, borderRadius: "2px", mb: 1.5, background: RAINBOW, backgroundSize: "200% 100%", animation: `${flow} 6s linear infinite` }} />
+    <Box
+      sx={{
+        minHeight: "100vh",
+        width: "100%",
+        overflowX: "hidden",
+        background: "linear-gradient(160deg,#eef2ff 0%,#f8fafc 45%,#fff7ed 100%)",
+        p: { xs: 1, sm: 1.5, md: 2 },
+      }}
+    >
+      {/* Page header */}
+      <Box
+        sx={{
+          mb: 1.5,
+          px: 1.5,
+          py: 1,
+          color: "#fff",
+          borderRadius: R,
+          background: "linear-gradient(90deg,#6366f1,#8b5cf6 40%,#ec4899 75%,#f59e0b)",
+          boxShadow: "0 4px 14px rgba(99,102,241,0.25)",
+        }}
+      >
+        <Typography sx={{ fontSize: 15, fontWeight: 800, lineHeight: 1.2 }}>Subject Remarks</Typography>
+        <Typography sx={{ fontSize: 11, opacity: 0.9 }}>
+          Term / exam-wise remarks for every student and subject
+        </Typography>
+      </Box>
 
-        {/* FILTERS */}
-        <Card elevation={0} sx={cardSx(C.brand, 0)}>
-          <CardContent sx={{ p: 1.5, "&:last-child": { pb: 1.5 } }}>
-            <Box sx={{
-              display: "grid", gap: 1.25, alignItems: "center", p: 1, borderRadius: R,
-              gridTemplateColumns: { xs: "1fr 1fr", md: "repeat(4, minmax(170px, 1fr)) 140px" },
-              border: "1px solid transparent",
-              background: `linear-gradient(#fff, #fff) padding-box, linear-gradient(90deg, ${C.brand}, ${C.orange}, ${C.violet}, ${C.blue}) border-box`,
-              boxShadow: "0 8px 20px -16px rgba(225,29,72,.5)",
-            }}>
-              <FilterSelect color={C.blue} label="Class *" required value={filters.className} onChange={setF("className")} options={optionList("classes")} />
-              <FilterSelect color={C.violet} label="Section *" required value={filters.section} onChange={setF("section")} options={optionList("sections")} />
-              <FilterSelect color={C.amber} label="Term" value={filters.term} onChange={setF("term")} options={optionList("terms")} />
-              <FilterSelect color={C.orange} label="Exam Type" value={filters.examType} onChange={setF("examType")} options={optionList("examTypes")} />
-              <Button fullWidth size="small" variant="contained" disableElevation onClick={loadStudents} disabled={studentsLoading}
-                startIcon={<People sx={{ fontSize: 14 }} />} sx={{ ...solidBtn(`linear-gradient(135deg, ${C.teal}, #0f766e)`), height: 32, fontSize: 11, gridColumn: { xs: "1 / -1", md: "auto" } }}>{studentsLoading ? "Loading…" : "Load Students"}</Button>
-            </Box>
-            {examSystem ? (
-              <Typography sx={{ fontSize: 10.5, color: C.muted, mt: 1, borderLeft: `3px solid ${C.orange}`, pl: 1, animation: `${alertIn} .3s ${EASE}` }}>
-                Exam System: {examSystem.className} — {subjects.length} subject(s)
-              </Typography>
-            ) : null}
-            {submitError ? <Alert severity="error" sx={alertSx}>{submitError}</Alert> : null}
-            {submitMsg ? <Alert severity="success" sx={alertSx}>{submitMsg}</Alert> : null}
-          </CardContent>
-        </Card>
+      {/* STEP 1 */}
+      <Section step={1} color={C.indigo} title="Select class & term" hint="Class and Term are required (press Enter to search)">
+        <Box
+          onKeyDown={onEnterSearch}
+          sx={{
+            display: "grid",
+            gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr", md: "1fr 1fr 1fr 1fr auto" },
+            gap: 1.25,
+            alignItems: "end",
+          }}
+        >
+          <SelectField label="Class *" color={C.teal} placeholder="Select Class" value={filters.classId} onChange={setFilter("classId")} options={classOptions} />
+          <SelectField label="Section" color={C.amber} placeholder="All Sections" value={filters.section} onChange={setFilter("section")} options={sectionOptions} />
+          <SelectField label="Term *" color={C.pink} placeholder="Select Term" value={filters.term} onChange={setFilter("term")} options={termOptions} />
+          <SelectField label="Exam (PT / SEM)" color={C.indigo} placeholder="Whole term" value={filters.examType} onChange={setFilter("examType")} options={examTypeOptions} />
+          <Button
+            variant="contained"
+            onClick={handleSearch}
+            disabled={studentsLoading}
+            startIcon={studentsLoading ? <CircularProgress size={13} sx={{ color: "#fff" }} /> : <SearchIcon sx={{ fontSize: 16 }} />}
+            sx={{ ...actionBtnSx(C.orange, C.amber), height: 34, minWidth: 110 }}
+          >
+            {studentsLoading ? "Searching..." : "Search"}
+          </Button>
+        </Box>
+      </Section>
 
-        {students.length ? (
-          <>
-            {/* STATS */}
-            <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" }, gap: 1.5, mb: 1.5 }}>
-              <Stat color={C.blue} icon={<People sx={{ fontSize: 17 }} />} value={students.length} label="Students" delay={1} />
-              <Stat color={C.green} icon={<MenuBook sx={{ fontSize: 17 }} />} value={subjects.length} label="Subjects" delay={2} />
-              <Stat color={C.amber} icon={<EditNote sx={{ fontSize: 17 }} />} value={filledCount} label="Remarks filled" delay={3} />
-            </Box>
-
-            {/* GRID */}
-            <Card elevation={0} sx={{ ...cardSx(C.violet, 4), overflow: "auto" }}>
-              <CardContent sx={{ p: 1.5, "&:last-child": { pb: 1.5 } }}>
-                <Stack direction="row" spacing={1} sx={{ mb: 1 }} flexWrap="wrap" useFlexGap>
-                  <Button size="small" variant="outlined" startIcon={<Download sx={{ fontSize: 14 }} />} onClick={downloadTemplate} sx={ghostBtn(C.blue)}>Download Template</Button>
-                  <Button size="small" variant="outlined" startIcon={<CloudUpload sx={{ fontSize: 14 }} />} onClick={() => fileRef.current?.click()} sx={ghostBtn(C.teal)}>Upload from Excel</Button>
-                  <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" hidden onChange={onFile} />
-                  <Button size="small" variant="contained" disableElevation startIcon={<Save sx={{ fontSize: 14 }} />} onClick={submitGrid} sx={solidBtn()}>Submit Remarks</Button>
-                </Stack>
-                <Grid container spacing={1} sx={{ mb: 1 }} alignItems="center">
-                  <Grid item xs={12} sm={4}>
-                    <TextField
-                      fullWidth size="small" placeholder="Search roll no / username / name…" value={search}
-                      onChange={(e) => { setSearch(e.target.value); setVisibleCount(PAGE_SIZE); }}
-                      InputProps={{ startAdornment: <Search sx={{ fontSize: 15, color: C.brand, mr: 0.75 }} /> }}
-                      sx={fieldSx}
-                    />
-                  </Grid>
-                </Grid>
-                <Box sx={{ border: `1px solid ${C.line}`, borderRadius: R, overflow: "auto" }}>
-                  <Table size="small" sx={{ "& .MuiTableCell-root": { fontSize: 11, py: 0.6, borderBottomColor: "#eef2f7" } }}>
-                    <TableHead>
-                      <TableRow sx={{ background: `linear-gradient(90deg, ${C.brand}, #ef4444 45%, ${C.orange})` }}>
-                        <TableCell sx={headCell}>Roll No</TableCell>
-                        <TableCell sx={headCell}>Username</TableCell>
-                        <TableCell sx={headCell}>Name</TableCell>
-                        <TableCell sx={headCell}>Adm No</TableCell>
-                        <TableCell sx={headCell}>Section</TableCell>
-                        {subjects.map((s) => <TableCell key={s} sx={{ ...headCell, whiteSpace: "nowrap", minWidth: 140 }}>{s}</TableCell>)}
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {filteredStudents.slice(0, visibleCount).map((s, i) => (
-                        <TableRow
-                          key={s.value} hover
-                          sx={{
-                            animation: `${rowIn} .35s ${EASE} ${Math.min(i, 12) * 30}ms backwards`,
-                            transition: "background-color .2s ease, box-shadow .2s ease",
-                            "&:nth-of-type(even)": { backgroundColor: "#fffafb" },
-                            "&:hover": { backgroundColor: "#fff1f3 !important", boxShadow: `inset 3px 0 0 ${C.brand}` },
-                          }}
-                        >
-                          <TableCell sx={{ color: C.brand, fontWeight: 700 }}>{s.rollNumber}</TableCell>
-                          <TableCell>{s.username || "-"}</TableCell>
-                          <TableCell sx={{ fontWeight: 600, color: C.ink }}>{s.studentName || s.label}</TableCell>
-                          <TableCell>{s.admissionNo}</TableCell>
-                          <TableCell>{s.section || filters.section || "-"}</TableCell>
-                          {subjects.map((sub) => (
-                            <TableCell key={sub}>
-                              <TextField size="small" placeholder="Enter remarks" value={grid[s.value]?.[sub] ?? ""}
-                                onChange={(e) => setRemark(s.value, sub, e.target.value)}
-                                sx={{
-                                  ...fieldSx, minWidth: 130,
-                                  "& .MuiInputBase-root": { ...fieldSx["& .MuiInputBase-root"], background: grid[s.value]?.[sub] ? "#ecfdf5" : "#fff7f8" },
-                                }} />
-                            </TableCell>
-                          ))}
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </Box>
-                {filteredStudents.length > visibleCount ? (
-                  <Stack direction="row" justifyContent="center" sx={{ mt: 1.25 }}>
-                    <Button size="small" variant="outlined" onClick={() => setVisibleCount((c) => c + PAGE_SIZE)} sx={ghostBtn(C.violet)}>
-                      Load More ({filteredStudents.length - visibleCount} remaining)
-                    </Button>
-                  </Stack>
-                ) : null}
-              </CardContent>
-            </Card>
-          </>
+      {/* STEP 2 */}
+      <Section
+        step={2}
+        color={C.teal}
+        title="Write remarks"
+        hint={
+          hasStudents
+            ? `${students.length} students · ${subjectsList.length} subjects · ${filledCount}/${totalCells} remarks filled`
+            : "Search a class above to load students"
+        }
+        action={
+          hasStudents ? (
+            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+              <Button
+                size="small"
+                variant="outlined"
+                startIcon={<DownloadIcon sx={{ fontSize: 15 }} />}
+                onClick={handleDownloadTemplate}
+                sx={outlineBtnSx("#334155", "#fff")}
+              >
+                Template
+              </Button>
+              <Button
+                size="small"
+                variant="outlined"
+                startIcon={<UploadIcon sx={{ fontSize: 15 }} />}
+                onClick={() => fileRef.current?.click()}
+                sx={outlineBtnSx("#0d9488", "#f0fdfa")}
+              >
+                Upload
+              </Button>
+              <input ref={fileRef} type="file" hidden accept=".xlsx,.xls,.csv" onChange={handleUploadExcel} />
+              <Button
+                size="small"
+                variant="contained"
+                disabled={saving}
+                onClick={handleSaveRemarks}
+                startIcon={saving ? <CircularProgress size={12} sx={{ color: "#fff" }} /> : <SaveOutlinedIcon sx={{ fontSize: 15 }} />}
+                sx={actionBtnSx("#f97316", "#ea580c")}
+              >
+                {saving ? "Saving..." : "Save Remarks"}
+              </Button>
+            </Stack>
+          ) : null
+        }
+      >
+        {errMsg ? <Alert severity="error" sx={{ mb: 1.25, fontSize: 12, py: 0, borderRadius: R }}>{errMsg}</Alert> : null}
+        {msg ? (
+          <Alert severity="success" sx={{ mb: 1.25, fontSize: 12, py: 0, borderRadius: R }} onClose={() => setMsg("")}>
+            {msg}
+          </Alert>
         ) : null}
 
-      </ExamPageShell>
+        {studentsLoading ? (
+          <Box sx={{ display: "flex", justifyContent: "center", py: 6 }}>
+            <CircularProgress size={26} sx={{ color: C.indigo }} />
+          </Box>
+        ) : !hasSearched || !hasStudents ? (
+          <Stack alignItems="center" spacing={0.75} sx={{ py: 5, color: "#94a3b8" }}>
+            <InboxOutlinedIcon sx={{ fontSize: 34, opacity: 0.45 }} />
+            <Typography sx={{ fontSize: 12 }}>
+              {!hasSearched
+                ? "Select class and term, then click Search to load students"
+                : "No students found for the selected criteria"}
+            </Typography>
+          </Stack>
+        ) : (
+          <TableContainer
+            component={Paper}
+            elevation={0}
+            sx={{ border: `1px solid ${C.line}`, borderRadius: R, overflow: "auto", maxHeight: 520 }}
+          >
+            <Table size="small" stickyHeader sx={{ minWidth: 860 }}>
+              <TableHead>
+                <TableRow>
+                  {["Roll No", "Username", "Name", "Sec"].map((h) => (
+                    <TableCell key={h} sx={headCellSx}>{h}</TableCell>
+                  ))}
+                  {subjectsList.map((subj, idx) => (
+                    <TableCell
+                      key={subj}
+                      sx={{ ...headCellSx, background: ACCENTS[idx % ACCENTS.length], minWidth: 170 }}
+                    >
+                      {subj}
+                    </TableCell>
+                  ))}
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {students.map((stu, idx) => {
+                  const dot = ACCENTS[idx % ACCENTS.length];
+                  return (
+                    <TableRow
+                      key={stu.value}
+                      hover
+                      sx={{
+                        transition: EASE,
+                        "& td": { borderBottom: "1px solid #f1f5f9" },
+                        "&:nth-of-type(even)": { bgcolor: "#fafbff" },
+                        "&:hover": { bgcolor: "#eef2ff !important" },
+                      }}
+                    >
+                      <TableCell sx={{ fontSize: 11.5, color: C.muted }}>{stu.rollNumber || "-"}</TableCell>
+                      <TableCell sx={{ fontSize: 11.5, color: "#4f46e5", fontWeight: 500, whiteSpace: "nowrap" }}>{stu.username || "-"}</TableCell>
+                      <TableCell sx={{ fontSize: 11.5, fontWeight: 600, color: C.text, whiteSpace: "nowrap" }}>
+                        <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+                          <Box sx={{ width: 7, height: 7, borderRadius: "1px", bgcolor: dot, flexShrink: 0 }} />
+                          <span>{stu.studentName || stu.label}</span>
+                        </Box>
+                      </TableCell>
+                      <TableCell sx={{ fontSize: 11.5 }}>{stu.section || "-"}</TableCell>
+                      {subjectsList.map((subj, si) => {
+                        const color = ACCENTS[si % ACCENTS.length];
+                        const filled = String(grid[stu.value]?.[subj] || "").trim() !== "";
+                        return (
+                          <TableCell key={subj} sx={{ bgcolor: `${color}0a` }}>
+                            <TextField
+                              fullWidth
+                              size="small"
+                              placeholder="Enter remark"
+                              value={grid[stu.value]?.[subj] || ""}
+                              onChange={(e) => setRemark(stu.value, subj, e.target.value)}
+                              inputProps={{ style: { padding: "5px 8px", fontSize: 12 } }}
+                              sx={{
+                                "& .MuiOutlinedInput-root": {
+                                  borderRadius: R,
+                                  bgcolor: "#fff",
+                                  transition: EASE,
+                                  "& fieldset": { borderColor: filled ? `${color}88` : C.line },
+                                  "&:hover fieldset": { borderColor: color },
+                                  "&.Mui-focused fieldset": { borderColor: color, borderWidth: "1px" },
+                                },
+                              }}
+                            />
+                          </TableCell>
+                        );
+                      })}
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        )}
+      </Section>
+
       <ExamNotices error={error} success={success} dispatch={dispatch} />
-    </>
+    </Box>
   );
 }

@@ -78,8 +78,8 @@ export default function ParticularMessage({ resource }) {
 
   return (
     <CommunicateShell accent={accent}>
-      <Card sx={{ maxWidth: 1100, mx: "auto" }}>
-        <CardContent sx={{ p: { xs: 2, md: 2.5 } }}>
+      <Card>
+        <CardContent sx={{ p: { xs: 1.5, md: 2 } }}>
           <PageHeader title={cfg.title} subtitle={`Max ${cfg.max} ${unit}`} accent={accent} icon={cfg.icon}
             actions={<Chip size="small" variant="outlined" color={overLimit ? "error" : "primary"} label={`${recipientCount}/${cfg.max} recipients`} />} />
           <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2 }}>
@@ -95,7 +95,7 @@ export default function ParticularMessage({ resource }) {
                   <CardContent sx={{ p: 1.5, "&:last-child": { pb: 1.5 } }}>
                     <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
                       <TextField placeholder="Search..." value={search} onChange={(e) => setSearch(e.target.value)} sx={{ flex: 1 }}
-                        InputProps={{ startAdornment: <InputAdornment position="start"><Search sx={{ fontSize: 17, color: "#8b95b3" }} /></InputAdornment> }} />
+                        InputProps={{ startAdornment: <InputAdornment position="start"><Search sx={{ fontSize: 16, color: "#8b95b3" }} /></InputAdornment> }} />
                       <Button size="small" onClick={toggleAll}>{allSelected ? "Clear" : "Select All"}</Button>
                       <Chip size="small" label={`${selected.length} selected`} color="primary" variant="outlined" />
                     </Stack>
@@ -111,7 +111,7 @@ export default function ParticularMessage({ resource }) {
                         </TextField>
                       </Stack>
                     )}
-                    <List dense sx={{ maxHeight: 300, overflow: "auto", border: "1px solid #eef1f6", borderRadius: "4px", bgcolor: "#fff", p: 0 }}>
+                    <List dense sx={{ maxHeight: 300, overflow: "auto", border: "1px solid #eef1f6", borderRadius: "3px", bgcolor: "#fff", p: 0 }}>
                       {people.map((p) => {
                         const id = p.id || p._id; const name = p.name || p.teacherName || p.firstName || "-"; const on = selected.includes(id);
                         return (

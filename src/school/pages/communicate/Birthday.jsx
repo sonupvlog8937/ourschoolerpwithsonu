@@ -39,7 +39,7 @@ export default function Birthday() {
   return (
     <CommunicateShell accent={ACCENT}>
       <Card sx={{ maxWidth: 1100, mx: "auto" }}>
-        <CardContent sx={{ p: { xs: 2, md: 2.5 } }}>
+        <CardContent sx={{ p: { xs: 1.5, md: 2 } }}>
           <PageHeader
             title="Student Birthday List" subtitle="Birthdays of students with contact numbers" accent={ACCENT} icon={Cake}
             actions={<Button variant="outlined" color="secondary" startIcon={<Refresh />} onClick={() => dispatch(fetchProfileStudents())}>Refresh</Button>}
@@ -51,11 +51,11 @@ export default function Birthday() {
               {months.map((m, i) => <MenuItem key={m} value={i + 1}>{m}</MenuItem>)}
             </TextField>
             <TextField placeholder="Search student" value={search} onChange={(e) => setSearch(e.target.value)} sx={{ minWidth: 200 }}
-              InputProps={{ startAdornment: <InputAdornment position="start"><Search sx={{ fontSize: 17, color: "#8b95b3" }} /></InputAdornment> }} />
+              InputProps={{ startAdornment: <InputAdornment position="start"><Search sx={{ fontSize: 16, color: "#8b95b3" }} /></InputAdornment> }} />
             <Chip size="small" color="secondary" variant="outlined" label={`${list.length} birthdays`} sx={{ ml: "auto !important" }} />
           </FilterBar>
 
-          <TableContainer sx={{ border: "1px solid #e8ebf4", borderRadius: "6px", bgcolor: "#fff", animation: "cmFadeUp .6s cubic-bezier(.22,1,.36,1) .2s backwards" }}>
+          <TableContainer sx={{ border: "1px solid #e8ebf4", borderRadius: "5px", bgcolor: "#fff", animation: "cmFadeUp .6s cubic-bezier(.22,1,.36,1) .2s backwards" }}>
             <Table size="small">
               <TableHead><TableRow><TableCell>S.No</TableCell><TableCell>Name</TableCell><TableCell>Class</TableCell><TableCell>Section</TableCell><TableCell>Admission No.</TableCell><TableCell>Roll No</TableCell><TableCell>Date of Birth</TableCell><TableCell>Contact</TableCell><TableCell>Action</TableCell></TableRow></TableHead>
               <TableBody>

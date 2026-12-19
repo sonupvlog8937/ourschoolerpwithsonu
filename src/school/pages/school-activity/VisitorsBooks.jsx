@@ -1,378 +1,771 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
-  Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle,
-  FormControl, Grid, IconButton, InputAdornment, InputLabel, MenuItem,
-  Select, Snackbar, Stack, Tab, Table, TableBody, TableCell, TableHead,
-  TableRow, Tabs, TextField, Tooltip, Typography,
+  Alert,
+  Box,
+  Button,
+  Chip,
+  Divider,
+  FormControl,
+  IconButton,
+  InputAdornment,
+  MenuItem,
+  Paper,
+  Popover,
+  Select,
+  Snackbar,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TextField,
+  Tooltip,
+  Typography,
 } from "@mui/material";
-import { Add, Delete, Edit, Logout as LogoutIcon, Search } from "@mui/icons-material";
+import AddIcon from "@mui/icons-material/Add";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import SearchIcon from "@mui/icons-material/Search";
+import EditIcon from "@mui/icons-material/Edit";
+import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import LogoutIcon from "@mui/icons-material/Logout";
+import GroupsIcon from "@mui/icons-material/Groups";
+import InboxIcon from "@mui/icons-material/Inbox";
 import {
-  fetchVisitorsBook, createVisitorEntry, updateVisitorEntry,
-  visitorCheckout, deleteVisitorEntry, clearMessages,
+  fetchVisitorsBook,
+  createVisitorEntry,
+  updateVisitorEntry,
+  visitorCheckout,
+  deleteVisitorEntry,
+  clearMessages,
   selectVisitorsBookState,
 } from "../../../state/activityVisitorsBookSlice";
-import {
-  fetchVisitorPurposes, selectVisitorPurposes,
-} from "../../../state/activityVisitorPurposeSlice";
-import {
-  ActivityPage, AddButton, FilterBar, StatusChip, TableMessageRow,
-  fmtDateTime, useActivitySnackbar,
-} from "./activityUi";
 
-const PERIODS = [
-  { label: "This Month", value: "thisMonth" },
-  { label: "This Week", value: "thisWeek" },
-  { label: "Yesterday", value: "yesterday" },
-  { label: "Today", value: "today" },
-  { label: "All", value: "" },
+import { ThemeProvider } from "@mui/material/styles";
+import { activityTheme } from "./activityUi";
+const PERIOD_OPTIONS = [
+  { key: "today", label: "Today" },
+  { key: "yesterday", label: "Yesterday" },
+  { key: "thisWeek", label: "This Week" },
+  { key: "thisMonth", label: "This Month" },
 ];
 
-const VISITOR_TYPES = ["Parent", "Staff", "Student", "Vendor", "Guest", "Other"];
-
-const EMPTY_FORM = {
-  name: "", phone: "", visitorType: "Guest", numberOfPersons: 1,
-  purpose: "", meetingWith: "", inTime: "", outTime: "",
-  vehicleNumber: "", note: "",
+const TYPE_STYLE = {
+  Parent: { bg: "#dbeafe", color: "#1d4ed8", border: "#93c5fd" },
+  Vendor: { bg: "#fef3c7", color: "#b45309", border: "#fcd34d" },
+  Guest: { bg: "#dcfce7", color: "#15803d", border: "#86efac" },
+  "Interview Candidate": { bg: "#ede9fe", color: "#6d28d9", border: "#c4b5fd" },
+  Interview: { bg: "#ede9fe", color: "#6d28d9", border: "#c4b5fd" },
+  Other: { bg: "#f1f5f9", color: "#475569", border: "#cbd5e1" },
 };
 
-export default function VisitorsBooks() {
+const fmtDate = (d) => {
+  if (!d) return "-";
+  const dt = new Date(d);
+  if (Number.isNaN(dt.getTime())) return "-";
+  const dd = String(dt.getDate()).padStart(2, "0");
+  const mm = String(dt.getMonth() + 1).padStart(2, "0");
+  return `${dd}-${mm}-${dt.getFullYear()}`;
+};
+
+const fmtTime = (d) => {
+  if (!d) return "-";
+  const dt = new Date(d);
+  if (Number.isNaN(dt.getTime())) return "-";
+  return dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+};
+
+const toTimeInput = (d) => {
+  if (!d) return "";
+  const dt = new Date(d);
+  if (Number.isNaN(dt.getTime())) return "";
+  return `${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")}`;
+};
+
+const combineTodayTime = (timeStr) => {
+  if (!timeStr) return undefined;
+  const [hh, mm] = String(timeStr).split(":").map(Number);
+  const dt = new Date();
+  dt.setHours(hh || 0, mm || 0, 0, 0);
+  return dt.toISOString();
+};
+
+function VisitorsBooks() {
   const dispatch = useDispatch();
-  const { visitors, stats, loading, submitLoading, error, successMsg, pagination } =
+  const { visitors = [], stats, loading, submitLoading, error, successMsg } =
     useSelector(selectVisitorsBookState);
-  const purposes = useSelector(selectVisitorPurposes);
 
-  const [period, setPeriod] = useState("thisMonth");
-  const [filters, setFilters] = useState({
-    visitorType: "", purpose: "", status: "", search: "", date: "", page: 1, limit: 10,
-  });
-  const [searchInput, setSearchInput] = useState("");
-  const debounceRef = useRef(null);
+  const visitorTypes = Array.isArray(stats?.visitorTypes) ? stats.visitorTypes : [];
+  const purposes = Array.isArray(stats?.purposes) ? stats.purposes : [];
 
-  const [dialogOpen, setDialogOpen] = useState(false);
+  const [mode, setMode] = useState("list"); // "list" | "form"
   const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [checkoutRow, setCheckoutRow] = useState(null);
-  const [checkoutForm, setCheckoutForm] = useState({ outTime: "", note: "" });
 
-  const { snackProps } = useActivitySnackbar(error, successMsg, () =>
-    dispatch(clearMessages())
-  );
+  // List filters
+  const [period, setPeriod] = useState("today");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [visitorTypeFilter, setVisitorTypeFilter] = useState("all");
+  const [search, setSearch] = useState("");
+  const [searchAnchor, setSearchAnchor] = useState(null);
 
-  const params = useCallback(() => {
-    const p = { ...filters };
-    if (period) p.period = period;
-    return p;
-  }, [filters, period]);
+  // Form fields
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [visitorType, setVisitorType] = useState("");
+  const [purpose, setPurpose] = useState("");
+  const [numberOfPersons, setNumberOfPersons] = useState("1");
+  const [inTime, setInTime] = useState("");
+  const [outTime, setOutTime] = useState("");
+  const [toast, setToast] = useState({ open: false, severity: "success", text: "" });
 
   const load = useCallback(() => {
-    dispatch(fetchVisitorsBook(params()));
-  }, [dispatch, params]);
+    dispatch(
+      fetchVisitorsBook({
+        period: from || to ? "all" : period,
+        from,
+        to,
+        visitorType: visitorTypeFilter,
+        search,
+        limit: 1000,
+      })
+    );
+  }, [dispatch, period, from, to, visitorTypeFilter, search]);
 
-  useEffect(() => { load(); }, [load]);
-  useEffect(() => { dispatch(fetchVisitorPurposes()); }, [dispatch]);
+  useEffect(() => {
+    load();
+  }, [load]);
 
-  const setFilter = (key, value) =>
-    setFilters((f) => ({ ...f, [key]: value, page: key === "page" || key === "limit" ? value : 1 }));
+  useEffect(() => {
+    if (successMsg) {
+      setToast({ open: true, severity: "success", text: successMsg });
+      dispatch(clearMessages());
+      load();
+    }
+  }, [successMsg, dispatch, load]);
 
-  const handleSearch = (value) => {
-    setSearchInput(value);
-    clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => setFilter("search", value), 400);
-  };
+  useEffect(() => {
+    if (error) {
+      setToast({ open: true, severity: "error", text: error });
+      dispatch(clearMessages());
+    }
+  }, [error, dispatch]);
 
-  const openAdd = () => {
+  const openAddForm = () => {
     setEditing(null);
-    setForm({ ...EMPTY_FORM, inTime: new Date().toISOString().slice(0, 16) });
-    setDialogOpen(true);
-  };
-  const openEdit = (row) => {
-    setEditing(row);
-    setForm({
-      name: row.name || "", phone: row.phone || "",
-      visitorType: row.visitorType || "Guest",
-      numberOfPersons: row.numberOfPersons ?? 1,
-      purpose: row.purpose || "", meetingWith: row.meetingWith || "",
-      inTime: row.inTime ? String(row.inTime).slice(0, 16) : "",
-      outTime: row.outTime ? String(row.outTime).slice(0, 16) : "",
-      vehicleNumber: row.vehicleNumber || "", note: row.note || "",
-    });
-    setDialogOpen(true);
+    setName("");
+    setPhone("");
+    setVisitorType(visitorTypes[0] || "");
+    setPurpose("");
+    setNumberOfPersons("1");
+    setInTime(toTimeInput(new Date()));
+    setOutTime("");
+    setMode("form");
   };
 
-  const handleSave = async () => {
-    if (!form.name.trim()) return;
-    const payload = { ...form, numberOfPersons: Number(form.numberOfPersons) || 1 };
-    const result = editing
+  const openEditForm = (row) => {
+    setEditing(row);
+    setName(row.name || "");
+    setPhone(row.phone || "");
+    setVisitorType(row.visitorType || visitorTypes[0] || "");
+    setPurpose(row.purpose || "");
+    setNumberOfPersons(String(row.numberOfPersons ?? 1));
+    setInTime(toTimeInput(row.inTime));
+    setOutTime(toTimeInput(row.outTime));
+    setMode("form");
+  };
+
+  const handleSubmitForm = async (e) => {
+    e.preventDefault();
+    if (!name.trim() || !phone.trim() || !visitorType || !numberOfPersons || !inTime) {
+      setToast({
+        open: true,
+        severity: "warning",
+        text: "Please fill Name, Phone Number, Visitor Type, No. Of Persons, and In Time",
+      });
+      return;
+    }
+    const payload = {
+      name: name.trim(),
+      phone: phone.trim(),
+      visitorType,
+      purpose,
+      numberOfPersons: Math.max(1, Number(numberOfPersons) || 1),
+      inTime: combineTodayTime(inTime),
+      ...(outTime ? { outTime: combineTodayTime(outTime), status: "Out" } : { status: "In" }),
+    };
+
+    const res = editing
       ? await dispatch(updateVisitorEntry({ id: editing._id, data: payload }))
       : await dispatch(createVisitorEntry(payload));
-    if (!result.error) { setDialogOpen(false); load(); }
+
+    if (!res.error) {
+      setMode("list");
+      setEditing(null);
+    }
   };
 
-  const openCheckout = (row) => {
-    setCheckoutRow(row);
-    setCheckoutForm({
-      outTime: new Date().toISOString().slice(0, 16),
-      note: "",
-    });
+  const handleCheckout = (row) => {
+    dispatch(
+      visitorCheckout({
+        id: row._id,
+        action: "checkout",
+        data: { outTime: new Date().toISOString() },
+      })
+    );
   };
 
-  const handleCheckout = async () => {
-    if (!checkoutRow) return;
-    const result = await dispatch(visitorCheckout({
-      id: checkoutRow._id, action: "checkout", data: checkoutForm,
-    }));
-    if (!result.error) { setCheckoutRow(null); load(); }
+  const handleDelete = (row) => {
+    dispatch(deleteVisitorEntry(row._id));
   };
-
-  const handleDelete = async (id) => {
-    if (!window.confirm("Delete this visitor record?")) return;
-    await dispatch(deleteVisitorEntry(id));
-    load();
-  };
-
-  const statChips = stats
-    ? [
-        ["Total", stats.total, "default"],
-        ["In", stats.in, "success"],
-        ["Out", stats.out, "default"],
-        ["Today", stats.today, "info"],
-      ]
-    : [];
 
   return (
-    <ActivityPage
-      title="Visitors Book"
-      subtitle="Visitor check-in / check-out register"
-      action={<AddButton label="Add Visitor" onClick={openAdd} />}
+    <Box
+      sx={{
+        p: { xs: 1.5, md: 3 },
+        minHeight: "100%",
+        background: "linear-gradient(135deg, #f8fafc 0%, #eef2ff 50%, #fdf2f8 100%)",
+      }}
     >
-      <Tabs
-        value={PERIODS.findIndex((p) => p.value === period)}
-        onChange={(_, v) => { setPeriod(PERIODS[v].value); setFilters((f) => ({ ...f, page: 1 })); }}
-        sx={{ mb: 2, minHeight: 40, "& .MuiTab-root": { minHeight: 40, textTransform: "none", fontWeight: 600 } }}
-      >
-        {PERIODS.map((p) => <Tab key={p.value || "all"} label={p.label} />)}
-      </Tabs>
+      {mode === "form" ? (
+        <Paper
+          elevation={0}
+          component="form"
+          onSubmit={handleSubmitForm}
+          sx={{
+            p: { xs: 2, md: 3.5 },
+            borderRadius: "4px",
+            border: "1px solid #e2e8f0",
+            boxShadow: "0 10px 30px rgba(15, 23, 42, 0.06)",
+            background: "#ffffff",
+          }}
+        >
+          <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1.5, mb: 2.5 }}>
+            <Typography
+              variant="h6"
+              sx={{
+                fontWeight: 800,
+                letterSpacing: 0.4,
+                background: "linear-gradient(90deg, #ea580c, #db2777, #4f46e5)",
+                WebkitBackgroundClip: "text",
+                WebkitTextFillColor: "transparent",
+                fontSize: { xs: "1rem", md: "1.12rem" },
+              }}
+            >
+              {editing ? "EDIT VISITORS BOOKS" : "ADD VISITORS BOOKS"}
+            </Typography>
 
-      {statChips.length > 0 && (
-        <Stack direction="row" spacing={1} sx={{ mb: 2 }} flexWrap="wrap" useFlexGap>
-          {statChips.map(([label, value, color]) => (
-            <Chip key={label} size="small" variant="outlined" color={color}
-              label={`${label}: ${value ?? 0}`} sx={{ fontWeight: 600 }} />
-          ))}
-        </Stack>
-      )}
+            <Button
+              variant="outlined"
+              startIcon={<ArrowBackIcon />}
+              onClick={() => setMode("list")}
+              sx={{ borderRadius: "4px", textTransform: "none", fontWeight: 700 }}
+            >
+              Back to List
+            </Button>
+          </Box>
 
-      <FilterBar>
-        <TextField size="small" sx={{ minWidth: 200 }} placeholder="Search name, phone…"
-          value={searchInput} onChange={(e) => handleSearch(e.target.value)}
-          InputProps={{ startAdornment: (<InputAdornment position="start"><Search fontSize="small" /></InputAdornment>) }} />
-        <FormControl size="small" sx={{ minWidth: 130 }}>
-          <InputLabel>Visitor Type</InputLabel>
-          <Select label="Visitor Type" value={filters.visitorType}
-            onChange={(e) => setFilter("visitorType", e.target.value)}>
-            <MenuItem value="">All</MenuItem>
-            {VISITOR_TYPES.map((t) => <MenuItem key={t} value={t}>{t}</MenuItem>)}
-          </Select>
-        </FormControl>
-        <FormControl size="small" sx={{ minWidth: 150 }}>
-          <InputLabel>Purpose</InputLabel>
-          <Select label="Purpose" value={filters.purpose}
-            onChange={(e) => setFilter("purpose", e.target.value)}>
-            <MenuItem value="">All</MenuItem>
-            {purposes.map((p) => (
-              <MenuItem key={p._id} value={p.purpose}>{p.purpose}</MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-        <FormControl size="small" sx={{ minWidth: 110 }}>
-          <InputLabel>Status</InputLabel>
-          <Select label="Status" value={filters.status}
-            onChange={(e) => setFilter("status", e.target.value)}>
-            <MenuItem value="">All</MenuItem>
-            <MenuItem value="In">In</MenuItem>
-            <MenuItem value="Out">Out</MenuItem>
-          </Select>
-        </FormControl>
-        <TextField size="small" label="Date" type="date"
-          slotProps={{ inputLabel: { shrink: true } }}
-          value={filters.date}
-          onChange={(e) => setFilter("date", e.target.value)} />
-      </FilterBar>
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
+              gap: 2.25,
+              mb: 3,
+            }}
+          >
+            <Box>
+              <Typography variant="body2" sx={{ fontWeight: 700, color: "#334155", mb: 0.75 }}>
+                <Box component="span" sx={{ color: "#ef4444", mr: 0.5 }}>*</Box>
+                Name
+              </Typography>
+              <TextField
+                size="small"
+                fullWidth
+                placeholder="Name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                sx={{ "& .MuiOutlinedInput-root": { borderRadius: "4px", bgcolor: "#f8fafc" } }}
+              />
+            </Box>
 
-      <Table size="small">
-        <TableHead>
-          <TableRow>
-            <TableCell>S.No</TableCell>
-            <TableCell>Visitor No</TableCell>
-            <TableCell>Name</TableCell>
-            <TableCell>Phone</TableCell>
-            <TableCell>Type</TableCell>
-            <TableCell>Persons</TableCell>
-            <TableCell>Purpose</TableCell>
-            <TableCell>In Time</TableCell>
-            <TableCell>Out Time</TableCell>
-            <TableCell>Status</TableCell>
-            <TableCell align="right">Action</TableCell>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          <TableMessageRow
-            colSpan={11}
-            loading={loading && visitors.length === 0}
-            empty={!loading && visitors.length === 0}
-          />
-          {visitors.map((row, i) => {
-            const isIn = (row.status || "In") === "In" && !row.outTime;
-            return (
-              <TableRow key={row._id} hover>
-                <TableCell>{(pagination.page - 1) * pagination.limit + i + 1}</TableCell>
-                <TableCell sx={{ fontWeight: 600 }}>{row.visitorNo || row._id?.slice(-6) || "—"}</TableCell>
-                <TableCell>{row.name || "—"}</TableCell>
-                <TableCell>{row.phone || "—"}</TableCell>
-                <TableCell>{row.visitorType || "—"}</TableCell>
-                <TableCell>{row.numberOfPersons ?? "—"}</TableCell>
-                <TableCell>{row.purpose || "—"}</TableCell>
-                <TableCell>{fmtDateTime(row.inTime)}</TableCell>
-                <TableCell>{fmtDateTime(row.outTime)}</TableCell>
-                <TableCell><StatusChip status={isIn ? "In" : "Out"} /></TableCell>
-                <TableCell align="right">
-                  {isIn && (
-                    <Tooltip title="Check Out">
-                      <IconButton size="small" color="warning" onClick={() => openCheckout(row)}>
-                        <LogoutIcon fontSize="small" />
-                      </IconButton>
-                    </Tooltip>
-                  )}
-                  <Tooltip title="Edit">
-                    <IconButton size="small" color="primary" onClick={() => openEdit(row)}>
-                      <Edit fontSize="small" />
-                    </IconButton>
-                  </Tooltip>
-                  <Tooltip title="Delete">
-                    <IconButton size="small" color="error" onClick={() => handleDelete(row._id)}>
-                      <Delete fontSize="small" />
-                    </IconButton>
-                  </Tooltip>
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
+            <Box>
+              <Typography variant="body2" sx={{ fontWeight: 700, color: "#334155", mb: 0.75 }}>
+                <Box component="span" sx={{ color: "#ef4444", mr: 0.5 }}>*</Box>
+                Phone Number
+              </Typography>
+              <TextField
+                size="small"
+                fullWidth
+                placeholder="Phone Number"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                sx={{ "& .MuiOutlinedInput-root": { borderRadius: "4px", bgcolor: "#f8fafc" } }}
+              />
+            </Box>
 
-      {pagination.pages > 1 && (
-        <Stack direction="row" justifyContent="flex-end" spacing={1} sx={{ mt: 2 }}>
-          <Button size="small" disabled={pagination.page <= 1}
-            onClick={() => setFilter("page", pagination.page - 1)}>Previous</Button>
-          <Typography variant="body2" sx={{ alignSelf: "center" }}>
-            Page {pagination.page} of {pagination.pages} ({pagination.total} records)
-          </Typography>
-          <Button size="small" disabled={pagination.page >= pagination.pages}
-            onClick={() => setFilter("page", pagination.page + 1)}>Next</Button>
-        </Stack>
-      )}
-
-      {/* Add / Edit dialog */}
-      <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} fullWidth maxWidth="sm">
-        <DialogTitle>{editing ? "Edit Visitor" : "Add Visitor"}</DialogTitle>
-        <DialogContent>
-          <Grid container spacing={1.5} sx={{ mt: 0.5 }}>
-            <Grid item xs={12} sm={6}>
-              <TextField fullWidth size="small" label="Name" required value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })} />
-            </Grid>
-            <Grid item xs={12} sm={6}>
-              <TextField fullWidth size="small" label="Phone" value={form.phone}
-                onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-            </Grid>
-            <Grid item xs={6} sm={3}>
+            <Box>
+              <Typography variant="body2" sx={{ fontWeight: 700, color: "#334155", mb: 0.75 }}>
+                <Box component="span" sx={{ color: "#ef4444", mr: 0.5 }}>*</Box>
+                Visitor Type
+              </Typography>
               <FormControl fullWidth size="small">
-                <InputLabel>Visitor Type</InputLabel>
-                <Select label="Visitor Type" value={form.visitorType}
-                  onChange={(e) => setForm({ ...form, visitorType: e.target.value })}>
-                  {VISITOR_TYPES.map((t) => <MenuItem key={t} value={t}>{t}</MenuItem>)}
-                </Select>
-              </FormControl>
-            </Grid>
-            <Grid item xs={6} sm={3}>
-              <TextField fullWidth size="small" label="No. of Persons" type="number"
-                value={form.numberOfPersons}
-                onChange={(e) => setForm({ ...form, numberOfPersons: e.target.value })} />
-            </Grid>
-            <Grid item xs={12} sm={6}>
-              <FormControl fullWidth size="small">
-                <InputLabel>Purpose</InputLabel>
-                <Select label="Purpose" value={form.purpose}
-                  onChange={(e) => setForm({ ...form, purpose: e.target.value })}>
-                  <MenuItem value="">—</MenuItem>
-                  {purposes.map((p) => (
-                    <MenuItem key={p._id} value={p.purpose}>{p.purpose}</MenuItem>
+                <Select
+                  displayEmpty
+                  value={visitorType}
+                  onChange={(e) => setVisitorType(e.target.value)}
+                  sx={{ borderRadius: "4px", bgcolor: "#f8fafc" }}
+                  renderValue={(selected) =>
+                    selected ? selected : <Typography sx={{ color: "#94a3b8", fontSize: "0.88rem" }}>Select Visitor Type</Typography>
+                  }
+                >
+                  <MenuItem value="" disabled>
+                    Select Visitor Type
+                  </MenuItem>
+                  {visitorTypes.map((vt) => (
+                    <MenuItem key={vt} value={vt}>
+                      {vt}
+                    </MenuItem>
                   ))}
                 </Select>
               </FormControl>
-            </Grid>
-            <Grid item xs={12} sm={6}>
-              <TextField fullWidth size="small" label="Meeting With" value={form.meetingWith}
-                onChange={(e) => setForm({ ...form, meetingWith: e.target.value })} />
-            </Grid>
-            <Grid item xs={6} sm={3}>
-              <TextField fullWidth size="small" label="In Time" type="datetime-local"
-                slotProps={{ inputLabel: { shrink: true } }}
-                value={form.inTime}
-                onChange={(e) => setForm({ ...form, inTime: e.target.value })} />
-            </Grid>
-            <Grid item xs={6} sm={3}>
-              <TextField fullWidth size="small" label="Out Time" type="datetime-local"
-                slotProps={{ inputLabel: { shrink: true } }}
-                value={form.outTime}
-                onChange={(e) => setForm({ ...form, outTime: e.target.value })} />
-            </Grid>
-            <Grid item xs={12} sm={6}>
-              <TextField fullWidth size="small" label="Vehicle Number" value={form.vehicleNumber}
-                onChange={(e) => setForm({ ...form, vehicleNumber: e.target.value })} />
-            </Grid>
-            <Grid item xs={12}>
-              <TextField fullWidth size="small" label="Note" multiline minRows={2}
-                value={form.note}
-                onChange={(e) => setForm({ ...form, note: e.target.value })} />
-            </Grid>
-          </Grid>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setDialogOpen(false)}>Cancel</Button>
-          <Button variant="contained" color="error" onClick={handleSave}
-            disabled={submitLoading || !form.name.trim()}>
-            {editing ? "Update" : "Save"}
-          </Button>
-        </DialogActions>
-      </Dialog>
+            </Box>
 
-      {/* Checkout dialog */}
-      <Dialog open={!!checkoutRow} onClose={() => setCheckoutRow(null)} fullWidth maxWidth="xs">
-        <DialogTitle>Check Out Visitor</DialogTitle>
-        <DialogContent>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            {checkoutRow?.name}
-          </Typography>
-          <TextField fullWidth size="small" label="Out Time" type="datetime-local"
-            slotProps={{ inputLabel: { shrink: true } }}
-            value={checkoutForm.outTime}
-            onChange={(e) => setCheckoutForm({ ...checkoutForm, outTime: e.target.value })} />
-          <TextField fullWidth size="small" label="Note" multiline minRows={2} sx={{ mt: 1.5 }}
-            value={checkoutForm.note}
-            onChange={(e) => setCheckoutForm({ ...checkoutForm, note: e.target.value })} />
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setCheckoutRow(null)}>Cancel</Button>
-          <Button variant="contained" color="warning" onClick={handleCheckout}
-            disabled={submitLoading}>
-            Check Out
-          </Button>
-        </DialogActions>
-      </Dialog>
+            <Box>
+              <Typography variant="body2" sx={{ fontWeight: 700, color: "#334155", mb: 0.75 }}>
+                Purpose
+              </Typography>
+              <FormControl fullWidth size="small">
+                <Select
+                  displayEmpty
+                  value={purpose}
+                  onChange={(e) => setPurpose(e.target.value)}
+                  sx={{ borderRadius: "4px", bgcolor: "#f8fafc" }}
+                  renderValue={(selected) =>
+                    selected ? selected : <Typography sx={{ color: "#94a3b8", fontSize: "0.88rem" }}>Select Purpose</Typography>
+                  }
+                >
+                  <MenuItem value="">Select Purpose</MenuItem>
+                  {purposes.map((p) => (
+                    <MenuItem key={p} value={p}>
+                      {p}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            </Box>
 
-      <Snackbar {...snackProps} />
-    </ActivityPage>
+            <Box>
+              <Typography variant="body2" sx={{ fontWeight: 700, color: "#334155", mb: 0.75 }}>
+                <Box component="span" sx={{ color: "#ef4444", mr: 0.5 }}>*</Box>
+                No. Of Persons
+              </Typography>
+              <TextField
+                type="number"
+                size="small"
+                fullWidth
+                inputProps={{ min: 1 }}
+                value={numberOfPersons}
+                onChange={(e) => setNumberOfPersons(e.target.value)}
+                sx={{ "& .MuiOutlinedInput-root": { borderRadius: "4px", bgcolor: "#f8fafc" } }}
+              />
+            </Box>
+
+            <Box>
+              <Typography variant="body2" sx={{ fontWeight: 700, color: "#334155", mb: 0.75 }}>
+                <Box component="span" sx={{ color: "#ef4444", mr: 0.5 }}>*</Box>
+                In Time
+              </Typography>
+              <TextField
+                type="time"
+                size="small"
+                fullWidth
+                value={inTime}
+                onChange={(e) => setInTime(e.target.value)}
+                sx={{ "& .MuiOutlinedInput-root": { borderRadius: "4px", bgcolor: "#f8fafc" } }}
+              />
+            </Box>
+
+            <Box>
+              <Typography variant="body2" sx={{ fontWeight: 700, color: "#334155", mb: 0.75 }}>
+                Out Time
+              </Typography>
+              <TextField
+                type="time"
+                size="small"
+                fullWidth
+                value={outTime}
+                onChange={(e) => setOutTime(e.target.value)}
+                sx={{ "& .MuiOutlinedInput-root": { borderRadius: "4px", bgcolor: "#f8fafc" } }}
+              />
+            </Box>
+          </Box>
+
+          <Divider sx={{ mb: 2.5, borderColor: "#f1f5f9" }} />
+
+          <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
+            <Button
+              type="submit"
+              variant="contained"
+              disabled={submitLoading}
+              sx={{
+                px: 3.5,
+                py: 1,
+                borderRadius: "4px",
+                textTransform: "none",
+                fontWeight: 700,
+                background: "linear-gradient(135deg, #f59e0b, #f97316 50%, #ec4899)",
+                boxShadow: "0 4px 12px rgba(234, 88, 12, 0.28)",
+                "&:hover": { background: "linear-gradient(135deg, #f97316, #ea580c 50%, #db2777)" },
+              }}
+            >
+              {submitLoading ? "Submitting..." : editing ? "Update" : "Submit"}
+            </Button>
+          </Box>
+        </Paper>
+      ) : (
+        <Paper
+          elevation={0}
+          sx={{
+            borderRadius: "4px",
+            overflow: "hidden",
+            border: "1px solid #e2e8f0",
+            boxShadow: "0 10px 30px rgba(15, 23, 42, 0.06)",
+            background: "#ffffff",
+          }}
+        >
+          {/* Gradient Banner Header */}
+          <Box
+            sx={{
+              px: { xs: 2, md: 3 },
+              py: 1.75,
+              background: "linear-gradient(90deg, #f97316 0%, #ea580c 55%, #db2777 100%)",
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 1.5,
+            }}
+          >
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, color: "#ffffff" }}>
+              <GroupsIcon />
+              <Typography variant="subtitle1" sx={{ fontWeight: 800, letterSpacing: 0.3 }}>
+                Visitors Book
+              </Typography>
+            </Box>
+
+            <Button
+              variant="contained"
+              startIcon={<AddIcon />}
+              onClick={openAddForm}
+              sx={{
+                borderRadius: "4px",
+                px: 2,
+                textTransform: "none",
+                fontWeight: 700,
+                bgcolor: "#ffffff",
+                color: "#ea580c",
+                boxShadow: "0 2px 8px rgba(0,0,0,0.12)",
+                "&:hover": { bgcolor: "#fff7ed" },
+              }}
+            >
+              Add Visitor
+            </Button>
+          </Box>
+
+          <Box sx={{ p: { xs: 2, md: 3 } }}>
+            {/* Filter Pills & Date Range */}
+            <Box
+              sx={{
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "center",
+                gap: 1,
+                mb: 2.25,
+              }}
+            >
+              {PERIOD_OPTIONS.map((p) => {
+                const active = !from && !to && period === p.key;
+                return (
+                  <Chip
+                    key={p.key}
+                    label={p.label}
+                    clickable
+                    onClick={() => {
+                      setFrom("");
+                      setTo("");
+                      setPeriod(p.key);
+                    }}
+                    sx={{
+                      fontWeight: 700,
+                      borderRadius: "4px",
+                      bgcolor: active ? "#ea580c" : "#f8fafc",
+                      color: active ? "#ffffff" : "#475569",
+                      border: `1px solid ${active ? "#ea580c" : "#cbd5e1"}`,
+                    }}
+                  />
+                );
+              })}
+
+              <Box
+                sx={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  alignItems: "center",
+                  gap: 1,
+                  px: 1.25,
+                  py: 0.35,
+                  borderRadius: "4px",
+                  border: "1px solid #cbd5e1",
+                  bgcolor: "#f8fafc",
+                }}
+              >
+                <TextField
+                  type="date"
+                  size="small"
+                  variant="standard"
+                  value={from}
+                  onChange={(e) => setFrom(e.target.value)}
+                  InputProps={{ disableUnderline: true }}
+                  sx={{ width: 125 }}
+                />
+                <Typography sx={{ color: "#94a3b8", fontWeight: 700 }}>~</Typography>
+                <TextField
+                  type="date"
+                  size="small"
+                  variant="standard"
+                  value={to}
+                  onChange={(e) => setTo(e.target.value)}
+                  InputProps={{ disableUnderline: true }}
+                  sx={{ width: 125 }}
+                />
+              </Box>
+
+              <Divider orientation="vertical" flexItem sx={{ mx: 0.5, display: { xs: "none", md: "block" } }} />
+
+              <Chip
+                label="All"
+                clickable
+                onClick={() => setVisitorTypeFilter("all")}
+                sx={{
+                  fontWeight: 700,
+                  borderRadius: "4px",
+                  bgcolor: visitorTypeFilter === "all" ? "#ea580c" : "#f8fafc",
+                  color: visitorTypeFilter === "all" ? "#ffffff" : "#475569",
+                  border: `1px solid ${visitorTypeFilter === "all" ? "#ea580c" : "#cbd5e1"}`,
+                }}
+              />
+              {visitorTypes.map((vt) => {
+                const active = visitorTypeFilter === vt;
+                const display = vt === "Interview Candidate" ? "Interview" : vt;
+                return (
+                  <Chip
+                    key={vt}
+                    label={display}
+                    clickable
+                    onClick={() => setVisitorTypeFilter(vt)}
+                    sx={{
+                      fontWeight: 700,
+                      borderRadius: "4px",
+                      bgcolor: active ? "#ec4899" : "#f8fafc",
+                      color: active ? "#ffffff" : "#475569",
+                      border: `1px solid ${active ? "#ec4899" : "#cbd5e1"}`,
+                    }}
+                  />
+                );
+              })}
+            </Box>
+
+            {/* Table */}
+            <TableContainer
+              sx={{
+                borderRadius: "4px",
+                border: "1px solid #e2e8f0",
+                overflowX: "auto",
+              }}
+            >
+              <Table size="small" sx={{ minWidth: 820 }}>
+                <TableHead>
+                  <TableRow
+                    sx={{
+                      background: "linear-gradient(90deg, #4f46e5, #7c3aed, #db2777)",
+                      "& th": {
+                        color: "#ffffff",
+                        fontWeight: 700,
+                        fontSize: "0.82rem",
+                        py: 1.35,
+                        borderBottom: "none",
+                        whiteSpace: "nowrap",
+                      },
+                    }}
+                  >
+                    <TableCell>#</TableCell>
+                    <TableCell>
+                      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 0.75 }}>
+                        <span>Visitor</span>
+                        <IconButton
+                          size="small"
+                          onClick={(e) => setSearchAnchor(e.currentTarget)}
+                          sx={{ color: search ? "#fde047" : "#ffffff", p: 0.25 }}
+                        >
+                          <SearchIcon fontSize="small" />
+                        </IconButton>
+                      </Box>
+                    </TableCell>
+                    <TableCell>Type</TableCell>
+                    <TableCell>Purpose</TableCell>
+                    <TableCell>Persons</TableCell>
+                    <TableCell>Date</TableCell>
+                    <TableCell>In / Out</TableCell>
+                    <TableCell align="right">Actions</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {visitors.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={8} align="center" sx={{ py: 7, color: "#94a3b8" }}>
+                        <InboxIcon sx={{ fontSize: 42, color: "#cbd5e1", mb: 1 }} />
+                        <Typography variant="body2" fontWeight={600} color="#94a3b8">
+                          {loading ? "Loading visitors..." : "No Data"}
+                        </Typography>
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    visitors.map((row, idx) => {
+                      const tStyle = TYPE_STYLE[row.visitorType] || TYPE_STYLE.Other;
+                      return (
+                        <TableRow
+                          key={row._id || idx}
+                          hover
+                          sx={{
+                            bgcolor: idx % 2 === 0 ? "#ffffff" : "#f8fafc",
+                            "&:hover": { bgcolor: "#eef2ff" },
+                          }}
+                        >
+                          <TableCell sx={{ fontWeight: 700, color: "#64748b" }}>{idx + 1}</TableCell>
+                          <TableCell>
+                            <Typography variant="body2" sx={{ fontWeight: 700, color: "#0f172a" }}>
+                              {row.name}
+                            </Typography>
+                            {row.phone && (
+                              <Typography variant="caption" sx={{ color: "#64748b", fontWeight: 600 }}>
+                                {row.phone}
+                              </Typography>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <Chip
+                              label={row.visitorType}
+                              size="small"
+                              sx={{
+                                fontWeight: 700,
+                                bgcolor: tStyle.bg,
+                                color: tStyle.color,
+                                border: `1px solid ${tStyle.border}`,
+                              }}
+                            />
+                          </TableCell>
+                          <TableCell sx={{ color: "#334155", fontWeight: 600 }}>{row.purpose || "-"}</TableCell>
+                          <TableCell sx={{ fontWeight: 700, color: "#4f46e5" }}>{row.numberOfPersons ?? 1}</TableCell>
+                          <TableCell sx={{ whiteSpace: "nowrap" }}>{fmtDate(row.date)}</TableCell>
+                          <TableCell sx={{ whiteSpace: "nowrap" }}>
+                            <Typography variant="caption" sx={{ display: "block", color: "#15803d", fontWeight: 700 }}>
+                              In: {fmtTime(row.inTime)}
+                            </Typography>
+                            <Typography variant="caption" sx={{ display: "block", color: row.outTime ? "#b91c1c" : "#94a3b8", fontWeight: 600 }}>
+                              Out: {row.outTime ? fmtTime(row.outTime) : "-"}
+                            </Typography>
+                          </TableCell>
+                          <TableCell align="right">
+                            <Stack direction="row" spacing={0.75} justifyContent="flex-end">
+                              {!row.outTime && (
+                                <Tooltip title="Mark Out">
+                                  <IconButton
+                                    size="small"
+                                    onClick={() => handleCheckout(row)}
+                                    sx={{ color: "#059669", bgcolor: "#fff7ed" }}
+                                  >
+                                    <LogoutIcon fontSize="small" />
+                                  </IconButton>
+                                </Tooltip>
+                              )}
+                              <Tooltip title="Edit">
+                                <IconButton
+                                  size="small"
+                                  onClick={() => openEditForm(row)}
+                                  sx={{ color: "#4f46e5", bgcolor: "#eef2ff" }}
+                                >
+                                  <EditIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                              <Tooltip title="Delete">
+                                <IconButton
+                                  size="small"
+                                  onClick={() => handleDelete(row)}
+                                  sx={{ color: "#e11d48", bgcolor: "#fff1f2" }}
+                                >
+                                  <DeleteOutlineIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                            </Stack>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  )}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </Box>
+        </Paper>
+      )}
+
+      {/* Visitor Search Popover */}
+      <Popover
+        open={Boolean(searchAnchor)}
+        anchorEl={searchAnchor}
+        onClose={() => setSearchAnchor(null)}
+        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+      >
+        <Box sx={{ p: 1.5, width: 240 }}>
+          <TextField
+            autoFocus
+            size="small"
+            fullWidth
+            placeholder="Search visitor or phone..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon fontSize="small" />
+                </InputAdornment>
+              ),
+            }}
+          />
+        </Box>
+      </Popover>
+
+      <Snackbar
+        open={toast.open}
+        autoHideDuration={4000}
+        onClose={() => setToast((prev) => ({ ...prev, open: false }))}
+        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+      >
+        <Alert severity={toast.severity} variant="filled" onClose={() => setToast((prev) => ({ ...prev, open: false }))}>
+          {toast.text}
+        </Alert>
+      </Snackbar>
+    </Box>
+  );
+}
+
+// Wrap page in the shared School Activity theme: small fonts, tight corners, colourful + smooth.
+export default function VisitorsBooksPage(props) {
+  return (
+    <ThemeProvider theme={activityTheme}>
+      <VisitorsBooks {...props} />
+    </ThemeProvider>
   );
 }

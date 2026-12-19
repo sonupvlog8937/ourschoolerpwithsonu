@@ -1,76 +1,98 @@
 import React, { useMemo, useState } from "react";
-import PropTypes from "prop-types";
 import {
-  Alert, Autocomplete, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle,
-  Grid, IconButton, MenuItem, Stack, Switch, TablePagination, TextField, Tooltip, Typography,
+  Alert,
+  Box,
+  Button,
+  Card,
+  CardContent,
+  CircularProgress,
+  MenuItem,
+  Paper,
+  Stack,
+  Switch,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TextField,
+  Typography,
 } from "@mui/material";
-import { CloudUpload, DeleteOutline, EditOutlined, ManageAccounts, Save } from "@mui/icons-material";
+import AddIcon from "@mui/icons-material/Add";
+import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import CloseIcon from "@mui/icons-material/Close";
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
+import VisibilityIcon from "@mui/icons-material/Visibility";
+import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 import {
-  DeleteConfirmDialog, ExamNotices, ExamPageShell, ExamStatCards, ExamTable,
-  ExamToolbar, themeFor, useExamResource,
+  DeleteConfirmDialog,
+  ExamNotices,
+  useExamResource,
 } from "./examShared";
 import ExamSystemAssignments from "./ExamSystemAssignments";
 import { uploadExamSignature } from "../../../state/examSlice";
 
 const RESOURCE = "system";
-const STATUSES = ["Active", "Inactive"];
-const FONT = 12;
-
-const REPORT_DESIGNS = [
-  "Standard (Results page summary)", "Report Card with CBSE Pattern", "Progress Report Card",
-  "Modern Report Card Design", "Modern Report Card (Converted Marks)",
-  "Modern Report Card (Weightage Total)", "Kids Progress Report Card", "IB Report Card",
-];
+const ACCENTS = ["#6366f1", "#14b8a6", "#f59e0b", "#ec4899", "#06b6d4", "#8b5cf6"];
 
 export default function ExamSystem() {
-  const { records, loading, saving, error, success, options, optionList, save, remove, refresh, dispatch } = useExamResource(RESOURCE);
-  const [open, setOpen] = useState(false);
+  const {
+    records,
+    loading,
+    saving,
+    error,
+    success,
+    options,
+    optionList,
+    save,
+    remove,
+    dispatch,
+  } = useExamResource(RESOURCE);
+
+  const [mode, setMode] = useState("list"); // "list" | "form"
   const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState({ status: "Active" });
+  const [form, setForm] = useState({
+    name: "",
+    description: "",
+    gradingSystemId: "",
+    gradingSystem: "",
+    reportCardDesign: "",
+    signatureTitle: "",
+    signatureImage: "",
+    signatureFileName: "",
+    status: "Active",
+  });
   const [formError, setFormError] = useState("");
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
-  const [page, setPage] = useState(0);
-  const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [showInactive, setShowInactive] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(null);
-  const [manageRecord, setManageRecord] = useState(null);
+  const [manageState, setManageState] = useState({ record: null, initialTab: 0 });
   const [signatureUploading, setSignatureUploading] = useState(false);
 
-  const t = useMemo(() => themeFor("Exam System"), []);
-  const set = (key) => (value) => setForm((prev) => ({ ...prev, [key]: value }));
+  const gradingOptions = useMemo(() => optionList("gradingSystems") || [], [optionList]);
+  const designOptions = useMemo(() => optionList("reportCardDesigns") || [], [optionList]);
 
-  const uploadSignature = async (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    if (!file.type.startsWith("image/")) { setFormError("Choose an image file for the signature"); return; }
-    if (file.size > 5 * 1024 * 1024) { setFormError("Signature image must be 5 MB or smaller"); return; }
-    setFormError("");
-    setSignatureUploading(true);
-    try {
-      const url = await dispatch(uploadExamSignature(file)).unwrap();
-      set("signatureImage")(url);
-    } catch (uploadError) {
-      setFormError(typeof uploadError === "string" ? uploadError : "Unable to upload signature image");
-    } finally {
-      setSignatureUploading(false);
-    }
-  };
-
-  const visible = useMemo(() => records.filter((r) => {
-    if (statusFilter && r.status !== statusFilter) return false;
-    if (!search.trim()) return true;
-    const subs = (r.subjectAssignments || r.subjects || []).map((s) => s.subjectName || s.subject).join(" ");
-    return [r.name, r.description, r.className, r.gradingSystem, r.reportCardDesign, subs, r.status]
-      .join(" ").toLowerCase().includes(search.trim().toLowerCase());
-  }), [records, search, statusFilter]);
-  const safePage = Math.min(page, Math.max(0, Math.ceil(visible.length / rowsPerPage) - 1));
-  const paginated = visible.slice(safePage * rowsPerPage, safePage * rowsPerPage + rowsPerPage);
+  const visibleRecords = useMemo(() => {
+    const targetStatus = showInactive ? "Inactive" : "Active";
+    return (records || []).filter((r) => (r.status || "Active") === targetStatus);
+  }, [records, showInactive]);
 
   const openCreate = () => {
     setEditing(null);
-    setForm({ name: "", description: "", reportCardDesign: REPORT_DESIGNS[0], status: "Active", session: optionList("sessions")?.[0]?.value || "" });
-    setFormError(""); setOpen(true);
+    setForm({
+      name: "",
+      description: "",
+      gradingSystemId: "",
+      gradingSystem: "",
+      reportCardDesign: designOptions[0]?.value || "",
+      signatureTitle: "",
+      signatureImage: "",
+      signatureFileName: "",
+      session: optionList("sessions")?.[0]?.value || "",
+      status: "Active",
+    });
+    setFormError("");
+    setMode("form");
   };
 
   const openEdit = (record) => {
@@ -78,195 +100,643 @@ export default function ExamSystem() {
     setForm({
       name: record.name || record.className || "",
       description: record.description || "",
-      reportCardDesign: record.reportCardDesign || REPORT_DESIGNS[0],
-      classId: record.classId ? String(record.classId) : "",
-      className: record.className || "",
-      section: record.section || "",
-      examType: record.examType || "",
-      term: record.term || "",
-      session: record.session || "",
       gradingSystemId: record.gradingSystemId ? String(record.gradingSystemId) : "",
       gradingSystem: record.gradingSystem || "",
+      reportCardDesign: record.reportCardDesign || designOptions[0]?.value || "",
       signatureTitle: record.signatureTitle || "",
       signatureImage: record.signatureImage || "",
+      signatureFileName: record.signatureImage ? "Uploaded image" : "",
+      session: record.session || optionList("sessions")?.[0]?.value || "",
       status: record.status || "Active",
     });
-    setFormError(""); setOpen(true);
-  };
-
-  const submit = () => {
     setFormError("");
-    if (!form.name?.trim()) { setFormError("Please enter an Exam System Name"); return; }
-    const grading = optionList("gradingSystems").find((g) => g.value === form.gradingSystemId);
-    save({
-      ...form,
-      className: form.className || "",
-      gradingSystem: grading?.label || form.gradingSystem || "",
-      subjects: editing?.subjects || [],
-    }, editing?._id);
-    setOpen(false); setForm({ status: "Active" }); setEditing(null);
+    setMode("form");
   };
 
-  const toggleStatus = (record) => save({ ...record, status: record.status === "Active" ? "Inactive" : "Active" }, record._id);
+  const handleBackToList = () => {
+    setEditing(null);
+    setFormError("");
+    setMode("list");
+  };
 
-  const columns = [
-    { key: "name", label: "Exam System", render: () => (r) => r.name || r.className || "Unnamed system" },
-    { key: "description", label: "Description" },
-    { key: "gradingSystem", label: "Grade System", render: () => (r) => r.gradingSystem || "-" },
-    { key: "status", label: "Status", render: () => (r) => (
-      <Stack direction="row" spacing={0.5} alignItems="center">
-        <Switch size="small" checked={r.status === "Active"} onChange={() => toggleStatus(r)} inputProps={{ "aria-label": `Set ${r.name || "Exam System"} ${r.status === "Active" ? "inactive" : "active"}` }} />
-        <Typography sx={{ fontSize: 10.5, color: r.status === "Active" ? "#15803d" : "#64748b" }}>{r.status || "Inactive"}</Typography>
-      </Stack>
-    ) },
-  ];
+  const handleUploadSignature = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setFormError("Choose an image file for the signature.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setFormError("Signature image must be 5 MB or smaller.");
+      return;
+    }
+    setFormError("");
+    setSignatureUploading(true);
+    try {
+      const url = await dispatch(uploadExamSignature(file)).unwrap();
+      setForm((prev) => ({ ...prev, signatureImage: url, signatureFileName: file.name }));
+    } catch (uploadError) {
+      setFormError(typeof uploadError === "string" ? uploadError : "Unable to upload signature image");
+    } finally {
+      setSignatureUploading(false);
+    }
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setFormError("");
+    const name = String(form.name || "").trim();
+    if (!name) {
+      setFormError("Exam System Name is required.");
+      return;
+    }
+    if (!form.gradingSystemId && !form.gradingSystem) {
+      setFormError("Please select a Grading System.");
+      return;
+    }
+    const grading = gradingOptions.find((g) => g.value === form.gradingSystemId);
+    await save(
+      {
+        ...editing,
+        name,
+        description: String(form.description || "").trim(),
+        gradingSystemId: form.gradingSystemId || undefined,
+        gradingSystem: grading?.label || form.gradingSystem || "",
+        reportCardDesign: form.reportCardDesign || designOptions[0]?.value || "",
+        signatureTitle: String(form.signatureTitle || "").trim(),
+        signatureImage: form.signatureImage || "",
+        session: form.session || optionList("sessions")?.[0]?.value || "",
+        status: editing?.status || "Active",
+      },
+      editing?._id
+    );
+    handleBackToList();
+  };
+
+  const handleToggleStatus = async (record) => {
+    const nextStatus = (record.status || "Active") === "Active" ? "Inactive" : "Active";
+    await save({ ...record, status: nextStatus }, record._id);
+  };
 
   return (
-    <>
-      <ExamPageShell title="Exam System" description="Create report-card templates and configure class, subject, term and exam-type assignments." onRefresh={refresh} onAdd={openCreate}>
-        <ExamStatCards records={records} />
-        <ExamToolbar search={search} setSearch={setSearch} statusFilter={statusFilter} setStatusFilter={setStatusFilter} statuses={STATUSES} />
-        <ExamTable columns={columns} records={paginated} loading={loading} onEdit={openEdit} onDelete={setConfirmDelete} actionsLabel="Actions"
-          renderActions={(record) => <Stack direction="row" spacing={0.5} justifyContent="center">
-            <Tooltip title="Configure assignments" arrow><IconButton size="small" aria-label={`Configure ${record.name || record.className || "exam system"}`} onClick={() => setManageRecord(record)} sx={{ color: "#c2410c", background: "#fff7ed", borderRadius: "3px" }}><ManageAccounts sx={{ fontSize: 16 }} /></IconButton></Tooltip>
-            <Tooltip title="Edit" arrow><IconButton size="small" aria-label={`Edit ${record.name || "exam system"}`} onClick={() => openEdit(record)} sx={{ color: "#2563eb", background: "#eff6ff", borderRadius: "3px" }}><EditOutlined sx={{ fontSize: 16 }} /></IconButton></Tooltip>
-            <Tooltip title="Delete" arrow><IconButton size="small" aria-label={`Delete ${record.name || "exam system"}`} onClick={() => setConfirmDelete(record)} sx={{ color: "#be123c", background: "#fff1f2", borderRadius: "3px" }}><DeleteOutline sx={{ fontSize: 16 }} /></IconButton></Tooltip>
-          </Stack>} />
-        <TablePagination component="div" count={visible.length} page={safePage} onPageChange={(_, nextPage) => setPage(nextPage)}
-          rowsPerPage={rowsPerPage} onRowsPerPageChange={(event) => { setRowsPerPage(Number(event.target.value)); setPage(0); }} rowsPerPageOptions={[5, 10, 25]}
-          sx={{ borderTop: "1px solid #e2e8f0", "& .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows": { fontSize: 11 } }} />
-      </ExamPageShell>
+    <Box
+      sx={{
+        minHeight: "100vh",
+        width: "100%",
+        overflowX: "hidden",
+        background: "linear-gradient(160deg,#f5f7ff 0%,#f8fafc 48%,#fff7ed 100%)",
+        p: { xs: 1.5, sm: 2, md: 2.5 },
+      }}
+    >
+      {mode === "form" ? (
+        /* EXAM SYSTEM ADD / EDIT FORM */
+        <Card
+          elevation={0}
+          sx={{
+            borderRadius: "6px",
+            border: "1px solid #e6e8f5",
+            boxShadow: "0 4px 20px rgba(99,102,241,0.08)",
+            overflow: "hidden",
+          }}
+        >
+          <Box sx={{ height: 3, background: "linear-gradient(90deg,#6366f1,#8b5cf6,#ec4899,#f59e0b)" }} />
+          <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
+            <Stack
+              direction="row"
+              justifyContent="space-between"
+              alignItems="center"
+              flexWrap="wrap"
+              gap={1}
+              sx={{ mb: 3 }}
+            >
+              <Typography
+                sx={{
+                  background: "linear-gradient(90deg,#6366f1,#8b5cf6,#ec4899)",
+                  WebkitBackgroundClip: "text",
+                  WebkitTextFillColor: "transparent",
+                  fontWeight: 800,
+                  fontSize: 14,
+                  letterSpacing: 0.4,
+                  textTransform: "uppercase",
+                }}
+              >
+                {editing ? "Edit Exam System" : "Exam System"}
+              </Typography>
 
-      {/* ═══ Premium Exam System builder dialog (grs-style 3-panel) ═══ */}
-      <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="lg"
-        PaperProps={{ sx: { borderRadius: "3px", overflow: "hidden", boxShadow: "0 24px 60px #0f172a33" } }}>
-        <Box sx={{ height: 4, background: "linear-gradient(90deg,#4f46e5,#06b6d4,#16a34a,#f59e0b,#ef4444,#db2777)", backgroundSize: "200% 100%", animation: "flow 6s linear infinite", "@keyframes flow": { "0%": { backgroundPosition: "0% 50%" }, "100%": { backgroundPosition: "200% 50%" } } }} />
-        <DialogTitle sx={{ fontSize: 13.5, fontWeight: 800, color: "#fff", background: `linear-gradient(135deg, ${t.c1}, ${t.c2})`, py: 1.3 }}>
-          {editing ? "Edit Exam System" : "Add Exam System"}
-        </DialogTitle>
-        <DialogContent dividers sx={{ background: t.tint, p: 2 }}>
-          {formError ? <Alert severity="error" sx={{ mb: 2, fontSize: FONT, borderRadius: "3px" }}>{formError}</Alert> : null}
+              <Button
+                size="small"
+                variant="outlined"
+                startIcon={<ArrowBackIcon sx={{ fontSize: 15 }} />}
+                onClick={handleBackToList}
+                sx={{
+                  textTransform: "none",
+                  fontSize: 12,
+                  borderRadius: "4px",
+                  color: "#4f46e5",
+                  borderColor: "#c7d2fe",
+                  bgcolor: "#eef2ff",
+                  "&:hover": { borderColor: "#4f46e5", bgcolor: "#e0e7ff" },
+                }}
+              >
+                Back to List
+              </Button>
+            </Stack>
 
-          {/* Core template settings */}
-          <Grid container spacing={1.5} sx={{ mb: 1.5 }}>
-            <Grid item xs={12} sm={6}>
-              <FTextInner label="Exam System Name *" value={form.name ?? ""} onChange={set("name")} />
-            </Grid>
-            <Grid item xs={12} sm={6}>
-              <FSelectInner label="Grading System" value={form.gradingSystemId || form.gradingSystem}
-                onChange={(v) => setForm((p) => ({ ...p, gradingSystemId: v, gradingSystem: optionList("gradingSystems").find((g) => g.value === v)?.label || "" }))}
-                options={optionList("gradingSystems")} />
-            </Grid>
-            <Grid item xs={12}>
-              <TextField fullWidth multiline minRows={2} size="small" label="Description" value={form.description ?? ""}
-                onChange={(event) => set("description")(event.target.value)} sx={{ ...useFieldSx() }} />
-            </Grid>
-          </Grid>
+            {formError ? (
+              <Alert severity="error" sx={{ mb: 2, fontSize: 12.5 }}>
+                {formError}
+              </Alert>
+            ) : null}
 
-          {/* Report-card layout and signature details */}
-          <Grid container spacing={1.5} sx={{ mb: 1.5 }}>
-            <Grid item xs={12} sm={6}>
-              <TextField select fullWidth size="small" label="Report Card Design" value={form.reportCardDesign || REPORT_DESIGNS[0]}
-                onChange={(event) => set("reportCardDesign")(event.target.value)} sx={{ ...useFieldSx() }}>
-                {REPORT_DESIGNS.map((design) => <MenuItem key={design} value={design} sx={{ fontSize: FONT }}>{design}</MenuItem>)}
-              </TextField>
-            </Grid>
-            <Grid item xs={12} sm={6}>
-              <FSelectInner label="Exam Starting Session" value={form.session || ""} onChange={set("session")} options={optionList("sessions")} />
-            </Grid>
-            <Grid item xs={12} sm={6}>
-              <FTextInner label="Signature Title" value={form.signatureTitle ?? ""} onChange={set("signatureTitle")} />
-            </Grid>
-            <Grid item xs={12} sm={6}>
-              <Stack spacing={0.8}>
-                <FTextInner label="Signature Image URL" value={form.signatureImage ?? ""} onChange={set("signatureImage")} />
-                <Button component="label" size="small" variant="outlined" disabled={signatureUploading}
-                  startIcon={signatureUploading ? <CircularProgress size={14} /> : <CloudUpload sx={{ fontSize: 15 }} />}
-                  sx={{ alignSelf: "flex-start", textTransform: "none", fontSize: 11, borderColor: `${t.c1}55`, color: t.c1 }}>
-                  Upload signature image
-                  <input hidden type="file" accept="image/*" onChange={uploadSignature} />
+            <Box component="form" onSubmit={handleSubmit}>
+              <Box sx={{ mb: 2.25 }}>
+                <Typography sx={{ fontSize: 12.5, fontWeight: 600, color: "#334155", mb: 0.75 }}>
+                  <Box component="span" sx={{ color: "#e11d48", mr: 0.4 }}>*</Box>
+                  Exam System Name
+                </Typography>
+                <TextField
+                  fullWidth
+                  size="small"
+                  placeholder="Exam System Name"
+                  value={form.name}
+                  onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
+                  sx={{
+                    "& .MuiOutlinedInput-root": {
+                      borderRadius: "4px",
+                      fontSize: 13,
+                      bgcolor: "#fff",
+                      "&.Mui-focused": { boxShadow: "0 0 0 3px rgba(99,102,241,0.14)" },
+                      "&.Mui-focused fieldset": { borderColor: "#6366f1" },
+                    },
+                  }}
+                />
+              </Box>
+
+              <Box sx={{ mb: 2.25 }}>
+                <Typography sx={{ fontSize: 12.5, fontWeight: 600, color: "#334155", mb: 0.75 }}>
+                  Description
+                </Typography>
+                <TextField
+                  fullWidth
+                  multiline
+                  minRows={2}
+                  placeholder="Description"
+                  value={form.description}
+                  onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
+                  sx={{
+                    "& .MuiOutlinedInput-root": {
+                      borderRadius: "4px",
+                      fontSize: 13,
+                      bgcolor: "#fff",
+                      "&.Mui-focused": { boxShadow: "0 0 0 3px rgba(139,92,246,0.14)" },
+                      "&.Mui-focused fieldset": { borderColor: "#8b5cf6" },
+                    },
+                  }}
+                />
+              </Box>
+
+              <Box sx={{ mb: 2.25 }}>
+                <Typography sx={{ fontSize: 12.5, fontWeight: 600, color: "#334155", mb: 0.75 }}>
+                  <Box component="span" sx={{ color: "#e11d48", mr: 0.4 }}>*</Box>
+                  Select Grading System
+                </Typography>
+                <TextField
+                  select
+                  fullWidth
+                  size="small"
+                  value={form.gradingSystemId}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    const found = gradingOptions.find((g) => g.value === id);
+                    setForm((p) => ({ ...p, gradingSystemId: id, gradingSystem: found?.label || "" }));
+                  }}
+                  SelectProps={{ displayEmpty: true }}
+                  sx={{
+                    "& .MuiOutlinedInput-root": {
+                      borderRadius: "4px",
+                      fontSize: 13,
+                      bgcolor: "#fff",
+                      "&.Mui-focused": { boxShadow: "0 0 0 3px rgba(20,184,166,0.14)" },
+                      "&.Mui-focused fieldset": { borderColor: "#14b8a6" },
+                    },
+                  }}
+                >
+                  <MenuItem value="" sx={{ fontSize: 12.5, color: "#94a3b8" }}>
+                    Select Grading System
+                  </MenuItem>
+                  {gradingOptions.map((g) => (
+                    <MenuItem key={g.value} value={g.value} sx={{ fontSize: 12.5 }}>
+                      {g.label}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </Box>
+
+              <Box sx={{ mb: 2.25 }}>
+                <Typography sx={{ fontSize: 12.5, fontWeight: 600, color: "#334155", mb: 0.75 }}>
+                  Report Card Design
+                </Typography>
+                <TextField
+                  select
+                  fullWidth
+                  size="small"
+                  value={form.reportCardDesign || designOptions[0]?.value || ""}
+                  onChange={(e) => setForm((p) => ({ ...p, reportCardDesign: e.target.value }))}
+                  sx={{
+                    "& .MuiOutlinedInput-root": {
+                      borderRadius: "4px",
+                      fontSize: 13,
+                      bgcolor: "#fff",
+                      "&.Mui-focused": { boxShadow: "0 0 0 3px rgba(245,158,11,0.14)" },
+                      "&.Mui-focused fieldset": { borderColor: "#f59e0b" },
+                    },
+                  }}
+                >
+                  {designOptions.map((d) => (
+                    <MenuItem key={d.value} value={d.value} sx={{ fontSize: 12.5 }}>
+                      {d.label}
+                    </MenuItem>
+                  ))}
+                </TextField>
+                <Typography sx={{ fontSize: 11, color: "#64748b", mt: 0.6 }}>
+                  The report card students and parents download from Results.
+                </Typography>
+              </Box>
+
+              <Box sx={{ mb: 2.25 }}>
+                <Typography sx={{ fontSize: 12.5, fontWeight: 600, color: "#334155", mb: 0.75 }}>
+                  Signature Title
+                </Typography>
+                <TextField
+                  fullWidth
+                  size="small"
+                  placeholder="e.g. Principal's Signature"
+                  value={form.signatureTitle}
+                  onChange={(e) => setForm((p) => ({ ...p, signatureTitle: e.target.value }))}
+                  sx={{
+                    "& .MuiOutlinedInput-root": {
+                      borderRadius: "4px",
+                      fontSize: 13,
+                      bgcolor: "#fff",
+                      "&.Mui-focused": { boxShadow: "0 0 0 3px rgba(6,182,212,0.14)" },
+                      "&.Mui-focused fieldset": { borderColor: "#06b6d4" },
+                    },
+                  }}
+                />
+                <Typography sx={{ fontSize: 11, color: "#64748b", mt: 0.6 }}>
+                  Printed exactly as entered, below the signature on the report card. Leave blank to print &quot;Principal&apos;s Signature&quot;.
+                </Typography>
+              </Box>
+
+              <Box sx={{ mb: 3 }}>
+                <Typography sx={{ fontSize: 12.5, fontWeight: 600, color: "#334155", mb: 0.75 }}>
+                  Signature Image (150 X 80)
+                </Typography>
+                <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap">
+                  <Button
+                    component="label"
+                    size="small"
+                    variant="outlined"
+                    disabled={signatureUploading}
+                    sx={{
+                      textTransform: "none",
+                      fontSize: 12,
+                      borderRadius: "4px",
+                      color: "#334155",
+                      borderColor: "#cbd5e1",
+                      bgcolor: "#f8fafc",
+                    }}
+                  >
+                    {signatureUploading ? "Uploading..." : "Choose File"}
+                    <input hidden type="file" accept="image/*" onChange={handleUploadSignature} />
+                  </Button>
+                  <Typography sx={{ fontSize: 12, color: "#64748b" }}>
+                    {form.signatureFileName || "No file chosen"}
+                  </Typography>
+                </Stack>
+                <Typography sx={{ fontSize: 11, color: "#64748b", mt: 0.6 }}>
+                  Max file size: 5MB
+                </Typography>
+                {form.signatureImage ? (
+                  <Box
+                    component="img"
+                    src={form.signatureImage}
+                    alt="Signature preview"
+                    sx={{
+                      mt: 1,
+                      width: 150,
+                      height: 80,
+                      objectFit: "contain",
+                      border: "1px solid #e2e8f0",
+                      borderRadius: "4px",
+                      bgcolor: "#fff",
+                    }}
+                  />
+                ) : null}
+              </Box>
+
+              <Box sx={{ borderTop: "1px solid #eef0f4", pt: 2.25, display: "flex", gap: 1.25 }}>
+                <Button
+                  type="submit"
+                  variant="contained"
+                  disabled={saving || signatureUploading}
+                  sx={{
+                    background: "linear-gradient(90deg,#6366f1,#8b5cf6)",
+                    "&:hover": {
+                      background: "linear-gradient(90deg,#4f46e5,#7c3aed)",
+                      boxShadow: "0 5px 14px rgba(99,102,241,0.38)",
+                    },
+                    textTransform: "none",
+                    fontSize: 12.5,
+                    fontWeight: 600,
+                    px: 3,
+                    borderRadius: "4px",
+                    boxShadow: "0 3px 10px rgba(99,102,241,0.28)",
+                  }}
+                >
+                  {saving ? "Saving..." : editing ? "Update" : "Submit"}
                 </Button>
-                <Typography sx={{ fontSize: 10.5, color: "#64748b" }}>Recommended 150 × 80 px. Maximum file size 5 MB.</Typography>
-                {form.signatureImage ? <Box component="img" src={form.signatureImage} alt="Signature preview" sx={{ width: 150, height: 80, objectFit: "contain", border: "1px solid #e2e8f0", borderRadius: "3px", bgcolor: "#fff" }} /> : null}
-              </Stack>
-            </Grid>
-          </Grid>
+                <Button
+                  type="button"
+                  variant="outlined"
+                  onClick={handleBackToList}
+                  sx={{
+                    textTransform: "none",
+                    fontSize: 12.5,
+                    borderRadius: "4px",
+                    color: "#64748b",
+                    borderColor: "#cbd5e1",
+                  }}
+                >
+                  Cancel
+                </Button>
+              </Box>
+            </Box>
+          </CardContent>
+        </Card>
+      ) : (
+        /* EXAM SYSTEM LIST */
+        <Card
+          elevation={0}
+          sx={{
+            borderRadius: "6px",
+            border: "1px solid #e2f5f2",
+            boxShadow: "0 4px 20px rgba(20,184,166,0.08)",
+            overflow: "hidden",
+          }}
+        >
+          <Box sx={{ height: 3, background: "linear-gradient(90deg,#14b8a6,#6366f1,#ec4899,#f59e0b)" }} />
+          <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
+            <Stack
+              direction={{ xs: "column", sm: "row" }}
+              justifyContent="space-between"
+              alignItems={{ xs: "flex-start", sm: "center" }}
+              spacing={1.5}
+              sx={{ mb: 2.5 }}
+            >
+              <Typography
+                sx={{
+                  background: "linear-gradient(90deg,#0d9488,#6366f1)",
+                  WebkitBackgroundClip: "text",
+                  WebkitTextFillColor: "transparent",
+                  fontWeight: 800,
+                  fontSize: 14,
+                  letterSpacing: 0.4,
+                  textTransform: "uppercase",
+                }}
+              >
+                Exam System List
+              </Typography>
 
-          {/* Status */}
-          <Box sx={{ mt: 1.5, maxWidth: 220 }}>
-            <FSelectInner label="Status" value={form.status} onChange={set("status")} options={STATUSES} />
-          </Box>
-        </DialogContent>
-        <DialogActions sx={{ px: 2, py: 1.3 }}>
-          <Button size="small" onClick={() => setOpen(false)}
-            sx={{ textTransform: "none", fontSize: FONT, fontWeight: 600, color: "#64748b", borderRadius: "3px", "&:hover": { background: "#f1f5f9" } }}>
-            Cancel
-          </Button>
-          <Button size="small" variant="contained" disableElevation disabled={saving} onClick={submit} startIcon={<Save sx={{ fontSize: 14 }} />}
-            sx={{ textTransform: "none", fontSize: FONT, fontWeight: 600, borderRadius: "3px", background: `linear-gradient(135deg, ${t.c1}, ${t.c2})`, boxShadow: `0 4px 12px ${t.c1}40`, "&:hover": { transform: "translateY(-1px)", filter: "brightness(1.06)" } }}>
-            {editing ? "Update" : "Save Exam System"}
-          </Button>
-        </DialogActions>
-      </Dialog>
+              <Box sx={{ display: "flex", gap: 1.25, flexWrap: "wrap" }}>
+                <Button
+                  size="small"
+                  variant="contained"
+                  startIcon={<AddIcon sx={{ fontSize: 16 }} />}
+                  onClick={openCreate}
+                  sx={{
+                    background: "linear-gradient(90deg,#6366f1,#8b5cf6)",
+                    "&:hover": {
+                      background: "linear-gradient(90deg,#4f46e5,#7c3aed)",
+                      boxShadow: "0 5px 14px rgba(99,102,241,0.38)",
+                    },
+                    textTransform: "uppercase",
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                    px: 2,
+                    borderRadius: "4px",
+                    boxShadow: "0 3px 10px rgba(99,102,241,0.28)",
+                  }}
+                >
+                  Add Exam System
+                </Button>
+
+                <Button
+                  size="small"
+                  variant="contained"
+                  startIcon={
+                    showInactive ? (
+                      <VisibilityOffIcon sx={{ fontSize: 15 }} />
+                    ) : (
+                      <VisibilityIcon sx={{ fontSize: 15 }} />
+                    )
+                  }
+                  onClick={() => setShowInactive((v) => !v)}
+                  sx={{
+                    background: showInactive
+                      ? "linear-gradient(90deg,#10b981,#14b8a6)"
+                      : "linear-gradient(90deg,#f59e0b,#f97316)",
+                    "&:hover": { opacity: 0.92 },
+                    textTransform: "none",
+                    fontSize: 12,
+                    fontWeight: 600,
+                    px: 2,
+                    borderRadius: "4px",
+                    boxShadow: showInactive
+                      ? "0 3px 10px rgba(16,185,129,0.28)"
+                      : "0 3px 10px rgba(245,158,11,0.28)",
+                  }}
+                >
+                  {showInactive ? "Active" : "Inactive"}
+                </Button>
+              </Box>
+            </Stack>
+
+            {loading ? (
+              <Box sx={{ display: "flex", justifyContent: "center", py: 6 }}>
+                <CircularProgress size={26} sx={{ color: "#6366f1" }} />
+              </Box>
+            ) : (
+              <TableContainer
+                component={Paper}
+                elevation={0}
+                sx={{
+                  border: "1px solid #e6e8f0",
+                  borderRadius: "4px",
+                  overflowX: "auto",
+                }}
+              >
+                <Table size="small" sx={{ minWidth: 820 }}>
+                  <TableHead>
+                    <TableRow sx={{ background: "linear-gradient(90deg,#f4f5ff,#f0fdfa)" }}>
+                      <TableCell sx={{ fontWeight: 700, fontSize: 12, color: "#334155", py: 1.25 }}>Exam System Name</TableCell>
+                      <TableCell sx={{ fontWeight: 700, fontSize: 12, color: "#334155", py: 1.25 }}>Description</TableCell>
+                      <TableCell sx={{ fontWeight: 700, fontSize: 12, color: "#334155", py: 1.25 }}>Grade System</TableCell>
+                      <TableCell sx={{ fontWeight: 700, fontSize: 12, color: "#334155", py: 1.25 }}>Status</TableCell>
+                      <TableCell sx={{ fontWeight: 700, fontSize: 12, color: "#334155", py: 1.25 }}>Action</TableCell>
+                    </TableRow>
+                  </TableHead>
+                  <TableBody>
+                    {visibleRecords.length > 0 ? (
+                      visibleRecords.map((row, index) => {
+                        const isActive = (row.status || "Active") === "Active";
+                        const dotColor = ACCENTS[index % ACCENTS.length];
+                        const assignBtns = [
+                          { label: "Class", tab: 0, color: "#16a34a", border: "#86efac", bg: "#f0fdf4" },
+                          { label: "Subject", tab: 1, color: "#0d9488", border: "#99f6e4", bg: "#f0fdfa" },
+                          { label: "Term", tab: 2, color: "#7c3aed", border: "#ddd6fe", bg: "#f5f3ff" },
+                          { label: "Exam Type", tab: 3, color: "#d97706", border: "#fde68a", bg: "#fffbeb" },
+                        ];
+                        return (
+                          <TableRow key={row._id} hover sx={{ "&:hover": { bgcolor: "#f8fafc" } }}>
+                            <TableCell sx={{ fontSize: 12.5, color: "#1e293b", fontWeight: 600 }}>
+                              <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+                                <Box
+                                  sx={{
+                                    width: 8,
+                                    height: 8,
+                                    borderRadius: "50%",
+                                    bgcolor: dotColor,
+                                    flexShrink: 0,
+                                  }}
+                                />
+                                <span>{row.name || row.className || "-"}</span>
+                              </Box>
+                            </TableCell>
+                            <TableCell sx={{ fontSize: 12.5, color: "#475569" }}>
+                              {row.description || ""}
+                            </TableCell>
+                            <TableCell sx={{ fontSize: 12.5, color: "#4f46e5", fontWeight: 500 }}>
+                              {row.gradingSystem || "-"}
+                            </TableCell>
+                            <TableCell>
+                              <Switch
+                                size="small"
+                                checked={isActive}
+                                onChange={() => handleToggleStatus(row)}
+                                sx={{
+                                  "& .MuiSwitch-switchBase.Mui-checked": { color: "#fff" },
+                                  "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track": {
+                                    backgroundColor: "#10b981",
+                                    opacity: 1,
+                                  },
+                                }}
+                              />
+                            </TableCell>
+                            <TableCell>
+                              <Stack direction="row" spacing={0.6} flexWrap="wrap" useFlexGap>
+                                {assignBtns.map((b) => (
+                                  <Button
+                                    key={b.label}
+                                    size="small"
+                                    variant="outlined"
+                                    onClick={() => setManageState({ record: row, initialTab: b.tab })}
+                                    sx={{
+                                      textTransform: "none",
+                                      fontSize: 11.5,
+                                      py: 0.2,
+                                      px: 1.1,
+                                      minWidth: 0,
+                                      borderRadius: "3px",
+                                      color: b.color,
+                                      borderColor: b.border,
+                                      bgcolor: b.bg,
+                                      "&:hover": { borderColor: b.color, bgcolor: b.bg },
+                                    }}
+                                  >
+                                    {b.label}
+                                  </Button>
+                                ))}
+                                <Button
+                                  size="small"
+                                  variant="outlined"
+                                  startIcon={<EditOutlinedIcon sx={{ fontSize: 13 }} />}
+                                  onClick={() => openEdit(row)}
+                                  sx={{
+                                    textTransform: "none",
+                                    fontSize: 11.5,
+                                    py: 0.2,
+                                    px: 1.1,
+                                    minWidth: 0,
+                                    borderRadius: "3px",
+                                    color: "#4f46e5",
+                                    borderColor: "#a5b4fc",
+                                    bgcolor: "#eef2ff",
+                                    "&:hover": { borderColor: "#4f46e5", bgcolor: "#e0e7ff" },
+                                  }}
+                                >
+                                  Edit
+                                </Button>
+                                <Button
+                                  size="small"
+                                  variant="outlined"
+                                  startIcon={<CloseIcon sx={{ fontSize: 13 }} />}
+                                  onClick={() => setConfirmDelete(row)}
+                                  sx={{
+                                    textTransform: "none",
+                                    fontSize: 11.5,
+                                    py: 0.2,
+                                    px: 1.1,
+                                    minWidth: 0,
+                                    borderRadius: "3px",
+                                    color: "#e11d48",
+                                    borderColor: "#fda4af",
+                                    bgcolor: "#fff1f2",
+                                    "&:hover": { borderColor: "#e11d48", bgcolor: "#ffe4e6" },
+                                  }}
+                                >
+                                  Remove
+                                </Button>
+                              </Stack>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })
+                    ) : (
+                      <TableRow>
+                        <TableCell colSpan={5} align="center" sx={{ py: 5, color: "#94a3b8", fontSize: 12.5 }}>
+                          No {showInactive ? "inactive" : "active"} exam systems found.
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       <ExamSystemAssignments
-        open={Boolean(manageRecord)}
-        record={manageRecord}
+        open={Boolean(manageState.record)}
+        record={manageState.record}
+        initialTab={manageState.initialTab}
         options={options || {}}
         saving={saving}
-        onClose={() => setManageRecord(null)}
-        onSave={(data) => save(data, manageRecord?._id)}
+        onClose={() => setManageState({ record: null, initialTab: 0 })}
+        onSave={(data) => save(data, manageState.record?._id)}
       />
 
-      <DeleteConfirmDialog record={confirmDelete} onClose={() => setConfirmDelete(null)} onConfirm={() => { remove(confirmDelete._id); setConfirmDelete(null); }} />
+      <DeleteConfirmDialog
+        record={confirmDelete}
+        onClose={() => setConfirmDelete(null)}
+        onConfirm={() => {
+          remove(confirmDelete._id);
+          setConfirmDelete(null);
+        }}
+      />
       <ExamNotices error={error} success={success} dispatch={dispatch} />
-    </>
+    </Box>
   );
 }
-
-/* Inner field helpers (dialog-local, same styling family) */
-function useFieldSx() {
-  const t = themeFor("Exam System");
-  return {
-    "& .MuiInputBase-root": { fontSize: FONT, borderRadius: "3px", background: "#fff" },
-    "& .MuiInputBase-input": { fontSize: FONT },
-    "& .MuiInputLabel-root": { fontSize: FONT },
-    "& .MuiOutlinedInput-notchedOutline": { borderColor: "#dbe2ea" },
-    "& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: t.c1, borderWidth: 1.5 },
-    "& .MuiOutlinedInput-root.Mui-focused": { boxShadow: `0 0 0 3px ${t.c1}1f` },
-    "& .MuiInputLabel-root.Mui-focused": { color: t.c1 },
-  };
-}
-
-function FSelectInner({ label, value, onChange, options }) {
-  const sx = useFieldSx();
-  const opts = (options || []).map((o) => (typeof o === "string" ? { value: o, label: o } : o));
-  return (
-    <Autocomplete
-      freeSolo size="small" fullWidth options={opts} sx={sx}
-      getOptionLabel={(option) => (typeof option === "string" ? option : option?.label || "")}
-      isOptionEqualToValue={(option, val) => (typeof val === "string" ? option?.value === val || option?.label === val : option?.value === val?.value)}
-      value={(() => {
-        if (value === undefined || value === null || value === "") return null;
-        return opts.find((o) => o.value === value || o.label === value) || value;
-      })()}
-      onChange={(_, val) => {
-        if (val === null) { onChange(""); return; }
-        if (typeof val === "string") { onChange(val); return; }
-        onChange(val.value ?? val.label);
-      }}
-      onInputChange={(_, val, reason) => { if (reason === "input") onChange(val); }}
-      renderInput={(params) => <TextField {...params} label={label} size="small" />}
-    />
-  );
-}
-FSelectInner.propTypes = { label: PropTypes.string, value: PropTypes.any, onChange: PropTypes.func.isRequired, options: PropTypes.array };
-
-function FTextInner({ label, value, onChange }) {
-  const sx = useFieldSx();
-  return (
-    <TextField fullWidth size="small" label={label} value={value ?? ""} sx={sx}
-      onChange={(e) => onChange(e.target.value)} />
-  );
-}
-FTextInner.propTypes = { label: PropTypes.string, value: PropTypes.any, onChange: PropTypes.func.isRequired };

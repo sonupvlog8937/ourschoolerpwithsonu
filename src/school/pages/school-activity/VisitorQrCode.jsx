@@ -1,193 +1,303 @@
-import React, { useCallback, useEffect, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
-import axios from "axios";
+import React, { useEffect, useRef, useState } from "react";
+import { useDispatch } from "react-redux";
 import {
-  Box, Button, Card, CardContent, CircularProgress, Dialog,
-  DialogActions, DialogContent, DialogTitle, IconButton, Snackbar, Stack,
-  Table, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip,
+  Alert,
+  Box,
+  Button,
+  CircularProgress,
+  Paper,
+  Snackbar,
+  Tooltip,
   Typography,
 } from "@mui/material";
-import { ContentCopy, Logout as LogoutIcon } from "@mui/icons-material";
+import DownloadIcon from "@mui/icons-material/Download";
+import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import { QRCodeSVG } from "qrcode.react";
-import {
-  fetchVisitorsBook, visitorCheckout, clearMessages,
-  selectVisitorsBookState,
-} from "../../../state/activityVisitorsBookSlice";
-import {
-  ActivityPage, StatusChip, TableMessageRow, fmtDateTime, useActivitySnackbar,
-} from "./activityUi";
+import { fetchVisitorQrInfo } from "../../../state/activityVisitorsBookSlice";
 
-export default function VisitorQrCode() {
+import { ThemeProvider } from "@mui/material/styles";
+import { activityTheme } from "./activityUi";
+function VisitorQrCode() {
   const dispatch = useDispatch();
-  const { visitors, loading, submitLoading, error, successMsg } =
-    useSelector(selectVisitorsBookState);
+  const printRef = useRef(null);
 
   const [qrInfo, setQrInfo] = useState(null);
-  const [qrLoading, setQrLoading] = useState(true);
-  const [copied, setCopied] = useState(false);
-  const [checkoutRow, setCheckoutRow] = useState(null);
-  const [checkoutForm, setCheckoutForm] = useState({ outTime: "", note: "" });
+  const [loading, setLoading] = useState(true);
+  const [toast, setToast] = useState({ open: false, severity: "success", text: "" });
 
-  const { snackProps } = useActivitySnackbar(error, successMsg, () =>
-    dispatch(clearMessages())
-  );
-
-  const loadQr = useCallback(async () => {
-    setQrLoading(true);
-    try {
-      const res = await axios.get("/api/school-activity/visitors-book/qr");
-      setQrInfo(res.data?.data ?? res.data);
-    } catch {
-      setQrInfo(null);
-    } finally {
-      setQrLoading(false);
-    }
-  }, []);
-
-  const loadToday = useCallback(() => {
-    dispatch(fetchVisitorsBook({ period: "today", limit: 50 }));
+  useEffect(() => {
+    let mounted = true;
+    setLoading(true);
+    dispatch(fetchVisitorQrInfo())
+      .unwrap()
+      .then((data) => {
+        if (mounted) setQrInfo(data || null);
+      })
+      .catch((err) => {
+        if (mounted) setToast({ open: true, severity: "error", text: err || "Unable to load QR info" });
+      })
+      .finally(() => {
+        if (mounted) setLoading(false);
+      });
+    return () => {
+      mounted = false;
+    };
   }, [dispatch]);
 
-  useEffect(() => { loadQr(); loadToday(); }, [loadQr, loadToday]);
+  const checkinUrl = qrInfo?.checkinUrl || "";
+  const schoolName = qrInfo?.schoolName || "";
+  const displayUrl = checkinUrl.replace(/^https?:\/\//, "");
 
-  const copyLink = async () => {
-    if (!qrInfo?.checkinUrl) return;
+  const handleCopy = async () => {
+    if (!checkinUrl) return;
     try {
-      await navigator.clipboard.writeText(qrInfo.checkinUrl);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch { /* clipboard unavailable */ }
+      await navigator.clipboard.writeText(checkinUrl);
+      setToast({ open: true, severity: "success", text: "Check-in URL copied to clipboard" });
+    } catch {
+      setToast({ open: true, severity: "warning", text: "Copy not supported in this browser" });
+    }
   };
 
-  const openCheckout = (row) => {
-    setCheckoutRow(row);
-    setCheckoutForm({ outTime: new Date().toISOString().slice(0, 16), note: "" });
-  };
-
-  const handleCheckout = async () => {
-    if (!checkoutRow) return;
-    const result = await dispatch(visitorCheckout({
-      id: checkoutRow._id, action: "checkout", data: checkoutForm,
-    }));
-    if (!result.error) { setCheckoutRow(null); loadToday(); }
+  const handlePrintA4 = () => {
+    const svgEl = printRef.current?.querySelector("svg");
+    const svgMarkup = svgEl ? svgEl.outerHTML : "";
+    const win = window.open("", "_blank", "width=850,height=1050");
+    if (!win) {
+      window.print();
+      return;
+    }
+    win.document.write(`
+      <!doctype html>
+      <html>
+        <head>
+          <title>${schoolName} - Visitor Check-in QR Code</title>
+          <style>
+            @page { size: A4 portrait; margin: 24mm; }
+            body {
+              font-family: Arial, Helvetica, sans-serif;
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              justify-content: center;
+              min-height: 90vh;
+              margin: 0;
+              color: #0f172a;
+              text-align: center;
+            }
+            .school { font-size: 28px; font-weight: 800; letter-spacing: 1px; margin-bottom: 6px; }
+            .sub { font-size: 13px; letter-spacing: 3px; color: #64748b; margin-bottom: 32px; }
+            .qr-box {
+              padding: 24px;
+              border: 2px solid #e2e8f0;
+              border-radius: 18px;
+              display: inline-block;
+              background: #ffffff;
+            }
+            .scan { font-size: 22px; font-weight: 700; margin-top: 28px; }
+            .hint { font-size: 14px; color: #64748b; margin-top: 6px; }
+            .url {
+              margin-top: 22px;
+              display: inline-block;
+              padding: 10px 22px;
+              border-radius: 999px;
+              border: 1px solid #cbd5e1;
+              font-size: 14px;
+              color: #334155;
+            }
+          </style>
+        </head>
+        <body>
+          <div class="school">${schoolName}</div>
+          <div class="sub">VISITOR MANAGEMENT</div>
+          <div class="qr-box">${svgMarkup}</div>
+          <div class="scan">Scan to Check In</div>
+          <div class="hint">Point your camera at the QR code above</div>
+          <div class="url">${displayUrl}</div>
+        </body>
+      </html>
+    `);
+    win.document.close();
+    win.focus();
+    setTimeout(() => {
+      win.print();
+    }, 250);
   };
 
   return (
-    <ActivityPage title="Visitor QR Code" subtitle="Share this QR code for visitor self check-in">
-      <Stack direction={{ xs: "column", md: "row" }} spacing={3} alignItems="flex-start">
-        {/* QR card */}
-        <Card variant="outlined" sx={{ p: 3, textAlign: "center", minWidth: 280 }}>
-          <CardContent>
-            {qrLoading ? (
-              <Box sx={{ py: 6 }}><CircularProgress size={28} color="error" /></Box>
-            ) : qrInfo?.checkinUrl ? (
-              <>
-                <Typography variant="h6" fontWeight={700} color="error.main">
-                  {qrInfo.schoolName || "School"}
-                </Typography>
-                <Box sx={{ my: 2, display: "inline-block", p: 1.5, bgcolor: "#fff", borderRadius: 1, border: "1px solid #eee" }}>
-                  <QRCodeSVG value={qrInfo.checkinUrl} size={200} />
-                </Box>
-                <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-                  Scan to Check In
-                </Typography>
-                <Button
-                  size="small" variant="outlined" startIcon={<ContentCopy />}
-                  onClick={copyLink}
-                >
-                  {copied ? "Copied!" : "Copy Link"}
-                </Button>
-                <Typography variant="caption" display="block" color="text.secondary" sx={{ mt: 1, wordBreak: "break-all" }}>
-                  {qrInfo.checkinUrl}
-                </Typography>
-              </>
-            ) : (
-              <Typography color="text.secondary" sx={{ py: 4 }}>
-                QR code is not available yet.
-              </Typography>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Today's visitors */}
-        <Box sx={{ flex: 1, width: "100%" }}>
-          <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 1 }}>
-            Today's Visitors
+    <Box
+      sx={{
+        p: { xs: 1.5, md: 3 },
+        minHeight: "100%",
+        background: "linear-gradient(135deg, #f8fafc 0%, #eef2ff 50%, #fdf2f8 100%)",
+      }}
+    >
+      <Paper
+        elevation={0}
+        sx={{
+          p: { xs: 2.5, md: 4 },
+          borderRadius: "4px",
+          border: "1px solid #e2e8f0",
+          boxShadow: "0 10px 30px rgba(15, 23, 42, 0.06)",
+          background: "#ffffff",
+        }}
+      >
+        {/* Top Bar */}
+        <Box
+          sx={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 1.5,
+            mb: 4,
+          }}
+        >
+          <Typography
+            variant="subtitle1"
+            sx={{
+              fontWeight: 800,
+              background: "linear-gradient(90deg, #ea580c, #db2777, #4f46e5)",
+              WebkitBackgroundClip: "text",
+              WebkitTextFillColor: "transparent",
+              fontSize: { xs: "1rem", md: "1.08rem" },
+            }}
+          >
+            Visitor Check-in QR Code
           </Typography>
-          <Table size="small">
-            <TableHead>
-              <TableRow>
-                <TableCell>S.No</TableCell>
-                <TableCell>Name</TableCell>
-                <TableCell>Phone</TableCell>
-                <TableCell>Type</TableCell>
-                <TableCell>Purpose</TableCell>
-                <TableCell>In Time</TableCell>
-                <TableCell>Out Time</TableCell>
-                <TableCell>Status</TableCell>
-                <TableCell align="right">Action</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              <TableMessageRow
-                colSpan={9}
-                loading={loading && visitors.length === 0}
-                empty={!loading && visitors.length === 0}
-                emptyText="No visitors today"
-              />
-              {visitors.map((row, i) => {
-                const isIn = (row.status || "In") === "In" && !row.outTime;
-                return (
-                  <TableRow key={row._id} hover>
-                    <TableCell>{i + 1}</TableCell>
-                    <TableCell sx={{ fontWeight: 600 }}>{row.name || "—"}</TableCell>
-                    <TableCell>{row.phone || "—"}</TableCell>
-                    <TableCell>{row.visitorType || "—"}</TableCell>
-                    <TableCell>{row.purpose || "—"}</TableCell>
-                    <TableCell>{fmtDateTime(row.inTime)}</TableCell>
-                    <TableCell>{fmtDateTime(row.outTime)}</TableCell>
-                    <TableCell><StatusChip status={isIn ? "In" : "Out"} /></TableCell>
-                    <TableCell align="right">
-                      {isIn && (
-                        <Tooltip title="Check Out">
-                          <IconButton size="small" color="warning" onClick={() => openCheckout(row)}>
-                            <LogoutIcon fontSize="small" />
-                          </IconButton>
-                        </Tooltip>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        </Box>
-      </Stack>
 
-      <Dialog open={!!checkoutRow} onClose={() => setCheckoutRow(null)} fullWidth maxWidth="xs">
-        <DialogTitle>Check Out Visitor</DialogTitle>
-        <DialogContent>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            {checkoutRow?.name}
-          </Typography>
-          <TextField fullWidth size="small" label="Out Time" type="datetime-local"
-            slotProps={{ inputLabel: { shrink: true } }}
-            value={checkoutForm.outTime}
-            onChange={(e) => setCheckoutForm({ ...checkoutForm, outTime: e.target.value })} />
-          <TextField fullWidth size="small" label="Note" multiline minRows={2} sx={{ mt: 1.5 }}
-            value={checkoutForm.note}
-            onChange={(e) => setCheckoutForm({ ...checkoutForm, note: e.target.value })} />
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setCheckoutRow(null)}>Cancel</Button>
-          <Button variant="contained" color="warning" onClick={handleCheckout}
-            disabled={submitLoading}>
-            Check Out
+          <Button
+            variant="contained"
+            startIcon={<DownloadIcon />}
+            disabled={!checkinUrl}
+            onClick={handlePrintA4}
+            sx={{
+              borderRadius: "4px",
+              px: 2.5,
+              textTransform: "none",
+              fontWeight: 700,
+              background: "linear-gradient(135deg, #f59e0b, #f97316 50%, #ec4899)",
+              boxShadow: "0 4px 12px rgba(234, 88, 12, 0.28)",
+              "&:hover": { background: "linear-gradient(135deg, #f97316, #ea580c 50%, #db2777)" },
+            }}
+          >
+            Download / Print A4
           </Button>
-        </DialogActions>
-      </Dialog>
+        </Box>
 
-      <Snackbar {...snackProps} />
-    </ActivityPage>
+        {/* Centered QR Poster */}
+        {loading ? (
+          <Box sx={{ py: 10, display: "flex", justifyContent: "center" }}>
+            <CircularProgress />
+          </Box>
+        ) : (
+          <Box
+            ref={printRef}
+            sx={{
+              py: { xs: 2, md: 3 },
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              textAlign: "center",
+            }}
+          >
+            <Typography
+              variant="h5"
+              sx={{
+                fontWeight: 800,
+                letterSpacing: 1,
+                color: "#0f172a",
+                mb: 0.5,
+                textTransform: "uppercase",
+              }}
+            >
+              {schoolName || "SCHOOL"}
+            </Typography>
+
+            <Typography
+              variant="caption"
+              sx={{
+                fontWeight: 700,
+                letterSpacing: 2.5,
+                color: "#64748b",
+                mb: 3.5,
+              }}
+            >
+              VISITOR MANAGEMENT
+            </Typography>
+
+            <Paper
+              elevation={0}
+              sx={{
+                p: 3,
+                borderRadius: "4px",
+                border: "2px solid #e2e8f0",
+                background: "linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)",
+                boxShadow: "0 12px 30px rgba(79, 70, 229, 0.08)",
+                mb: 3,
+              }}
+            >
+              {checkinUrl ? (
+                <QRCodeSVG value={checkinUrl} size={220} level="M" includeMargin={false} />
+              ) : (
+                <Typography variant="body2" color="text.secondary">
+                  QR URL unavailable
+                </Typography>
+              )}
+            </Paper>
+
+            <Typography variant="h6" sx={{ fontWeight: 700, color: "#0f172a", mb: 0.5 }}>
+              Scan to Check In
+            </Typography>
+
+            <Typography variant="body2" sx={{ color: "#64748b", mb: 2.5 }}>
+              Point your camera at the QR code above
+            </Typography>
+
+            {checkinUrl && (
+              <Tooltip title="Click to copy check-in link" arrow>
+                <Button
+                  variant="outlined"
+                  endIcon={<ContentCopyIcon fontSize="small" />}
+                  onClick={handleCopy}
+                  sx={{
+                    borderRadius: "4px",
+                    px: 2.75,
+                    py: 0.85,
+                    textTransform: "none",
+                    fontWeight: 600,
+                    color: "#334155",
+                    borderColor: "#cbd5e1",
+                    bgcolor: "#f8fafc",
+                    "&:hover": { borderColor: "#6366f1", bgcolor: "#eef2ff" },
+                  }}
+                >
+                  {displayUrl}
+                </Button>
+              </Tooltip>
+            )}
+          </Box>
+        )}
+      </Paper>
+
+      <Snackbar
+        open={toast.open}
+        autoHideDuration={3500}
+        onClose={() => setToast((prev) => ({ ...prev, open: false }))}
+        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+      >
+        <Alert severity={toast.severity} variant="filled" onClose={() => setToast((prev) => ({ ...prev, open: false }))}>
+          {toast.text}
+        </Alert>
+      </Snackbar>
+    </Box>
+  );
+}
+
+// Wrap page in the shared School Activity theme: small fonts, tight corners, colourful + smooth.
+export default function VisitorQrCodePage(props) {
+  return (
+    <ThemeProvider theme={activityTheme}>
+      <VisitorQrCode {...props} />
+    </ThemeProvider>
   );
 }

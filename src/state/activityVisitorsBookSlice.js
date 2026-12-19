@@ -1,3 +1,5 @@
+import { createAsyncThunk } from "@reduxjs/toolkit";
+import axios from "axios";
 import { createActivitySlice } from "./activitySliceFactory";
 
 const { reducer, actions, thunks, stateKey, itemKey } = createActivitySlice({
@@ -6,6 +8,18 @@ const { reducer, actions, thunks, stateKey, itemKey } = createActivitySlice({
   itemKey: "visitors",
   withBulkDelete: false,
 });
+
+export const fetchVisitorQrInfo = createAsyncThunk(
+  "activityVisitorsBook/fetchQrInfo",
+  async (_, { rejectWithValue }) => {
+    try {
+      const res = await axios.get("/api/school-activity/visitors-book/qr");
+      return res.data?.data ?? res.data;
+    } catch (err) {
+      return rejectWithValue(err.response?.data?.message || err.message);
+    }
+  }
+);
 
 export const fetchVisitorsBook = thunks.fetchItems;
 export const createVisitorEntry = thunks.createItem;

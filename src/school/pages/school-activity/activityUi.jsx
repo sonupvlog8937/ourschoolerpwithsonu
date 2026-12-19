@@ -15,7 +15,8 @@ import {
  * Look & feel:
  *  - colourful (multi-colour gradients, tinted chips, coloured row accents)
  *  - smooth animations (page / dialog / row entrance, hover + press effects)
- *  - small fonts, tight corners (3-4px radius)
+ *  - small fonts, tight corners (3px radius), soft shadows
+ *  - respects prefers-reduced-motion
  *
  * ActivityPage wraps every page in `activityTheme`, so all MUI components
  * inside it (tables, dialogs, inputs, buttons ...) pick up the new style
@@ -67,8 +68,11 @@ export const ACTIVITY_COLORS = {
 };
 const C = ACTIVITY_COLORS;
 
-const RADIUS = 4; // px - keep boxes only slightly rounded
+const RADIUS = 3; // px - keep boxes only slightly rounded
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+const NO_MOTION = {
+  "@media (prefers-reduced-motion: reduce)": { animation: "none !important", transition: "none !important" },
+};
 
 const fadeUp = keyframes`
   from { opacity: 0; transform: translateY(12px); }
@@ -106,18 +110,20 @@ const rowStagger = Array.from({ length: 14 }).reduce((acc, _, i) => {
   return acc;
 }, {});
 
-const containedGradient = (name, a, b) => ({
-  [`&.MuiButton-contained${name}`]: {
-    background: gradient(a, b),
-    boxShadow: `0 2px 6px ${alpha(a, 0.35)}`,
-    "&:hover": {
-      background: gradient(b, a),
-      boxShadow: `0 4px 12px ${alpha(a, 0.45)}`,
-    },
-    "&.Mui-disabled": {
-      background: "#e5e7eb",
-      boxShadow: "none",
-    },
+// Plain style objects used as MUI styleOverrides keys (containedPrimary, ...), so a page's own
+// sx={{ background / color }} on a Button always wins over the theme gradient.
+const containedGradient = (a, b) => ({
+  color: "#fff",
+  background: gradient(a, b),
+  boxShadow: `0 2px 6px ${alpha(a, 0.35)}`,
+  "&:hover": {
+    background: gradient(b, a),
+    boxShadow: `0 4px 12px ${alpha(a, 0.45)}`,
+  },
+  "&.Mui-disabled": {
+    background: "#e5e7eb",
+    color: "#9ca3af",
+    boxShadow: "none",
   },
 });
 
@@ -128,22 +134,27 @@ const containedGradient = (name, a, b) => ({
 export const activityTheme = createTheme({
   shape: { borderRadius: RADIUS },
   palette: {
-    primary: { main: C.indigo },
-    secondary: { main: C.pink },
-    error: { main: C.rose },
-    warning: { main: C.amber },
-    info: { main: C.sky },
-    success: { main: C.green },
+    primary: { main: C.orange, contrastText: "#fff" },
+    secondary: { main: C.pink, contrastText: "#fff" },
+    error: { main: C.rose, contrastText: "#fff" },
+    warning: { main: C.amber, contrastText: "#fff" },
+    info: { main: C.sky, contrastText: "#fff" },
+    success: { main: C.green, contrastText: "#fff" },
+    background: { default: "#f5f7fc" },
     text: { primary: "#1f2937", secondary: "#6b7280" },
   },
   typography: {
     fontFamily: "inherit",
-    fontSize: 12.5,
-    h6: { fontSize: "1.02rem", fontWeight: 700 },
-    body1: { fontSize: "0.82rem" },
-    body2: { fontSize: "0.78rem" },
-    caption: { fontSize: "0.7rem" },
-    button: { fontSize: "0.78rem", fontWeight: 600, textTransform: "none" },
+    fontSize: 12,
+    h4: { fontSize: "1.25rem", fontWeight: 700 },
+    h5: { fontSize: "1.08rem", fontWeight: 700 },
+    h6: { fontSize: "0.98rem", fontWeight: 700 },
+    subtitle1: { fontSize: "0.85rem", fontWeight: 600 },
+    subtitle2: { fontSize: "0.78rem", fontWeight: 600 },
+    body1: { fontSize: "0.8rem" },
+    body2: { fontSize: "0.75rem" },
+    caption: { fontSize: "0.68rem" },
+    button: { fontSize: "0.76rem", fontWeight: 600, textTransform: "none" },
   },
   transitions: { easing: { easeOut: EASE } },
   components: {
@@ -152,17 +163,25 @@ export const activityTheme = createTheme({
       styleOverrides: {
         root: {
           borderRadius: RADIUS,
-          padding: "5px 14px",
+          padding: "6px 14px",
+          minHeight: 32,
           transition: `transform .2s ${EASE}, box-shadow .2s ${EASE}, background .25s ${EASE}`,
           "&:hover": { transform: "translateY(-1px)" },
           "&:active": { transform: "translateY(0) scale(0.97)" },
-          ...containedGradient("Error", C.rose, C.orange),
-          ...containedGradient("Primary", C.indigo, C.violet),
-          ...containedGradient("Secondary", C.pink, C.violet),
-          ...containedGradient("Success", C.green, C.teal),
-          ...containedGradient("Info", C.sky, C.cyan),
-          ...containedGradient("Warning", C.amber, C.orange),
+          "&.Mui-focusVisible": { boxShadow: `0 0 0 3px ${alpha(C.indigo, 0.25)}` },
+          "&.MuiButton-outlined": {
+            borderWidth: 1,
+            "&:hover": { backgroundColor: alpha(C.orange, 0.08), borderColor: C.orange, transform: "translateY(-1px)" },
+          },
+          "&.MuiButton-text:hover": { backgroundColor: alpha(C.orange, 0.09) },
+          ...NO_MOTION,
         },
+        containedPrimary: containedGradient(C.orange, C.pink),
+        containedSecondary: containedGradient(C.pink, C.amber),
+        containedError: containedGradient(C.rose, C.orange),
+        containedSuccess: containedGradient(C.green, C.teal),
+        containedInfo: containedGradient(C.teal, C.cyan),
+        containedWarning: containedGradient(C.amber, C.orange),
         sizeSmall: { padding: "3px 10px", fontSize: "0.74rem" },
       },
     },
@@ -187,6 +206,63 @@ export const activityTheme = createTheme({
     },
     MuiCardContent: { styleOverrides: { root: { "&:last-child": { paddingBottom: 16 } } } },
     MuiPaper: { styleOverrides: { rounded: { borderRadius: RADIUS } } },
+    MuiPopover: {
+      styleOverrides: {
+        paper: {
+          borderRadius: RADIUS,
+          boxShadow: `0 8px 24px ${alpha(C.indigo, 0.18)}`,
+          border: `1px solid ${alpha(C.indigo, 0.12)}`,
+          animation: `${popIn} .22s ${EASE} both`,
+          ...NO_MOTION,
+        },
+      },
+    },
+    MuiAutocomplete: {
+      styleOverrides: {
+        paper: { borderRadius: RADIUS, fontSize: "0.78rem", boxShadow: `0 8px 24px ${alpha(C.indigo, 0.18)}` },
+        option: {
+          fontSize: "0.78rem",
+          minHeight: 30,
+          '&[aria-selected="true"]': { backgroundColor: alpha(C.indigo, 0.12) },
+          "&.Mui-focused": { backgroundColor: alpha(C.violet, 0.09) },
+        },
+      },
+    },
+    MuiTableContainer: {
+      styleOverrides: {
+        root: {
+          borderRadius: RADIUS,
+          border: `1px solid ${alpha(C.indigo, 0.14)}`,
+          "&::-webkit-scrollbar": { height: 8, width: 8 },
+          "&::-webkit-scrollbar-thumb": { background: gradient(C.indigo, C.pink), borderRadius: 2 },
+          "&::-webkit-scrollbar-track": { background: alpha(C.indigo, 0.06) },
+        },
+      },
+    },
+    MuiSwitch: { defaultProps: { size: "small" } },
+    MuiRadio: { defaultProps: { size: "small" } },
+    MuiPagination: { defaultProps: { size: "small", shape: "rounded" } },
+    MuiPaginationItem: {
+      styleOverrides: {
+        root: {
+          borderRadius: RADIUS,
+          fontSize: "0.72rem",
+          transition: `background-color .2s ease, transform .2s ${EASE}`,
+          "&:hover": { transform: "translateY(-1px)" },
+          "&.Mui-selected": { background: gradient(C.indigo, C.violet), color: "#fff" },
+        },
+      },
+    },
+    MuiToggleButton: {
+      styleOverrides: {
+        root: {
+          borderRadius: RADIUS,
+          fontSize: "0.74rem",
+          textTransform: "none",
+          "&.Mui-selected": { backgroundColor: alpha(C.indigo, 0.14), color: C.indigo, fontWeight: 700 },
+        },
+      },
+    },
     MuiDivider: { styleOverrides: { root: { borderColor: alpha(C.indigo, 0.12) } } },
 
     /* ---- tables ---- */
@@ -219,14 +295,14 @@ export const activityTheme = createTheme({
     MuiTableCell: {
       styleOverrides: {
         root: {
-          fontSize: "0.78rem",
-          padding: "7px 12px",
+          fontSize: "0.75rem",
+          padding: "6px 12px",
           borderBottomColor: alpha(C.indigo, 0.08),
         },
         head: {
           color: "#fff",
           fontWeight: 700,
-          fontSize: "0.7rem",
+          fontSize: "0.68rem",
           letterSpacing: "0.05em",
           textTransform: "uppercase",
           backgroundColor: "transparent",
@@ -239,14 +315,16 @@ export const activityTheme = createTheme({
     MuiTextField: { defaultProps: { size: "small" } },
     MuiFormControl: { defaultProps: { size: "small" } },
     MuiInputLabel: {
-      styleOverrides: { root: { fontSize: "0.8rem" }, shrink: { fontWeight: 600 } },
+      styleOverrides: { root: { fontSize: "0.78rem", "&.Mui-focused": { color: C.indigo } }, shrink: { fontWeight: 600 } },
     },
     MuiOutlinedInput: {
       styleOverrides: {
         root: {
-          fontSize: "0.8rem",
+          fontSize: "0.78rem",
           borderRadius: RADIUS,
           backgroundColor: "#fff",
+          "&.Mui-disabled": { backgroundColor: alpha(C.slate, 0.06) },
+          "&.Mui-error .MuiOutlinedInput-notchedOutline": { borderColor: C.rose },
           transition: `box-shadow .25s ${EASE}, background-color .25s ease`,
           "& .MuiOutlinedInput-notchedOutline": {
             borderColor: alpha(C.indigo, 0.25),
@@ -279,6 +357,7 @@ export const activityTheme = createTheme({
         paper: {
           borderRadius: RADIUS,
           animation: `${popIn} .35s ${EASE} both`,
+          ...NO_MOTION,
           borderTop: "4px solid transparent",
           borderImage: `${RAINBOW} 1`,
           overflow: "hidden",
@@ -301,8 +380,8 @@ export const activityTheme = createTheme({
     MuiTooltip: {
       styleOverrides: {
         tooltip: {
-          fontSize: "0.7rem",
-          borderRadius: 3,
+          fontSize: "0.68rem",
+          borderRadius: 2,
           background: gradient(C.indigo, C.violet),
         },
         arrow: { color: C.indigo },
@@ -311,15 +390,16 @@ export const activityTheme = createTheme({
     MuiChip: {
       styleOverrides: {
         root: {
-          borderRadius: 3,
-          fontSize: "0.7rem",
+          borderRadius: 2,
+          fontSize: "0.68rem",
           fontWeight: 600,
           transition: `transform .2s ${EASE}`,
           "&:hover": { transform: "translateY(-1px)" },
         },
       },
     },
-    MuiAlert: { styleOverrides: { root: { borderRadius: RADIUS, fontSize: "0.78rem" } } },
+    MuiAlert: { styleOverrides: { root: { borderRadius: RADIUS, fontSize: "0.75rem", alignItems: "center" } } },
+    MuiSnackbarContent: { styleOverrides: { root: { borderRadius: RADIUS } } },
     MuiAccordion: {
       styleOverrides: {
         root: {
@@ -333,8 +413,8 @@ export const activityTheme = createTheme({
     MuiTab: {
       styleOverrides: {
         root: {
-          fontSize: "0.78rem",
-          minHeight: 40,
+          fontSize: "0.75rem",
+          minHeight: 38,
           transition: "color .25s ease, background-color .25s ease",
           "&:hover": { backgroundColor: alpha(C.violet, 0.06) },
         },
@@ -365,6 +445,9 @@ export function ActivityPage({ title, subtitle, action, children, maxWidth = 140
             radial-gradient(circle at 92% 8%, ${alpha(C.pink, 0.10)}, transparent 38%),
             radial-gradient(circle at 80% 95%, ${alpha(C.teal, 0.10)}, transparent 40%),
             #f5f7fc`,
+          "&::-webkit-scrollbar": { width: 8 },
+          "&::-webkit-scrollbar-thumb": { background: gradient(C.indigo, C.pink), borderRadius: 2 },
+          "@media (prefers-reduced-motion: reduce)": { "& *": { animation: "none !important", transition: "none !important" } },
         }}
       >
         <Box
@@ -468,6 +551,7 @@ export function FilterBar({ children }) {
         borderRadius: `${RADIUS}px`,
         background: `linear-gradient(90deg, ${alpha(C.indigo, 0.06)}, ${alpha(C.pink, 0.05)}, ${alpha(C.teal, 0.06)})`,
         border: `1px solid ${alpha(C.indigo, 0.12)}`,
+        borderLeft: `3px solid ${C.violet}`,
         animation: `${fadeUp} .45s ${EASE} .08s both`,
       }}
       useFlexGap
@@ -515,7 +599,7 @@ export function StatusChip({ status }) {
       sx={{
         height: 22,
         fontWeight: 700,
-        fontSize: "0.7rem",
+        fontSize: "0.68rem",
         color,
         bgcolor: alpha(color, 0.12),
         border: `1px solid ${alpha(color, 0.3)}`,

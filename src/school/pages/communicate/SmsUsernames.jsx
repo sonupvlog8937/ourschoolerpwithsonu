@@ -71,7 +71,7 @@ export default function SmsUsernames({ kind }) {
   return (
     <CommunicateShell accent={accent}>
       <Card sx={{ maxWidth: 1200, mx: "auto" }}>
-        <CardContent sx={{ p: { xs: 2, md: 2.5 } }}>
+        <CardContent sx={{ p: { xs: 1.5, md: 2 } }}>
           <PageHeader title={title} subtitle="Select users and send their login username via SMS" accent={accent} icon={VpnKey}
             actions={<Button variant="contained" color="info" startIcon={<Send />} disabled={!selected.length || saving} onClick={sendUsernames}>Send Username ({selected.length})</Button>} />
           <StatChips items={[{ label: student ? "Students" : "Staff", value: base.length, color: "#6366f1" }, { label: "Selected", value: selected.length, color: "#ec4899" }, { label: "Saved records", value: records.length, color: "#f59e0b" }]} />
@@ -80,7 +80,7 @@ export default function SmsUsernames({ kind }) {
             <>
               <FilterBar>
                 <TextField placeholder="Search" value={search} onChange={(e) => setSearch(e.target.value)} sx={{ minWidth: 180 }}
-                  InputProps={{ startAdornment: <InputAdornment position="start"><Search sx={{ fontSize: 17, color: "#8b95b3" }} /></InputAdornment> }} />
+                  InputProps={{ startAdornment: <InputAdornment position="start"><Search sx={{ fontSize: 16, color: "#8b95b3" }} /></InputAdornment> }} />
                 {student && <>
                   <TextField select label="Class" value={classId} onChange={(e) => { setClassId(e.target.value); setSection(""); }} sx={{ minWidth: 130 }}>
                     <MenuItem value="">All</MenuItem>
@@ -93,7 +93,7 @@ export default function SmsUsernames({ kind }) {
                 </>}
                 <Chip size="small" color="primary" variant="outlined" label={`${people.length} people`} sx={{ ml: "auto !important" }} />
               </FilterBar>
-              <List dense sx={{ maxHeight: 460, overflow: "auto", border: "1px solid #e8ebf4", borderRadius: "6px", bgcolor: "#fff", p: 0, animation: "cmFadeUp .6s cubic-bezier(.22,1,.36,1) .2s backwards" }}>
+              <List dense sx={{ maxHeight: 460, overflow: "auto", border: "1px solid #e8ebf4", borderRadius: "5px", bgcolor: "#fff", p: 0, animation: "cmFadeUp .6s cubic-bezier(.22,1,.36,1) .2s backwards" }}>
                 {people.map((p) => {
                   const id = p.id || p._id; const name = p.name || p.teacherName || "-"; const already = saved.has(String(id)); const on = selected.includes(id);
                   return (
@@ -109,7 +109,7 @@ export default function SmsUsernames({ kind }) {
               </List>
             </>
           ) : (
-            <TableContainer sx={{ border: "1px solid #e8ebf4", borderRadius: "6px", bgcolor: "#fff", animation: "cmFadeUp .5s cubic-bezier(.22,1,.36,1) backwards" }}>
+            <TableContainer sx={{ border: "1px solid #e8ebf4", borderRadius: "5px", bgcolor: "#fff", animation: "cmFadeUp .5s cubic-bezier(.22,1,.36,1) backwards" }}>
               <Table size="small">
                 <TableHead><TableRow><TableCell>S.No</TableCell><TableCell>Username</TableCell><TableCell>Name</TableCell><TableCell>Contact</TableCell><TableCell>Status</TableCell><TableCell>Action</TableCell></TableRow></TableHead>
                 <TableBody>

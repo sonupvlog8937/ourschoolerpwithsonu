@@ -505,7 +505,8 @@ const NAV_ITEMS = [
     {
         label: 'Student Portfolio', icon: GroupAddIcon,
         children: [
-            // { link: '/school/student-profile/hub', label: 'Profile Hub' },
+            { link: '/school/student-profile/dashboard', label: 'Profile Dashboard' },
+            { link: '/school/student-profile/hub', label: 'Profile Hub' },
             { link: '/school/student-profile/pillars', label: 'Development Pillars' },
             { link: '/school/student-profile/event-types', label: 'Activity Categories' },
             { link: '/school/student-profile/event-master', label: 'Activity Management' },

@@ -3,14 +3,14 @@ import PropTypes from "prop-types";
 import { useParams } from "react-router-dom";
 import {
   Alert, Autocomplete, Avatar, Box, Button, Card, Checkbox, Chip, CircularProgress,
-  Collapse, Grid, IconButton, InputAdornment, MenuItem, Pagination, Snackbar, Stack,
+  Collapse, GlobalStyles, Grid, IconButton, InputAdornment, MenuItem, Pagination, Snackbar, Stack,
   Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField,
   Tooltip, Typography,
 } from "@mui/material";
 import {
   Add, CalendarMonth, CheckCircleOutline, ChevronRight, Clear, Close, Delete,
-  DirectionsBus, Download, Edit, ExpandMore, HomeWork, Inbox, Inventory2,
-  KeyboardArrowDown, Payment, Print, Refresh, Remove, Search, Tune, UnfoldMore,
+  DirectionsBus, Download, ExpandMore, HomeWork, Inbox, Inventory2,
+  KeyboardArrowDown, Payment, Refresh, Remove, Search, Tune, UnfoldMore,
 } from "@mui/icons-material";
 import { useDispatch, useSelector } from "react-redux";
 import {
@@ -43,6 +43,23 @@ import {
   SetDueDateDialog,
 } from "./FeePaymentDialogs";
 
+/* ------------------------------------------------------------------ */
+/* Design tokens: small fonts, minimal radius, multi-colour accents    */
+/* ------------------------------------------------------------------ */
+const R = "2px";
+const ease = "all .2s cubic-bezier(.4,0,.2,1)";
+const RAINBOW = "linear-gradient(90deg,#f97316,#ec4899,#8b5cf6,#3b82f6,#10b981,#06b6d4)";
+
+const GRAD = {
+  orange: "linear-gradient(135deg,#f97316,#ea580c)",
+  sky: "linear-gradient(135deg,#0284c7,#06b6d4)",
+  indigo: "linear-gradient(135deg,#4f46e5,#6366f1)",
+  amber: "linear-gradient(135deg,#f59e0b,#ea580c)",
+  purple: "linear-gradient(135deg,#9333ea,#ec4899)",
+  teal: "linear-gradient(135deg,#0d9488,#10b981)",
+  red: "linear-gradient(135deg,#ef4444,#e11d48)",
+};
+
 const STUDY_STATUS_OPTIONS = [
   { value: "CURRENTLY STUDYING", label: "CURRENTLY STUDYING" },
   { value: "DROPOUT", label: "DROPOUT" },
@@ -71,14 +88,16 @@ const initialsOf = (name = "") =>
 
 const compactFieldSx = {
   "& .MuiOutlinedInput-root": {
-    borderRadius: "6px",
+    borderRadius: R,
     fontSize: "11px",
     bgcolor: "#fff",
     height: 32,
+    transition: ease,
     "& input": { py: "5px", px: "9px", fontSize: "11px" },
     "& .MuiSelect-select": { py: "5px", px: "9px", fontSize: "11px" },
-    "& fieldset": { borderColor: "#cbd5e1" },
+    "& fieldset": { borderColor: "#c7d2fe" },
     "&:hover fieldset": { borderColor: "#6366f1" },
+    "&.Mui-focused": { boxShadow: "0 0 0 3px rgba(99,102,241,0.14)" },
     "&.Mui-focused fieldset": { borderColor: "#4f46e5", borderWidth: "1.5px" },
   },
   "& .MuiInputLabel-root": { fontSize: "11px" },
@@ -89,6 +108,81 @@ const PAY_STATUS_STYLE = {
   "PARTIALLY-PAID": { bg: "#fef3c7", color: "#b45309", border: "#fcd34d" },
   "UN-PAID": { bg: "#ffe4e6", color: "#be123c", border: "#fda4af" },
 };
+
+const globalStyles = {
+  "@keyframes fpFade": { from: { opacity: 0, transform: "translateY(6px)" }, to: { opacity: 1, transform: "none" } },
+  "@keyframes fpShine": { "0%": { backgroundPosition: "0% 50%" }, "100%": { backgroundPosition: "200% 50%" } },
+  ".fp-scroll::-webkit-scrollbar": { width: 7, height: 7 },
+  ".fp-scroll::-webkit-scrollbar-thumb": { background: "#c7d2fe", borderRadius: 1 },
+  "@media (prefers-reduced-motion: reduce)": { "*": { animation: "none !important", transition: "none !important" } },
+};
+
+/* shared sx builders */
+const cardSx = (accent) => ({
+  borderRadius: R,
+  border: "1px solid #e2e8f0",
+  borderTop: `3px solid ${accent}`,
+  overflow: "hidden",
+  bgcolor: "#fff",
+  boxShadow: "0 2px 8px rgba(15,23,42,0.05)",
+  transition: ease,
+  animation: "fpFade .35s ease both",
+  "&:hover": { boxShadow: "0 6px 18px rgba(15,23,42,0.08)" },
+});
+
+const gradBtn = (grad, extra = {}) => ({
+  height: 26,
+  px: 1.1,
+  fontSize: "10.3px",
+  fontWeight: 700,
+  textTransform: "none",
+  borderRadius: R,
+  background: grad,
+  boxShadow: "none",
+  transition: ease,
+  "&:hover": { filter: "brightness(1.08)", transform: "translateY(-1px)", boxShadow: "0 4px 10px rgba(15,23,42,0.18)" },
+  "&.Mui-disabled": { background: "#e2e8f0", color: "#94a3b8" },
+  ...extra,
+});
+
+const outlineBtn = (color, border, bg) => ({
+  minWidth: 0,
+  px: 0.85,
+  py: 0.1,
+  fontSize: "10px",
+  fontWeight: 700,
+  textTransform: "none",
+  borderRadius: R,
+  color,
+  borderColor: border,
+  bgcolor: bg,
+  transition: ease,
+  "&:hover": { bgcolor: bg, borderColor: color, transform: "translateY(-1px)" },
+});
+
+const headCells = (bg = "linear-gradient(90deg,#eef2ff,#fdf2f8)") => ({
+  "& th": {
+    fontSize: "10.5px",
+    fontWeight: 700,
+    background: bg,
+    color: "#312e81",
+    py: 0.75,
+    whiteSpace: "nowrap",
+    borderBottom: "2px solid #c7d2fe",
+  },
+});
+
+const tableBox = { border: "1px solid #e2e8f0", borderRadius: R };
+
+const expandBtnSx = (isExp) => ({
+  width: 19,
+  height: 19,
+  borderRadius: R,
+  border: "1px solid #fdba74",
+  color: "#ea580c",
+  bgcolor: isExp ? "#ffedd5" : "#fff7ed",
+  transition: ease,
+});
 
 function EmptyBox({ text = "No Data" }) {
   return (
@@ -101,6 +195,69 @@ function EmptyBox({ text = "No Data" }) {
 
 EmptyBox.propTypes = {
   text: PropTypes.string,
+};
+
+function PanelHeader({ open, onToggle, title, gradient, chip }) {
+  return (
+    <Box
+      onClick={onToggle}
+      sx={{
+        px: 1.5,
+        py: 0.85,
+        cursor: "pointer",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        background: gradient,
+        color: "#fff",
+        userSelect: "none",
+        transition: ease,
+        "&:hover": { filter: "brightness(1.06)" },
+      }}
+    >
+      <Stack direction="row" spacing={0.7} alignItems="center">
+        {open ? <ExpandMore sx={{ fontSize: 17 }} /> : <ChevronRight sx={{ fontSize: 17 }} />}
+        <Typography sx={{ fontSize: "12px", fontWeight: 800, letterSpacing: "0.02em" }}>{title}</Typography>
+        {chip}
+      </Stack>
+    </Box>
+  );
+}
+
+PanelHeader.propTypes = {
+  open: PropTypes.bool,
+  onToggle: PropTypes.func,
+  title: PropTypes.string,
+  gradient: PropTypes.string,
+  chip: PropTypes.node,
+};
+
+const whiteChipSx = { height: 18, fontSize: "9.5px", fontWeight: 700, bgcolor: "rgba(255,255,255,0.22)", color: "#fff", borderRadius: R };
+
+function StatTile({ label, value, color }) {
+  return (
+    <Box
+      sx={{
+        px: 1.1,
+        py: 0.4,
+        minWidth: 92,
+        borderRadius: R,
+        bgcolor: `${color}12`,
+        borderLeft: `3px solid ${color}`,
+        transition: ease,
+        "&:hover": { bgcolor: `${color}1f` },
+      }}
+    >
+      <Typography sx={{ fontSize: "9.5px", color: "#64748b", lineHeight: 1.2 }}>{label}</Typography>
+      <Typography sx={{ fontSize: "12.5px", fontWeight: 800, color, lineHeight: 1.3 }}>{value}</Typography>
+    </Box>
+  );
+}
+
+StatTile.propTypes = {
+  label: PropTypes.string,
+  value: PropTypes.string,
+  color: PropTypes.string,
 };
 
 export default function FeePayment() {
@@ -367,30 +524,55 @@ export default function FeePayment() {
     />
   );
 
+  const sortableTh = { cursor: "pointer", transition: ease, "&:hover": { color: "#4f46e5" } };
+  const amountLeft = Number(summary.amountLeft || 0);
+
+  const modeBtnSx = (active) => ({
+    minHeight: 22,
+    py: 0.2,
+    px: 1.1,
+    fontSize: "10.5px",
+    fontWeight: 700,
+    textTransform: "none",
+    borderRadius: R,
+    transition: ease,
+    bgcolor: active ? "#fff" : "transparent",
+    color: active ? "#ea580c" : "#fff",
+    "&:hover": { bgcolor: active ? "#fff" : "rgba(255,255,255,0.16)" },
+  });
+
   return (
     <Box
       sx={{
         minHeight: "100%",
         pb: 3,
+        pt: { xs: 1, md: 1.5 },
+        px: "20px",
+        boxSizing: "border-box",
+        width: "100%",
         background:
           "radial-gradient(circle at 8% 4%, rgba(99,102,241,0.08), transparent 36%), radial-gradient(circle at 92% 6%, rgba(236,72,153,0.08), transparent 34%), radial-gradient(circle at 50% 95%, rgba(16,185,129,0.07), transparent 40%), #f6f8fc",
       }}
     >
+      <GlobalStyles styles={globalStyles} />
+
       {/* Top Rainbow Accent Bar */}
       <Box
         sx={{
           height: 4,
-          borderRadius: "6px 6px 0 0",
-          background: "linear-gradient(90deg, #f97316, #ec4899, #8b5cf6, #3b82f6, #10b981)",
+          borderRadius: R,
+          background: RAINBOW,
+          backgroundSize: "200% 100%",
+          animation: "fpShine 6s linear infinite",
           mb: 1.2,
         }}
       />
 
-      {/* Compact Top Page Strip: Title + DB Session Switcher + Quick Stats */}
+      {/* Compact Top Page Strip: Title + Quick Stats + Session */}
       <Stack
-        direction={{ xs: "column", sm: "row" }}
+        direction={{ xs: "column", md: "row" }}
         justifyContent="space-between"
-        alignItems={{ xs: "stretch", sm: "center" }}
+        alignItems={{ xs: "stretch", md: "center" }}
         spacing={1}
         sx={{ mb: 1.2 }}
       >
@@ -399,8 +581,8 @@ export default function FeePayment() {
             sx={{
               px: 1.2,
               py: 0.45,
-              borderRadius: "6px",
-              background: "linear-gradient(135deg, #4f46e5, #ec4899)",
+              borderRadius: R,
+              background: "linear-gradient(135deg,#4f46e5,#ec4899)",
               color: "#fff",
               display: "flex",
               alignItems: "center",
@@ -409,28 +591,14 @@ export default function FeePayment() {
             }}
           >
             <Payment sx={{ fontSize: 15 }} />
-            <Typography sx={{ fontSize: "12px", fontWeight: 800, letterSpacing: "0.04em" }}>
-              FEE PAYMENT
-            </Typography>
+            <Typography sx={{ fontSize: "12px", fontWeight: 800, letterSpacing: "0.04em" }}>FEE PAYMENT</Typography>
           </Box>
           {student && (
-            <>
-              <Chip
-                size="small"
-                label={`Total Fee: ${inr(summary.totalFee)}`}
-                sx={{ height: 22, fontSize: "10.5px", fontWeight: 700, bgcolor: "#eef2ff", color: "#4338ca", border: "1px solid #c7d2fe" }}
-              />
-              <Chip
-                size="small"
-                label={`Paid: ${inr(summary.totalPaid)}`}
-                sx={{ height: 22, fontSize: "10.5px", fontWeight: 700, bgcolor: "#ecfdf5", color: "#047857", border: "1px solid #a7f3d0" }}
-              />
-              <Chip
-                size="small"
-                label={`Amount Left: ${inr(summary.amountLeft)}`}
-                sx={{ height: 22, fontSize: "10.5px", fontWeight: 800, bgcolor: "#fff1f2", color: "#be123c", border: "1px solid #fecdd3" }}
-              />
-            </>
+            <Stack direction="row" spacing={0.8} flexWrap="wrap" useFlexGap sx={{ animation: "fpFade .3s ease both" }}>
+              <StatTile label="Total Fee" value={inr(summary.totalFee)} color="#4f46e5" />
+              <StatTile label="Paid" value={inr(summary.totalPaid)} color="#059669" />
+              <StatTile label="Amount Left" value={inr(summary.amountLeft)} color={amountLeft > 0 ? "#e11d48" : "#059669"} />
+            </Stack>
           )}
         </Stack>
 
@@ -441,10 +609,7 @@ export default function FeePayment() {
             value={session}
             onChange={(e) => setSession(e.target.value)}
             sx={{ minWidth: 132, ...compactFieldSx }}
-            SelectProps={{
-              displayEmpty: true,
-              IconComponent: KeyboardArrowDown,
-            }}
+            SelectProps={{ displayEmpty: true, IconComponent: KeyboardArrowDown }}
           >
             {sessionOptions.map((s) => (
               <MenuItem key={s.value} value={s.value} sx={{ fontSize: "11px" }}>
@@ -467,10 +632,12 @@ export default function FeePayment() {
                   fontSize: "10.5px",
                   fontWeight: 700,
                   textTransform: "none",
-                  borderRadius: "6px",
-                  borderColor: "#cbd5e1",
-                  color: "#475569",
+                  borderRadius: R,
+                  borderColor: "#c7d2fe",
+                  color: "#4f46e5",
                   px: 1.1,
+                  transition: ease,
+                  "&:hover": { bgcolor: "#eef2ff", borderColor: "#4f46e5" },
                 }}
               >
                 Change Student
@@ -481,16 +648,7 @@ export default function FeePayment() {
       </Stack>
 
       {/* ═══ 1. COLLAPSIBLE SEARCH STUDENT BAR (By Student | By Due Date) ═══ */}
-      <Card
-        elevation={0}
-        sx={{
-          borderRadius: "6px",
-          border: "1px solid #e2e8f0",
-          overflow: "hidden",
-          mb: 1.4,
-          boxShadow: "0 4px 16px rgba(15,23,42,0.05)",
-        }}
-      >
+      <Card elevation={0} sx={{ ...cardSx("#f97316"), mb: 1.4 }}>
         <Box
           onClick={() => setSearchOpen((v) => !v)}
           sx={{
@@ -500,23 +658,15 @@ export default function FeePayment() {
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            background: "linear-gradient(90deg, #f97316 0%, #ef4444 52%, #ec4899 100%)",
+            background: "linear-gradient(90deg,#f97316 0%,#ef4444 52%,#ec4899 100%)",
             color: "#fff",
             userSelect: "none",
           }}
         >
           <Stack direction="row" spacing={0.8} alignItems="center">
             {searchOpen ? <ExpandMore sx={{ fontSize: 18 }} /> : <ChevronRight sx={{ fontSize: 18 }} />}
-            <Typography sx={{ fontSize: "12.5px", fontWeight: 800, letterSpacing: "0.02em" }}>
-              Search Student
-            </Typography>
-            {hasSearched && (
-              <Chip
-                size="small"
-                label={`${sortedStudents.length} found`}
-                sx={{ height: 19, fontSize: "10px", fontWeight: 700, bgcolor: "rgba(255,255,255,0.22)", color: "#fff" }}
-              />
-            )}
+            <Typography sx={{ fontSize: "12.5px", fontWeight: 800, letterSpacing: "0.02em" }}>Search Student</Typography>
+            {hasSearched && <Chip size="small" label={`${sortedStudents.length} found`} sx={{ ...whiteChipSx, height: 19 }} />}
           </Stack>
 
           <Stack
@@ -524,48 +674,18 @@ export default function FeePayment() {
             spacing={0.5}
             alignItems="center"
             onClick={(e) => e.stopPropagation()}
-            sx={{ bgcolor: "rgba(255,255,255,0.16)", p: 0.3, borderRadius: "5px" }}
+            sx={{ bgcolor: "rgba(255,255,255,0.18)", p: 0.3, borderRadius: R }}
           >
-            <Button
-              size="small"
-              onClick={() => handleModeSwitch("student")}
-              sx={{
-                minHeight: 22,
-                py: 0.2,
-                px: 1.1,
-                fontSize: "10.5px",
-                fontWeight: 700,
-                textTransform: "none",
-                borderRadius: "4px",
-                bgcolor: searchMode === "student" ? "#fff" : "transparent",
-                color: searchMode === "student" ? "#ea580c" : "#fff",
-                "&:hover": { bgcolor: searchMode === "student" ? "#fff" : "rgba(255,255,255,0.14)" },
-              }}
-            >
+            <Button size="small" onClick={() => handleModeSwitch("student")} sx={modeBtnSx(searchMode === "student")}>
               By Student
             </Button>
-            <Button
-              size="small"
-              onClick={() => handleModeSwitch("due_date")}
-              sx={{
-                minHeight: 22,
-                py: 0.2,
-                px: 1.1,
-                fontSize: "10.5px",
-                fontWeight: 700,
-                textTransform: "none",
-                borderRadius: "4px",
-                bgcolor: searchMode === "due_date" ? "#fff" : "transparent",
-                color: searchMode === "due_date" ? "#ea580c" : "#fff",
-                "&:hover": { bgcolor: searchMode === "due_date" ? "#fff" : "rgba(255,255,255,0.14)" },
-              }}
-            >
+            <Button size="small" onClick={() => handleModeSwitch("due_date")} sx={modeBtnSx(searchMode === "due_date")}>
               By Due Date
             </Button>
           </Stack>
         </Box>
 
-        <Collapse in={searchOpen}>
+        <Collapse in={searchOpen} timeout={280}>
           <Box component="form" onSubmit={handleSearchStudents} sx={{ p: 1.5, bgcolor: "#fff" }}>
             <Grid container spacing={1.1} sx={{ mb: 1.2 }}>
               {searchMode === "student" ? (
@@ -718,16 +838,7 @@ export default function FeePayment() {
                   variant="contained"
                   disabled={paymentSearchLoading}
                   startIcon={paymentSearchLoading ? <CircularProgress size={12} color="inherit" /> : <Search sx={{ fontSize: 15 }} />}
-                  sx={{
-                    height: 32,
-                    fontSize: "11.5px",
-                    fontWeight: 700,
-                    textTransform: "none",
-                    borderRadius: "6px",
-                    background: "linear-gradient(135deg, #f97316, #ea580c)",
-                    boxShadow: "0 2px 8px rgba(249,115,22,0.28)",
-                    "&:hover": { background: "linear-gradient(135deg, #ea580c, #dc2626)" },
-                  }}
+                  sx={gradBtn(GRAD.orange, { height: 32, fontSize: "11.5px", boxShadow: "0 2px 8px rgba(249,115,22,0.28)" })}
                 >
                   Search
                 </Button>
@@ -735,36 +846,24 @@ export default function FeePayment() {
             </Grid>
 
             {/* Student Search Table */}
-            <TableContainer sx={{ maxHeight: 310, border: "1px solid #e2e8f0", borderRadius: "6px" }}>
+            <TableContainer className="fp-scroll" sx={{ maxHeight: 310, ...tableBox }}>
               <Table size="small" stickyHeader>
                 <TableHead>
-                  <TableRow
-                    sx={{
-                      "& th": {
-                        fontSize: "10.5px",
-                        fontWeight: 700,
-                        bgcolor: "#f1f5f9",
-                        color: "#334155",
-                        py: 0.75,
-                        whiteSpace: "nowrap",
-                        borderBottom: "1px solid #e2e8f0",
-                      },
-                    }}
-                  >
+                  <TableRow sx={headCells()}>
                     <TableCell>S.no</TableCell>
-                    <TableCell sx={{ cursor: "pointer" }} onClick={() => toggleStudentSort("username")}>
+                    <TableCell sx={sortableTh} onClick={() => toggleStudentSort("username")}>
                       Username {renderSortIcon("username")}
                     </TableCell>
-                    <TableCell sx={{ cursor: "pointer" }} onClick={() => toggleStudentSort("className")}>
+                    <TableCell sx={sortableTh} onClick={() => toggleStudentSort("className")}>
                       Class {renderSortIcon("className")}
                     </TableCell>
-                    <TableCell sx={{ cursor: "pointer" }} onClick={() => toggleStudentSort("section")}>
+                    <TableCell sx={sortableTh} onClick={() => toggleStudentSort("section")}>
                       Section {renderSortIcon("section")}
                     </TableCell>
-                    <TableCell sx={{ cursor: "pointer" }} onClick={() => toggleStudentSort("rollNo")}>
+                    <TableCell sx={sortableTh} onClick={() => toggleStudentSort("rollNo")}>
                       Roll No {renderSortIcon("rollNo")}
                     </TableCell>
-                    <TableCell sx={{ cursor: "pointer" }} onClick={() => toggleStudentSort("name")}>
+                    <TableCell sx={sortableTh} onClick={() => toggleStudentSort("name")}>
                       Name {renderSortIcon("name")}
                     </TableCell>
                     <TableCell>Father Name</TableCell>
@@ -784,7 +883,7 @@ export default function FeePayment() {
                   ) : !hasSearched || sortedStudents.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={searchMode === "due_date" ? 11 : 10}>
-                        <EmptyBox text="No Data" />
+                        <EmptyBox text={hasSearched ? "No students match these filters" : "Use the filters above and press Search"} />
                       </TableCell>
                     </TableRow>
                   ) : (
@@ -792,35 +891,26 @@ export default function FeePayment() {
                       <TableRow
                         key={st._id}
                         hover
+                        onClick={() => handleSelectStudentForPayment(st)}
                         sx={{
+                          cursor: "pointer",
+                          transition: ease,
                           bgcolor: selectedStudentId === st._id ? "#eef2ff" : idx % 2 === 1 ? "#fafbff" : "#fff",
+                          boxShadow: selectedStudentId === st._id ? "inset 3px 0 0 #6366f1" : "none",
+                          "&:hover": { bgcolor: "#eef2ff !important" },
                           "& td": { fontSize: "10.8px", py: 0.6, whiteSpace: "nowrap", borderBottom: "1px solid #f1f5f9" },
                         }}
                       >
                         <TableCell sx={{ color: "#64748b", fontWeight: 600 }}>{idx + 1}</TableCell>
                         <TableCell sx={{ fontWeight: 700, color: "#4338ca" }}>{st.username}</TableCell>
                         <TableCell>
-                          <Chip size="small" label={st.className || "-"} sx={{ height: 18, fontSize: "10px", fontWeight: 700, bgcolor: "#f3e8ff", color: "#7e22ce" }} />
+                          <Chip size="small" label={st.className || "-"} sx={{ height: 18, fontSize: "10px", fontWeight: 700, bgcolor: "#f3e8ff", color: "#7e22ce", borderRadius: R }} />
                         </TableCell>
-                        <TableCell>{st.section || "-"}</TableCell>
-                        <TableCell>{st.rollNo || "-"}</TableCell>
                         <TableCell>
-                          <Typography
-                            component="span"
-                            onClick={() => handleSelectStudentForPayment(st)}
-                            sx={{
-                              fontSize: "10.8px",
-                              fontWeight: 700,
-                              color: "#2563eb",
-                              cursor: "pointer",
-                              textDecoration: "underline",
-                              textUnderlineOffset: "2px",
-                              "&:hover": { color: "#1d4ed8" },
-                            }}
-                          >
-                            {st.name}
-                          </Typography>
+                          <Chip size="small" label={st.section || "-"} sx={{ height: 18, fontSize: "10px", fontWeight: 700, bgcolor: "#fce7f3", color: "#be185d", borderRadius: R }} />
                         </TableCell>
+                        <TableCell>{st.rollNo || "-"}</TableCell>
+                        <TableCell sx={{ fontWeight: 700, color: "#2563eb" }}>{st.name}</TableCell>
                         <TableCell sx={{ color: "#475569" }}>{st.fatherName || "-"}</TableCell>
                         <TableCell sx={{ color: "#475569" }}>{st.contactNo || "-"}</TableCell>
                         <TableCell sx={{ fontWeight: 600, color: "#0f766e" }}>{st.admissionNo || "-"}</TableCell>
@@ -829,24 +919,12 @@ export default function FeePayment() {
                             {inr(st.dueByDateAmount || st.amountLeft)}
                           </TableCell>
                         )}
-                        <TableCell align="center">
+                        <TableCell align="center" onClick={(e) => e.stopPropagation()}>
                           <Button
                             size="small"
                             variant="outlined"
                             onClick={() => handleSelectStudentForPayment(st)}
-                            sx={{
-                              minHeight: 22,
-                              py: 0.15,
-                              px: 1.1,
-                              fontSize: "10.5px",
-                              fontWeight: 700,
-                              textTransform: "none",
-                              borderRadius: "4px",
-                              color: "#15803d",
-                              borderColor: "#4ade80",
-                              bgcolor: "#f0fdf4",
-                              "&:hover": { bgcolor: "#dcfce7", borderColor: "#16a34a" },
-                            }}
+                            sx={{ ...outlineBtn("#15803d", "#4ade80", "#f0fdf4"), minHeight: 22, px: 1.1, fontSize: "10.5px" }}
                           >
                             Payment
                           </Button>
@@ -861,17 +939,17 @@ export default function FeePayment() {
         </Collapse>
       </Card>
 
-      {/* ═══ 2. SELECTED STUDENT PROFILE BANNER (Matches Image 5) ═══ */}
+      {/* ═══ 2. SELECTED STUDENT PROFILE BANNER ═══ */}
       {selectedStudentId && (
         <Card
           elevation={0}
           sx={{
+            ...cardSx("#6366f1"),
             mb: 1.4,
             p: 1.4,
-            borderRadius: "6px",
             border: "1px solid #c7d2fe",
-            background: "linear-gradient(135deg, #ffffff 0%, #f5f3ff 55%, #ecfeff 100%)",
-            boxShadow: "0 4px 14px rgba(79,70,229,0.07)",
+            borderTop: "3px solid #6366f1",
+            background: "linear-gradient(135deg,#ffffff 0%,#f5f3ff 55%,#ecfeff 100%)",
           }}
         >
           {paymentDashboardLoading && !student ? (
@@ -884,12 +962,14 @@ export default function FeePayment() {
               <Grid item xs={12} md="auto">
                 <Avatar
                   src={student.photo || undefined}
+                  variant="rounded"
                   sx={{
                     width: 48,
                     height: 48,
+                    borderRadius: R,
                     fontSize: "15px",
                     fontWeight: 800,
-                    background: "linear-gradient(135deg, #6366f1, #ec4899)",
+                    background: "linear-gradient(135deg,#6366f1,#ec4899)",
                     border: "2px solid #fff",
                     boxShadow: "0 2px 8px rgba(99,102,241,0.3)",
                   }}
@@ -901,23 +981,13 @@ export default function FeePayment() {
               <Grid item xs={6} sm={3} md={2.6}>
                 <Typography sx={{ fontSize: "11px", color: "#475569" }}>
                   <b>Name:</b>{" "}
-                  <Box component="span" sx={{ fontWeight: 800, color: "#ea580c" }}>
-                    {student.name}
-                  </Box>
+                  <Box component="span" sx={{ fontWeight: 800, color: "#ea580c" }}>{student.name}</Box>
                 </Typography>
-                <Typography sx={{ fontSize: "10.8px", color: "#475569" }}>
-                  <b>Roll No:</b> {student.rollNo || "-"}
-                </Typography>
-                <Typography sx={{ fontSize: "10.8px", color: "#475569" }}>
-                  <b>Admission No:</b> {student.admissionNo || "-"}
-                </Typography>
+                <Typography sx={{ fontSize: "10.8px", color: "#475569" }}><b>Roll No:</b> {student.rollNo || "-"}</Typography>
+                <Typography sx={{ fontSize: "10.8px", color: "#475569" }}><b>Admission No:</b> {student.admissionNo || "-"}</Typography>
                 <Typography sx={{ fontSize: "10.8px", color: "#475569" }}>
                   <b>Student Type:</b>{" "}
-                  <Chip
-                    size="small"
-                    label={student.studentType || "NONE"}
-                    sx={{ height: 17, fontSize: "9.5px", fontWeight: 700, bgcolor: "#e0e7ff", color: "#4338ca" }}
-                  />
+                  <Chip size="small" label={student.studentType || "NONE"} sx={{ height: 17, fontSize: "9.5px", fontWeight: 700, bgcolor: "#e0e7ff", color: "#4338ca", borderRadius: R }} />
                 </Typography>
               </Grid>
 
@@ -926,43 +996,33 @@ export default function FeePayment() {
                   <b>Class:</b>{" "}
                   <Box component="span" sx={{ fontWeight: 700, color: "#7c3aed" }}>{student.className || "-"}</Box>
                 </Typography>
-                <Typography sx={{ fontSize: "10.8px", color: "#475569" }}>
-                  <b>Section:</b> {student.section || "-"}
-                </Typography>
-                <Typography sx={{ fontSize: "10.8px", color: "#475569" }}>
-                  <b>Father:</b> {student.fatherName || "-"}
-                </Typography>
+                <Typography sx={{ fontSize: "10.8px", color: "#475569" }}><b>Section:</b> {student.section || "-"}</Typography>
+                <Typography sx={{ fontSize: "10.8px", color: "#475569" }}><b>Father:</b> {student.fatherName || "-"}</Typography>
               </Grid>
 
               <Grid item xs={6} sm={3} md={2.6}>
-                <Typography sx={{ fontSize: "10.8px", color: "#475569" }}>
-                  <b>Contact:</b> {student.contactNo || "-"}
-                </Typography>
+                <Typography sx={{ fontSize: "10.8px", color: "#475569" }}><b>Contact:</b> {student.contactNo || "-"}</Typography>
                 <Typography sx={{ fontSize: "11px", color: "#475569" }}>
                   <b>Amount Left:</b>{" "}
                   <Box
                     component="span"
                     sx={{
                       fontWeight: 800,
-                      color: (summary.amountLeft || 0) > 0 ? "#dc2626" : "#059669",
-                      bgcolor: (summary.amountLeft || 0) > 0 ? "#fee2e2" : "#dcfce7",
+                      color: amountLeft > 0 ? "#dc2626" : "#059669",
+                      bgcolor: amountLeft > 0 ? "#fee2e2" : "#dcfce7",
                       px: 0.7,
                       py: 0.1,
-                      borderRadius: "4px",
+                      borderRadius: R,
                     }}
                   >
-                    {Number(summary.amountLeft || 0).toLocaleString("en-IN")}
+                    {amountLeft.toLocaleString("en-IN")}
                   </Box>
                 </Typography>
-                <Typography sx={{ fontSize: "10.8px", color: "#475569" }}>
-                  <b>Folio No:</b> {student.folioNo || student.admissionNo || "-"}
-                </Typography>
+                <Typography sx={{ fontSize: "10.8px", color: "#475569" }}><b>Folio No:</b> {student.folioNo || student.admissionNo || "-"}</Typography>
               </Grid>
 
               <Grid item xs={6} sm={3} md={2.6}>
-                <Typography sx={{ fontSize: "10.8px", color: "#475569" }}>
-                  <b>Address:</b> {student.address || "-"}
-                </Typography>
+                <Typography sx={{ fontSize: "10.8px", color: "#475569" }}><b>Address:</b> {student.address || "-"}</Typography>
               </Grid>
 
               <Grid item xs={12} md="auto" sx={{ ml: "auto" }}>
@@ -972,14 +1032,7 @@ export default function FeePayment() {
                   disabled={paymentDashboardLoading}
                   startIcon={paymentDashboardLoading ? <CircularProgress size={12} color="inherit" /> : <Refresh sx={{ fontSize: 14 }} />}
                   onClick={() => reloadDashboard()}
-                  sx={{
-                    height: 28,
-                    fontSize: "10.5px",
-                    fontWeight: 700,
-                    textTransform: "none",
-                    borderRadius: "5px",
-                    background: "linear-gradient(135deg, #f97316, #ea580c)",
-                  }}
+                  sx={gradBtn(GRAD.orange, { height: 28 })}
                 >
                   Refresh
                 </Button>
@@ -989,45 +1042,30 @@ export default function FeePayment() {
         </Card>
       )}
 
-      {/* ═══ 3. MAIN 2-COLUMN WORKSPACE (Left: Assign Group + Fee Payment | Right: Adjusted Fee + Fee Details) ═══ */}
+      {!selectedStudentId && (
+        <Alert severity="info" sx={{ mb: 1.4, fontSize: "11px", py: 0, borderRadius: R, animation: "fpFade .3s ease both" }}>
+          Search and pick a student above to see fees, receipts and adjustments.
+        </Alert>
+      )}
+
+      {/* ═══ 3. MAIN 2-COLUMN WORKSPACE ═══ */}
       <Grid container spacing={1.5} alignItems="flex-start">
-        {/* ─── LEFT COLUMN ────────────────────────────────────────────────── */}
+        {/* ─── LEFT COLUMN ─── */}
         <Grid item xs={12} lg={5.6}>
           <Stack spacing={1.4}>
             {/* Collapsible Assign Fee Group */}
-            <Card elevation={0} sx={{ borderRadius: "6px", border: "1px solid #e2e8f0", overflow: "hidden", boxShadow: "0 3px 12px rgba(15,23,42,0.04)" }}>
-              <Box
-                onClick={() => setAssignGroupOpen((v) => !v)}
-                sx={{
-                  px: 1.5,
-                  py: 0.85,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  background: "linear-gradient(90deg, #7c3aed 0%, #a855f7 55%, #ec4899 100%)",
-                  color: "#fff",
-                  userSelect: "none",
-                }}
-              >
-                <Stack direction="row" spacing={0.7} alignItems="center">
-                  {assignGroupOpen ? <ExpandMore sx={{ fontSize: 17 }} /> : <ChevronRight sx={{ fontSize: 17 }} />}
-                  <Typography sx={{ fontSize: "12px", fontWeight: 800 }}>Assign Fee Group</Typography>
-                </Stack>
-                {student && (
-                  <Chip
-                    size="small"
-                    label={`${availableGroups.filter((g) => !g.alreadyAssigned).length} available`}
-                    sx={{ height: 18, fontSize: "9.5px", fontWeight: 700, bgcolor: "rgba(255,255,255,0.2)", color: "#fff" }}
-                  />
-                )}
-              </Box>
-              <Collapse in={assignGroupOpen}>
+            <Card elevation={0} sx={cardSx("#a855f7")}>
+              <PanelHeader
+                open={assignGroupOpen}
+                onToggle={() => setAssignGroupOpen((v) => !v)}
+                title="Assign Fee Group"
+                gradient="linear-gradient(90deg,#7c3aed 0%,#a855f7 55%,#ec4899 100%)"
+                chip={student ? <Chip size="small" label={`${availableGroups.filter((g) => !g.alreadyAssigned).length} available`} sx={whiteChipSx} /> : null}
+              />
+              <Collapse in={assignGroupOpen} timeout={280}>
                 <Box sx={{ p: 1.4, bgcolor: "#fff" }}>
                   {!student ? (
-                    <Typography sx={{ fontSize: "11px", color: "#94a3b8" }}>
-                      Select a student above to assign fee groups.
-                    </Typography>
+                    <Typography sx={{ fontSize: "11px", color: "#94a3b8" }}>Select a student above to assign fee groups.</Typography>
                   ) : (
                     <Stack direction="row" spacing={1} alignItems="center">
                       <Autocomplete
@@ -1048,7 +1086,7 @@ export default function FeePayment() {
                               <b>{opt.name}</b> · {opt.feeTerm} ({inr(opt.totalAmount)})
                             </Box>
                             {opt.alreadyAssigned && (
-                              <Chip size="small" label="Assigned" sx={{ height: 17, fontSize: "9px", bgcolor: "#dcfce7", color: "#15803d" }} />
+                              <Chip size="small" label="Assigned" sx={{ height: 17, fontSize: "9px", bgcolor: "#dcfce7", color: "#15803d", borderRadius: R }} />
                             )}
                           </li>
                         )}
@@ -1059,7 +1097,7 @@ export default function FeePayment() {
                               key={opt._id}
                               size="small"
                               label={`${opt.feeTerm}`}
-                              sx={{ height: 20, fontSize: "10px", fontWeight: 700, bgcolor: "#f3e8ff", color: "#7e22ce" }}
+                              sx={{ height: 20, fontSize: "10px", fontWeight: 700, bgcolor: "#f3e8ff", color: "#7e22ce", borderRadius: R }}
                             />
                           ))
                         }
@@ -1068,12 +1106,7 @@ export default function FeePayment() {
                             {...params}
                             placeholder="Please select Fee Group!"
                             sx={{
-                              "& .MuiOutlinedInput-root": {
-                                borderRadius: "6px",
-                                fontSize: "11px",
-                                py: "2px",
-                                bgcolor: "#fff",
-                              },
+                              "& .MuiOutlinedInput-root": { borderRadius: R, fontSize: "11px", py: "2px", bgcolor: "#fff", "& fieldset": { borderColor: "#d8b4fe" } },
                             }}
                           />
                         )}
@@ -1084,16 +1117,7 @@ export default function FeePayment() {
                         disabled={paymentActionSaving || selectedGroupsToAssign.length === 0}
                         onClick={handleAssignGroups}
                         startIcon={<Add sx={{ fontSize: 15 }} />}
-                        sx={{
-                          height: 34,
-                          px: 1.6,
-                          fontSize: "11px",
-                          fontWeight: 700,
-                          textTransform: "none",
-                          borderRadius: "6px",
-                          flexShrink: 0,
-                          background: "linear-gradient(135deg, #f97316, #ea580c)",
-                        }}
+                        sx={gradBtn(GRAD.orange, { height: 34, px: 1.6, fontSize: "11px", flexShrink: 0 })}
                       >
                         Add
                       </Button>
@@ -1104,35 +1128,18 @@ export default function FeePayment() {
             </Card>
 
             {/* FEE PAYMENT RECEIPTS CARD */}
-            <Card elevation={0} sx={{ borderRadius: "6px", border: "1px solid #e2e8f0", p: 1.4, bgcolor: "#fff", boxShadow: "0 4px 14px rgba(15,23,42,0.04)" }}>
+            <Card elevation={0} sx={{ ...cardSx("#10b981"), p: 1.4 }}>
               <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={0.8} sx={{ mb: 1.2 }}>
                 <Stack direction="row" spacing={0.8} alignItems="center">
-                  <Typography sx={{ fontSize: "12px", fontWeight: 800, color: "#ea580c", letterSpacing: "0.03em" }}>
-                    FEE PAYMENT
-                  </Typography>
+                  <Typography sx={{ fontSize: "12px", fontWeight: 800, color: "#059669", letterSpacing: "0.03em" }}>RECEIPTS</Typography>
                   {sortedReceipts.length > 0 && (
-                    <Chip size="small" label={`${sortedReceipts.length} receipt(s)`} sx={{ height: 19, fontSize: "10px", fontWeight: 700, bgcolor: "#ecfdf5", color: "#047857" }} />
+                    <Chip size="small" label={`${sortedReceipts.length} receipt(s)`} sx={{ height: 19, fontSize: "10px", fontWeight: 700, bgcolor: "#ecfdf5", color: "#047857", borderRadius: R }} />
                   )}
                 </Stack>
 
                 {student && (
                   <Stack direction="row" spacing={0.7} flexWrap="wrap" useFlexGap>
-                    <Button
-                      size="small"
-                      variant="contained"
-                      startIcon={<Inventory2 sx={{ fontSize: 13 }} />}
-                      onClick={handleOpenInventoryBalance}
-                      sx={{
-                        height: 26,
-                        px: 1.1,
-                        fontSize: "10.3px",
-                        fontWeight: 700,
-                        textTransform: "none",
-                        borderRadius: "5px",
-                        background: "linear-gradient(135deg, #0284c7, #06b6d4)",
-                        boxShadow: "none",
-                      }}
-                    >
+                    <Button size="small" variant="contained" startIcon={<Inventory2 sx={{ fontSize: 13 }} />} onClick={handleOpenInventoryBalance} sx={gradBtn(GRAD.sky)}>
                       Check Inventory Balance
                     </Button>
                     <Button
@@ -1140,16 +1147,7 @@ export default function FeePayment() {
                       variant="contained"
                       startIcon={<Payment sx={{ fontSize: 13 }} />}
                       onClick={() => setCollectOpen(true)}
-                      sx={{
-                        height: 26,
-                        px: 1.2,
-                        fontSize: "10.3px",
-                        fontWeight: 700,
-                        textTransform: "none",
-                        borderRadius: "5px",
-                        background: "linear-gradient(135deg, #f97316, #ea580c)",
-                        boxShadow: "0 2px 6px rgba(249,115,22,0.28)",
-                      }}
+                      sx={gradBtn(GRAD.orange, { px: 1.2, boxShadow: "0 2px 6px rgba(249,115,22,0.28)" })}
                     >
                       Proceed To Payment
                     </Button>
@@ -1157,17 +1155,14 @@ export default function FeePayment() {
                 )}
               </Stack>
 
-              <TableContainer sx={{ border: "1px solid #e2e8f0", borderRadius: "6px" }}>
+              <TableContainer className="fp-scroll" sx={tableBox}>
                 <Table size="small">
                   <TableHead>
-                    <TableRow sx={{ "& th": { fontSize: "10.5px", fontWeight: 700, bgcolor: "#f8fafc", color: "#334155", py: 0.75, whiteSpace: "nowrap" } }}>
+                    <TableRow sx={headCells("linear-gradient(90deg,#ecfdf5,#eff6ff)")}>
                       <TableCell sx={{ width: 30, px: 0.6 }} />
                       <TableCell>Receipt No</TableCell>
                       <TableCell>User</TableCell>
-                      <TableCell
-                        sx={{ cursor: "pointer" }}
-                        onClick={() => setReceiptSortDir((d) => (d === "desc" ? "asc" : "desc"))}
-                      >
+                      <TableCell sx={sortableTh} onClick={() => setReceiptSortDir((d) => (d === "desc" ? "asc" : "desc"))}>
                         Amount Paid <UnfoldMore sx={{ fontSize: 12, verticalAlign: "middle", color: receiptSortDir ? "#4f46e5" : "#94a3b8" }} />
                       </TableCell>
                       <TableCell>Fee Discount</TableCell>
@@ -1178,58 +1173,27 @@ export default function FeePayment() {
                   <TableBody>
                     {pagedReceipts.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={7}><EmptyBox text="No Data" /></TableCell>
+                        <TableCell colSpan={7}><EmptyBox text="No receipts yet" /></TableCell>
                       </TableRow>
                     ) : (
-                      pagedReceipts.map((rec) => {
+                      pagedReceipts.map((rec, ri) => {
                         const isExp = Boolean(expandedReceipts[rec._id]);
                         return (
                           <Fragment key={rec._id}>
-                            <TableRow hover sx={{ "& td": { fontSize: "10.8px", py: 0.6, whiteSpace: "nowrap" } }}>
+                            <TableRow hover sx={{ bgcolor: ri % 2 ? "#fafffe" : "#fff", transition: ease, "& td": { fontSize: "10.8px", py: 0.6, whiteSpace: "nowrap" } }}>
                               <TableCell sx={{ px: 0.6 }}>
-                                <IconButton
-                                  size="small"
-                                  onClick={() => setExpandedReceipts((p) => ({ ...p, [rec._id]: !p[rec._id] }))}
-                                  sx={{
-                                    width: 19,
-                                    height: 19,
-                                    borderRadius: "4px",
-                                    border: "1px solid #fdba74",
-                                    color: "#ea580c",
-                                    bgcolor: isExp ? "#ffedd5" : "#fff7ed",
-                                  }}
-                                >
+                                <IconButton size="small" onClick={() => setExpandedReceipts((p) => ({ ...p, [rec._id]: !p[rec._id] }))} sx={expandBtnSx(isExp)}>
                                   {isExp ? <Remove sx={{ fontSize: 12 }} /> : <Add sx={{ fontSize: 12 }} />}
                                 </IconButton>
                               </TableCell>
                               <TableCell sx={{ fontWeight: 800, color: "#4338ca" }}>{rec.receiptNo}</TableCell>
                               <TableCell sx={{ color: "#475569", fontWeight: 600 }}>{rec.collectedByUser || "ADMIN"}</TableCell>
-                              <TableCell sx={{ fontWeight: 800, color: "#059669" }}>
-                                {Number(rec.amountPaid || 0).toLocaleString("en-IN")}
-                              </TableCell>
-                              <TableCell sx={{ color: "#7c3aed", fontWeight: 600 }}>
-                                {Number(rec.feeDiscount || 0).toLocaleString("en-IN")}
-                              </TableCell>
+                              <TableCell sx={{ fontWeight: 800, color: "#059669" }}>{Number(rec.amountPaid || 0).toLocaleString("en-IN")}</TableCell>
+                              <TableCell sx={{ color: "#7c3aed", fontWeight: 600 }}>{Number(rec.feeDiscount || 0).toLocaleString("en-IN")}</TableCell>
                               <TableCell>{fmtDate(rec.datePaid)}</TableCell>
                               <TableCell align="center">
                                 <Stack direction="row" spacing={0.5} justifyContent="center">
-                                  <Button
-                                    size="small"
-                                    variant="outlined"
-                                    onClick={() => setEditReceipt(rec)}
-                                    sx={{
-                                      minWidth: 0,
-                                      px: 0.85,
-                                      py: 0.1,
-                                      fontSize: "10px",
-                                      fontWeight: 700,
-                                      textTransform: "none",
-                                      borderRadius: "4px",
-                                      color: "#15803d",
-                                      borderColor: "#86efac",
-                                      bgcolor: "#f0fdf4",
-                                    }}
-                                  >
+                                  <Button size="small" variant="outlined" onClick={() => setEditReceipt(rec)} sx={outlineBtn("#15803d", "#86efac", "#f0fdf4")}>
                                     Edit
                                   </Button>
                                   <Button
@@ -1245,45 +1209,18 @@ export default function FeePayment() {
                                         color: "#dc2626",
                                       })
                                     }
-                                    sx={{
-                                      minWidth: 0,
-                                      px: 0.85,
-                                      py: 0.1,
-                                      fontSize: "10px",
-                                      fontWeight: 700,
-                                      textTransform: "none",
-                                      borderRadius: "4px",
-                                      bgcolor: "#ef4444",
-                                      boxShadow: "none",
-                                      "&:hover": { bgcolor: "#dc2626" },
-                                    }}
+                                    sx={{ ...outlineBtn("#fff", "#ef4444", "#ef4444"), boxShadow: "none", "&:hover": { bgcolor: "#dc2626" } }}
                                   >
                                     Delete
                                   </Button>
-                                  <Button
-                                    size="small"
-                                    variant="outlined"
-                                    onClick={() => setPrintReceipt(rec)}
-                                    sx={{
-                                      minWidth: 0,
-                                      px: 0.85,
-                                      py: 0.1,
-                                      fontSize: "10px",
-                                      fontWeight: 700,
-                                      textTransform: "none",
-                                      borderRadius: "4px",
-                                      color: "#0284c7",
-                                      borderColor: "#7dd3fc",
-                                      bgcolor: "#f0f9ff",
-                                    }}
-                                  >
+                                  <Button size="small" variant="outlined" onClick={() => setPrintReceipt(rec)} sx={outlineBtn("#0284c7", "#7dd3fc", "#f0f9ff")}>
                                     Print
                                   </Button>
                                 </Stack>
                               </TableCell>
                             </TableRow>
                             {isExp && (
-                              <TableRow sx={{ bgcolor: "#fafbff" }}>
+                              <TableRow sx={{ bgcolor: "#f8fafc" }}>
                                 <TableCell colSpan={7} sx={{ py: 0.9, px: 1.5 }}>
                                   <Stack spacing={0.6}>
                                     <Stack direction="row" spacing={1.2} flexWrap="wrap" useFlexGap sx={{ fontSize: "10.3px", color: "#475569" }}>
@@ -1299,7 +1236,7 @@ export default function FeePayment() {
                                             key={ai}
                                             size="small"
                                             label={`${a.groupName} (${a.term}): Paid ${inr(a.paidAmount)}${a.discountAmount > 0 ? ` · Disc ${inr(a.discountAmount)}` : ""}`}
-                                            sx={{ height: 20, fontSize: "10px", fontWeight: 600, bgcolor: "#eef2ff", color: "#3730a3" }}
+                                            sx={{ height: 20, fontSize: "10px", fontWeight: 600, bgcolor: "#eef2ff", color: "#3730a3", borderRadius: R }}
                                           />
                                         ))}
                                       </Stack>
@@ -1325,8 +1262,8 @@ export default function FeePayment() {
                     page={receiptPage}
                     onChange={(_, p) => setReceiptPage(p)}
                     sx={{
-                      "& .MuiPaginationItem-root": { fontSize: "10.5px", minWidth: 24, height: 24 },
-                      "& .Mui-selected": { bgcolor: "#f97316 !important", color: "#fff" },
+                      "& .MuiPaginationItem-root": { fontSize: "10.5px", minWidth: 24, height: 24, borderRadius: R },
+                      "& .Mui-selected": { bgcolor: "#10b981 !important", color: "#fff" },
                     }}
                   />
                 </Stack>
@@ -1335,43 +1272,24 @@ export default function FeePayment() {
           </Stack>
         </Grid>
 
-        {/* ─── RIGHT COLUMN ───────────────────────────────────────────────── */}
+        {/* ─── RIGHT COLUMN ─── */}
         <Grid item xs={12} lg={6.4}>
           <Stack spacing={1.4}>
             {/* Collapsible Adjusted Fee Details */}
-            <Card elevation={0} sx={{ borderRadius: "6px", border: "1px solid #e2e8f0", overflow: "hidden", boxShadow: "0 3px 12px rgba(15,23,42,0.04)" }}>
-              <Box
-                onClick={() => setAdjustedOpen((v) => !v)}
-                sx={{
-                  px: 1.5,
-                  py: 0.85,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  background: "linear-gradient(90deg, #0d9488 0%, #0284c7 55%, #4f46e5 100%)",
-                  color: "#fff",
-                  userSelect: "none",
-                }}
-              >
-                <Stack direction="row" spacing={0.7} alignItems="center">
-                  {adjustedOpen ? <ExpandMore sx={{ fontSize: 17 }} /> : <ChevronRight sx={{ fontSize: 17 }} />}
-                  <Typography sx={{ fontSize: "12px", fontWeight: 800 }}>Adjusted Fee Details</Typography>
-                </Stack>
-                {adjustments.length > 0 && (
-                  <Chip
-                    size="small"
-                    label={`${adjustments.length} item(s)`}
-                    sx={{ height: 18, fontSize: "9.5px", fontWeight: 700, bgcolor: "rgba(255,255,255,0.2)", color: "#fff" }}
-                  />
-                )}
-              </Box>
-              <Collapse in={adjustedOpen}>
+            <Card elevation={0} sx={cardSx("#0284c7")}>
+              <PanelHeader
+                open={adjustedOpen}
+                onToggle={() => setAdjustedOpen((v) => !v)}
+                title="Adjusted Fee Details"
+                gradient="linear-gradient(90deg,#0d9488 0%,#0284c7 55%,#4f46e5 100%)"
+                chip={adjustments.length > 0 ? <Chip size="small" label={`${adjustments.length} item(s)`} sx={whiteChipSx} /> : null}
+              />
+              <Collapse in={adjustedOpen} timeout={280}>
                 <Box sx={{ p: 1.2, bgcolor: "#fff" }}>
-                  <TableContainer sx={{ border: "1px solid #e2e8f0", borderRadius: "6px" }}>
+                  <TableContainer className="fp-scroll" sx={tableBox}>
                     <Table size="small">
                       <TableHead>
-                        <TableRow sx={{ "& th": { fontSize: "10.5px", fontWeight: 700, bgcolor: "#f8fafc", color: "#334155", py: 0.7 } }}>
+                        <TableRow sx={headCells("linear-gradient(90deg,#f0fdfa,#eff6ff)")}>
                           <TableCell>Fee Term</TableCell>
                           <TableCell>Fee Type</TableCell>
                           <TableCell>Adjusted Fee</TableCell>
@@ -1382,7 +1300,7 @@ export default function FeePayment() {
                       <TableBody>
                         {adjustments.length === 0 ? (
                           <TableRow>
-                            <TableCell colSpan={5}><EmptyBox text="No Data" /></TableCell>
+                            <TableCell colSpan={5}><EmptyBox text="No adjustments" /></TableCell>
                           </TableRow>
                         ) : (
                           adjustments.map((adj) => (
@@ -1397,6 +1315,7 @@ export default function FeePayment() {
                                     height: 19,
                                     fontSize: "10px",
                                     fontWeight: 700,
+                                    borderRadius: R,
                                     bgcolor: adj.adjustmentType === "Debit" ? "#fee2e2" : "#dcfce7",
                                     color: adj.adjustmentType === "Debit" ? "#b91c1c" : "#15803d",
                                   }}
@@ -1407,7 +1326,6 @@ export default function FeePayment() {
                                 <Button
                                   size="small"
                                   variant="outlined"
-                                  color="error"
                                   onClick={() =>
                                     setConfirmState({
                                       type: "delete-adjustment",
@@ -1418,7 +1336,7 @@ export default function FeePayment() {
                                       color: "#dc2626",
                                     })
                                   }
-                                  sx={{ minWidth: 0, px: 0.8, py: 0.1, fontSize: "10px", fontWeight: 700, textTransform: "none" }}
+                                  sx={outlineBtn("#dc2626", "#fca5a5", "#fef2f2")}
                                 >
                                   Remove
                                 </Button>
@@ -1434,30 +1352,11 @@ export default function FeePayment() {
             </Card>
 
             {/* FEE DETAILS CARD */}
-            <Card elevation={0} sx={{ borderRadius: "6px", border: "1px solid #e2e8f0", p: 1.4, bgcolor: "#fff", boxShadow: "0 4px 14px rgba(15,23,42,0.04)" }}>
-              <Typography sx={{ fontSize: "12px", fontWeight: 800, color: "#ea580c", letterSpacing: "0.03em", mb: 0.9 }}>
-                FEE DETAILS
-              </Typography>
+            <Card elevation={0} sx={{ ...cardSx("#ec4899"), p: 1.4 }}>
+              <Typography sx={{ fontSize: "12px", fontWeight: 800, color: "#be185d", letterSpacing: "0.03em", mb: 0.9 }}>FEE DETAILS</Typography>
 
-              {/* 5 Toolbar Buttons matching screenshots */}
               <Stack direction="row" spacing={0.7} flexWrap="wrap" useFlexGap sx={{ mb: 1.2 }}>
-                <Button
-                  size="small"
-                  variant="contained"
-                  disabled={!student}
-                  startIcon={<Download sx={{ fontSize: 13 }} />}
-                  onClick={() => setFeeCardOpen(true)}
-                  sx={{
-                    height: 26,
-                    px: 1.1,
-                    fontSize: "10.3px",
-                    fontWeight: 700,
-                    textTransform: "none",
-                    borderRadius: "5px",
-                    background: "linear-gradient(135deg, #4f46e5, #6366f1)",
-                    boxShadow: "none",
-                  }}
-                >
+                <Button size="small" variant="contained" disabled={!student} startIcon={<Download sx={{ fontSize: 13 }} />} onClick={() => setFeeCardOpen(true)} sx={gradBtn(GRAD.indigo)}>
                   Fee Card
                 </Button>
                 <Button
@@ -1474,16 +1373,7 @@ export default function FeePayment() {
                       color: "#d97706",
                     })
                   }
-                  sx={{
-                    height: 26,
-                    px: 1.1,
-                    fontSize: "10.3px",
-                    fontWeight: 700,
-                    textTransform: "none",
-                    borderRadius: "5px",
-                    background: "linear-gradient(135deg, #f59e0b, #ea580c)",
-                    boxShadow: "none",
-                  }}
+                  sx={gradBtn(GRAD.amber)}
                 >
                   Purge Transport
                 </Button>
@@ -1501,16 +1391,7 @@ export default function FeePayment() {
                       color: "#9333ea",
                     })
                   }
-                  sx={{
-                    height: 26,
-                    px: 1.1,
-                    fontSize: "10.3px",
-                    fontWeight: 700,
-                    textTransform: "none",
-                    borderRadius: "5px",
-                    background: "linear-gradient(135deg, #9333ea, #ec4899)",
-                    boxShadow: "none",
-                  }}
+                  sx={gradBtn(GRAD.purple)}
                 >
                   Purge Hostel
                 </Button>
@@ -1520,16 +1401,7 @@ export default function FeePayment() {
                   disabled={!student || feeDetails.length === 0}
                   startIcon={<Tune sx={{ fontSize: 13 }} />}
                   onClick={() => setAdjustmentOpen(true)}
-                  sx={{
-                    height: 26,
-                    px: 1.1,
-                    fontSize: "10.3px",
-                    fontWeight: 700,
-                    textTransform: "none",
-                    borderRadius: "5px",
-                    background: "linear-gradient(135deg, #0d9488, #10b981)",
-                    boxShadow: "none",
-                  }}
+                  sx={gradBtn(GRAD.teal)}
                 >
                   Fee Adjustment
                 </Button>
@@ -1547,26 +1419,16 @@ export default function FeePayment() {
                       color: "#dc2626",
                     })
                   }
-                  sx={{
-                    height: 26,
-                    px: 1.1,
-                    fontSize: "10.3px",
-                    fontWeight: 700,
-                    textTransform: "none",
-                    borderRadius: "5px",
-                    background: "linear-gradient(135deg, #ef4444, #e11d48)",
-                    boxShadow: "none",
-                  }}
+                  sx={gradBtn(GRAD.red)}
                 >
                   Purge All Fee Groups
                 </Button>
               </Stack>
 
-              {/* Fee Details Table */}
-              <TableContainer sx={{ maxHeight: 460, border: "1px solid #e2e8f0", borderRadius: "6px" }}>
+              <TableContainer className="fp-scroll" sx={{ maxHeight: 460, ...tableBox }}>
                 <Table size="small" stickyHeader>
                   <TableHead>
-                    <TableRow sx={{ "& th": { fontSize: "10.5px", fontWeight: 700, bgcolor: "#f8fafc", color: "#334155", py: 0.75, whiteSpace: "nowrap" } }}>
+                    <TableRow sx={headCells("linear-gradient(90deg,#fdf2f8,#eef2ff)")}>
                       <TableCell sx={{ width: 30, px: 0.6 }} />
                       <TableCell>Pay Status</TableCell>
                       <TableCell>Group</TableCell>
@@ -1586,28 +1448,25 @@ export default function FeePayment() {
                       </TableRow>
                     ) : feeDetails.length === 0 ? (
                       <TableRow>
-                        <TableCell colSpan={8}><EmptyBox text="No Data" /></TableCell>
+                        <TableCell colSpan={8}><EmptyBox text="No fee details" /></TableCell>
                       </TableRow>
                     ) : (
-                      feeDetails.map((row) => {
+                      feeDetails.map((row, ri) => {
                         const isExp = Boolean(expandedDetails[row._id]);
                         const stStyle = PAY_STATUS_STYLE[row.payStatus] || PAY_STATUS_STYLE["UN-PAID"];
                         return (
                           <Fragment key={row._id}>
-                            <TableRow hover sx={{ "& td": { fontSize: "10.6px", py: 0.6, whiteSpace: "nowrap" } }}>
+                            <TableRow
+                              hover
+                              sx={{
+                                bgcolor: ri % 2 ? "#fffafd" : "#fff",
+                                boxShadow: `inset 3px 0 0 ${stStyle.border}`,
+                                transition: ease,
+                                "& td": { fontSize: "10.6px", py: 0.6, whiteSpace: "nowrap" },
+                              }}
+                            >
                               <TableCell sx={{ px: 0.6 }}>
-                                <IconButton
-                                  size="small"
-                                  onClick={() => setExpandedDetails((p) => ({ ...p, [row._id]: !p[row._id] }))}
-                                  sx={{
-                                    width: 19,
-                                    height: 19,
-                                    borderRadius: "4px",
-                                    border: "1px solid #fdba74",
-                                    color: "#ea580c",
-                                    bgcolor: isExp ? "#ffedd5" : "#fff7ed",
-                                  }}
-                                >
+                                <IconButton size="small" onClick={() => setExpandedDetails((p) => ({ ...p, [row._id]: !p[row._id] }))} sx={expandBtnSx(isExp)}>
                                   {isExp ? <Remove sx={{ fontSize: 12 }} /> : <Add sx={{ fontSize: 12 }} />}
                                 </IconButton>
                               </TableCell>
@@ -1615,31 +1474,15 @@ export default function FeePayment() {
                                 <Chip
                                   size="small"
                                   label={row.payStatus}
-                                  sx={{
-                                    height: 19,
-                                    fontSize: "9.5px",
-                                    fontWeight: 800,
-                                    bgcolor: stStyle.bg,
-                                    color: stStyle.color,
-                                    border: `1px solid ${stStyle.border}`,
-                                  }}
+                                  sx={{ height: 19, fontSize: "9.5px", fontWeight: 800, borderRadius: R, bgcolor: stStyle.bg, color: stStyle.color, border: `1px solid ${stStyle.border}` }}
                                 />
                               </TableCell>
                               <TableCell sx={{ fontWeight: 700, color: "#1e293b" }}>{row.groupName}</TableCell>
                               <TableCell>
-                                <Chip
-                                  size="small"
-                                  label={row.term}
-                                  sx={{ height: 18, fontSize: "9.8px", fontWeight: 700, bgcolor: "#eef2ff", color: "#4338ca" }}
-                                />
+                                <Chip size="small" label={row.term} sx={{ height: 18, fontSize: "9.8px", fontWeight: 700, bgcolor: "#eef2ff", color: "#4338ca", borderRadius: R }} />
                               </TableCell>
-                              <TableCell align="right" sx={{ fontWeight: 700 }}>
-                                {Number(row.totalFee || 0).toLocaleString("en-IN")}
-                              </TableCell>
-                              <TableCell
-                                align="right"
-                                sx={{ fontWeight: 800, color: row.feeBalance > 0 ? "#dc2626" : "#059669" }}
-                              >
+                              <TableCell align="right" sx={{ fontWeight: 700 }}>{Number(row.totalFee || 0).toLocaleString("en-IN")}</TableCell>
+                              <TableCell align="right" sx={{ fontWeight: 800, color: row.feeBalance > 0 ? "#dc2626" : "#059669" }}>
                                 {Number(row.feeBalance || 0).toLocaleString("en-IN")}
                               </TableCell>
                               <TableCell sx={{ color: "#64748b" }}>{fmtDate(row.dueDate)}</TableCell>
@@ -1665,19 +1508,7 @@ export default function FeePayment() {
                                             color: "#ea580c",
                                           })
                                         }
-                                        sx={{
-                                          minWidth: 0,
-                                          px: 0.75,
-                                          py: 0.1,
-                                          fontSize: "9.8px",
-                                          fontWeight: 700,
-                                          textTransform: "none",
-                                          borderRadius: "4px",
-                                          color: "#ea580c",
-                                          borderColor: "#fdba74",
-                                          bgcolor: "#fff7ed",
-                                          "& .MuiButton-startIcon": { mr: 0.3 },
-                                        }}
+                                        sx={{ ...outlineBtn("#ea580c", "#fdba74", "#fff7ed"), "& .MuiButton-startIcon": { mr: 0.3 } }}
                                       >
                                         Remove
                                       </Button>
@@ -1688,19 +1519,7 @@ export default function FeePayment() {
                                         variant="outlined"
                                         startIcon={<CalendarMonth sx={{ fontSize: "11px !important" }} />}
                                         onClick={() => setDueDateTarget(row)}
-                                        sx={{
-                                          minWidth: 0,
-                                          px: 0.75,
-                                          py: 0.1,
-                                          fontSize: "9.8px",
-                                          fontWeight: 700,
-                                          textTransform: "none",
-                                          borderRadius: "4px",
-                                          color: "#334155",
-                                          borderColor: "#cbd5e1",
-                                          bgcolor: "#f8fafc",
-                                          "& .MuiButton-startIcon": { mr: 0.3 },
-                                        }}
+                                        sx={{ ...outlineBtn("#4f46e5", "#c7d2fe", "#eef2ff"), "& .MuiButton-startIcon": { mr: 0.3 } }}
                                       >
                                         Set Due Date
                                       </Button>
@@ -1710,7 +1529,7 @@ export default function FeePayment() {
                               </TableCell>
                             </TableRow>
                             {isExp && (
-                              <TableRow sx={{ bgcolor: "#fafbff" }}>
+                              <TableRow sx={{ bgcolor: "#f8fafc" }}>
                                 <TableCell colSpan={8} sx={{ py: 0.85, px: 1.5 }}>
                                   <Stack spacing={0.6}>
                                     <Stack direction="row" spacing={1.2} flexWrap="wrap" useFlexGap sx={{ fontSize: "10.3px", color: "#475569" }}>
@@ -1725,7 +1544,7 @@ export default function FeePayment() {
                                           key={idx}
                                           size="small"
                                           label={`${it.feeType}: ${inr(it.amount)}`}
-                                          sx={{ height: 20, fontSize: "10px", fontWeight: 600, bgcolor: "#f0f9ff", color: "#0369a1", border: "1px solid #bae6fd" }}
+                                          sx={{ height: 20, fontSize: "10px", fontWeight: 600, bgcolor: "#f0f9ff", color: "#0369a1", border: "1px solid #bae6fd", borderRadius: R }}
                                         />
                                       ))}
                                     </Stack>
@@ -1770,11 +1589,7 @@ export default function FeePayment() {
         school={school}
         summary={summary}
       />
-      <FeeCardDialog
-        open={feeCardOpen}
-        onClose={() => setFeeCardOpen(false)}
-        dashboard={paymentDashboard}
-      />
+      <FeeCardDialog open={feeCardOpen} onClose={() => setFeeCardOpen(false)} dashboard={paymentDashboard} />
       <FeeAdjustmentDialog
         open={adjustmentOpen}
         onClose={() => setAdjustmentOpen(false)}
@@ -1819,7 +1634,7 @@ export default function FeePayment() {
           severity={error ? "error" : "success"}
           variant="filled"
           onClose={() => dispatch(clearStudentFeeNotice())}
-          sx={{ fontSize: "11.5px", borderRadius: "6px" }}
+          sx={{ fontSize: "11.5px", borderRadius: R }}
         >
           {error || success}
         </Alert>

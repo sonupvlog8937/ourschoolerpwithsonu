@@ -3,7 +3,7 @@ import PropTypes from "prop-types";
 import { useNavigate } from "react-router-dom";
 import {
   Alert, Autocomplete, Avatar, Box, Button, Card, Checkbox, Chip, CircularProgress,
-  Dialog, DialogActions, DialogContent, DialogTitle, Grid, IconButton,
+  Dialog, DialogActions, DialogContent, DialogTitle, GlobalStyles, Grid, IconButton,
   InputAdornment, LinearProgress, MenuItem, Snackbar, Stack, Table,
   TableBody, TableCell, TableContainer, TableFooter, TableHead, TableRow, TextField,
   Tooltip, Typography,
@@ -26,6 +26,13 @@ import {
   searchFeeReminderStudentsThunk,
   sendFeeRemindersThunk,
 } from "../../../state/studentFeeSlice";
+
+/* ------------------------------------------------------------------ */
+/* Design tokens: small fonts, minimal radius, multi-colour accents    */
+/* ------------------------------------------------------------------ */
+const R = "2px";
+const ease = "all .2s cubic-bezier(.4,0,.2,1)";
+const RAINBOW = "linear-gradient(90deg,#f97316,#ec4899,#8b5cf6,#3b82f6,#10b981,#06b6d4)";
 
 const STUDY_STATUS_OPTIONS = [
   { value: "CURRENTLY STUDYING", label: "CURRENTLY STUDYING" },
@@ -97,20 +104,70 @@ const initialsOf = (name = "") =>
 
 const compactInputSx = (focusColor = "#6366f1") => ({
   "& .MuiOutlinedInput-root": {
-    borderRadius: "6px",
+    borderRadius: R,
     fontSize: "11px",
     bgcolor: "#fff",
     minHeight: 33,
     py: "2px",
-    transition: "all 0.18s ease",
+    transition: ease,
     "& input": { py: "4px", fontSize: "11px" },
     "& .MuiSelect-select": { py: "5px", px: "9px", fontSize: "11px" },
-    "& fieldset": { borderColor: "#cbd5e1" },
+    "& fieldset": { borderColor: `${focusColor}66` },
     "&:hover fieldset": { borderColor: focusColor },
     "&.Mui-focused fieldset": { borderColor: focusColor, borderWidth: "1.5px" },
-    "&.Mui-focused": { boxShadow: `0 0 0 3px ${focusColor}18` },
+    "&.Mui-focused": { boxShadow: `0 0 0 3px ${focusColor}20` },
   },
 });
+
+const globalStyles = {
+  "@keyframes rmFade": { from: { opacity: 0, transform: "translateY(6px)" }, to: { opacity: 1, transform: "none" } },
+  "@keyframes rmShine": { "0%": { backgroundPosition: "0% 50%" }, "100%": { backgroundPosition: "200% 50%" } },
+  ".rm-scroll::-webkit-scrollbar": { width: 7, height: 7 },
+  ".rm-scroll::-webkit-scrollbar-thumb": { background: "#c7d2fe", borderRadius: 1 },
+  "@media (prefers-reduced-motion: reduce)": { "*": { animation: "none !important", transition: "none !important" } },
+};
+
+const cardSx = (accent) => ({
+  borderRadius: R,
+  border: "1px solid #e2e8f0",
+  borderTop: `3px solid ${accent}`,
+  overflow: "hidden",
+  bgcolor: "#fff",
+  boxShadow: "0 2px 8px rgba(15,23,42,0.05)",
+  transition: ease,
+  animation: "rmFade .35s ease both",
+  "&:hover": { boxShadow: "0 6px 18px rgba(15,23,42,0.08)" },
+});
+
+const chipSx = (bg, color, extra = {}) => ({
+  height: 19, fontSize: "9.8px", fontWeight: 700, borderRadius: R, bgcolor: bg, color, ...extra,
+});
+
+const gradBtn = (grad, extra = {}) => ({
+  textTransform: "none",
+  fontWeight: 700,
+  borderRadius: R,
+  background: grad,
+  transition: ease,
+  "&:hover": { filter: "brightness(1.08)", transform: "translateY(-1px)" },
+  "&.Mui-disabled": { background: "#e2e8f0", color: "#94a3b8" },
+  ...extra,
+});
+
+const headCell = {
+  "& th": {
+    fontSize: "10.3px",
+    fontWeight: 800,
+    background: "linear-gradient(90deg,#eef2ff,#fdf2f8)",
+    color: "#312e81",
+    py: 0.85,
+    px: 0.9,
+    whiteSpace: "nowrap",
+    borderBottom: "2px solid #c7d2fe",
+  },
+};
+
+const sortable = { cursor: "pointer", transition: ease, "&:hover": { color: "#4f46e5" } };
 
 function FieldLabel({ icon, text, color }) {
   return (
@@ -127,6 +184,38 @@ FieldLabel.propTypes = {
   icon: PropTypes.node,
   text: PropTypes.string.isRequired,
   color: PropTypes.string,
+};
+
+/* Dialog header shared by all three dialogs */
+function DialogHead({ gradient, children, onClose, tint }) {
+  return (
+    <>
+      <Box sx={{ height: 4, background: gradient }} />
+      <DialogTitle
+        sx={{
+          py: 1.1,
+          px: 2,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          background: tint,
+          borderBottom: "1px solid #e2e8f0",
+        }}
+      >
+        {children}
+        <IconButton size="small" onClick={onClose} sx={{ borderRadius: R }}>
+          <Close sx={{ fontSize: 16 }} />
+        </IconButton>
+      </DialogTitle>
+    </>
+  );
+}
+
+DialogHead.propTypes = {
+  gradient: PropTypes.string,
+  children: PropTypes.node,
+  onClose: PropTypes.func,
+  tint: PropTypes.string,
 };
 
 /* ─── Multi-Select with "Select All" checkbox ─────────────────────────────── */
@@ -190,32 +279,17 @@ function MultiSelectWithAll({ options, value, onChange, placeholder, tagBg, tagC
                 size="small"
                 label={opt.label}
                 sx={{
-                  height: 20,
-                  fontSize: "10px",
-                  fontWeight: 700,
-                  bgcolor: tagBg,
-                  color: tagColor,
-                  borderRadius: "4px",
+                  ...chipSx(tagBg, tagColor, { height: 20, fontSize: "10px" }),
                   "& .MuiChip-deleteIcon": { fontSize: 12, color: tagColor },
                 }}
               />
             ))}
-            {extra > 0 && (
-              <Chip
-                size="small"
-                label={`+${extra}`}
-                sx={{ height: 20, fontSize: "9.8px", fontWeight: 700, bgcolor: "#f1f5f9", color: "#334155" }}
-              />
-            )}
+            {extra > 0 && <Chip size="small" label={`+${extra}`} sx={chipSx("#f1f5f9", "#334155", { height: 20 })} />}
           </>
         );
       }}
       renderInput={(params) => (
-        <TextField
-          {...params}
-          placeholder={value.length === 0 ? placeholder : ""}
-          sx={compactInputSx(focusColor)}
-        />
+        <TextField {...params} placeholder={value.length === 0 ? placeholder : ""} sx={compactInputSx(focusColor)} />
       )}
     />
   );
@@ -239,34 +313,31 @@ function KpiCard({ title, value, sub, icon, gradient, bgTint, borderColor, textC
       sx={{
         position: "relative",
         overflow: "hidden",
-        borderRadius: "8px",
+        borderRadius: R,
         border: `1px solid ${borderColor}`,
         background: `linear-gradient(135deg, #ffffff 0%, ${bgTint} 100%)`,
         p: 1.25,
         height: "100%",
-        boxShadow: "0 3px 12px rgba(15,23,42,0.04)",
-        transition: "transform 0.18s ease, box-shadow 0.18s ease",
-        "&:hover": { transform: "translateY(-2px)", boxShadow: "0 8px 20px rgba(15,23,42,0.08)" },
+        boxShadow: "0 2px 8px rgba(15,23,42,0.05)",
+        transition: ease,
+        animation: "rmFade .35s ease both",
+        "&:hover": { transform: "translateY(-2px)", boxShadow: "0 8px 20px rgba(15,23,42,0.09)" },
       }}
     >
       <Box sx={{ position: "absolute", top: 0, left: 0, right: 0, height: 3, background: gradient }} />
       <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1}>
         <Box sx={{ minWidth: 0 }}>
-          <Typography sx={{ fontSize: "10px", fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+          <Typography sx={{ fontSize: "9.8px", fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.04em" }}>
             {title}
           </Typography>
-          <Typography sx={{ fontSize: "16px", fontWeight: 800, color: textColor, lineHeight: 1.25, mt: 0.25 }}>
-            {value}
-          </Typography>
-          <Typography sx={{ fontSize: "9.8px", color: "#64748b", mt: 0.2 }} noWrap>
-            {sub}
-          </Typography>
+          <Typography sx={{ fontSize: "15px", fontWeight: 800, color: textColor, lineHeight: 1.25, mt: 0.25 }}>{value}</Typography>
+          <Typography sx={{ fontSize: "9.8px", color: "#64748b", mt: 0.2 }} noWrap>{sub}</Typography>
         </Box>
         <Box
           sx={{
-            width: 32,
-            height: 32,
-            borderRadius: "7px",
+            width: 30,
+            height: 30,
+            borderRadius: R,
             background: gradient,
             color: "#fff",
             display: "flex",
@@ -286,9 +357,9 @@ function KpiCard({ title, value, sub, icon, gradient, bgTint, borderColor, textC
           sx={{
             mt: 0.8,
             height: 4,
-            borderRadius: 4,
+            borderRadius: R,
             bgcolor: "rgba(15,23,42,0.07)",
-            "& .MuiLinearProgress-bar": { background: gradient, borderRadius: 4 },
+            "& .MuiLinearProgress-bar": { background: gradient, borderRadius: R },
           }}
         />
       )}
@@ -571,81 +642,104 @@ export default function Reminder() {
   }, [feeReminderSummary]);
 
   const sortIcon = (k) => (
-    <UnfoldMore
+    <UnfoldMore sx={{ fontSize: 12, verticalAlign: "middle", ml: 0.2, color: sortState.key === k ? "#ea580c" : "#94a3b8" }} />
+  );
+
+  const activeFilterCount =
+    (selectedClasses.length ? 1 : 0) +
+    (selectedSections.length ? 1 : 0) +
+    (selectedFeeTypes.length ? 1 : 0) +
+    (selectedTerms.length ? 1 : 0) +
+    (balanceMin !== "" ? 1 : 0) +
+    (balanceMax !== "" ? 1 : 0);
+
+  const presetChip = (label, active, color, bg, border, onClick) => (
+    <Chip
+      size="small"
+      label={label}
+      onClick={onClick}
       sx={{
-        fontSize: 12,
-        verticalAlign: "middle",
-        ml: 0.2,
-        color: sortState.key === k ? "#ea580c" : "#94a3b8",
+        height: 21,
+        fontSize: "10px",
+        fontWeight: 700,
+        cursor: "pointer",
+        borderRadius: R,
+        transition: ease,
+        bgcolor: active ? color : bg,
+        color: active ? "#fff" : color,
+        border: `1px solid ${border}`,
+        "&:hover": { bgcolor: active ? color : `${color}22`, transform: "translateY(-1px)" },
       }}
     />
   );
+
+  const heroBtn = {
+    height: 30,
+    px: 1.2,
+    fontSize: "10.5px",
+    fontWeight: 700,
+    textTransform: "none",
+    borderRadius: R,
+    transition: ease,
+  };
 
   return (
     <Box
       sx={{
         minHeight: "100%",
         pb: 3,
+        pt: { xs: 1, md: 1.5 },
+        px: "20px",
+        boxSizing: "border-box",
+        width: "100%",
         background:
           "radial-gradient(circle at 6% 4%, rgba(99,102,241,0.10), transparent 34%), radial-gradient(circle at 94% 6%, rgba(236,72,153,0.10), transparent 34%), radial-gradient(circle at 50% 96%, rgba(16,185,129,0.09), transparent 40%), #f5f7fc",
       }}
     >
-      {/* ═══ 1. VIBRANT MULTI-COLORFUL HERO HEADER ═══ */}
+      <GlobalStyles styles={globalStyles} />
+
+      {/* ═══ 1. HERO HEADER ═══ */}
       <Card
         elevation={0}
         sx={{
           mb: 1.5,
-          borderRadius: "10px",
+          borderRadius: R,
           overflow: "hidden",
-          border: "1px solid rgba(99,102,241,0.18)",
-          background: "linear-gradient(120deg, #4f46e5 0%, #7c3aed 38%, #db2777 74%, #f97316 100%)",
+          background: "linear-gradient(120deg,#4f46e5 0%,#7c3aed 38%,#db2777 74%,#f97316 100%)",
           color: "#fff",
           boxShadow: "0 8px 24px rgba(79,70,229,0.20)",
+          animation: "rmFade .35s ease both",
         }}
       >
-        <Box sx={{ px: 2, py: 1.35 }}>
-          <Stack
-            direction={{ xs: "column", md: "row" }}
-            justifyContent="space-between"
-            alignItems={{ xs: "flex-start", md: "center" }}
-            spacing={1.2}
-          >
+        <Box sx={{ height: 3, background: RAINBOW, backgroundSize: "200% 100%", animation: "rmShine 6s linear infinite" }} />
+        <Box sx={{ px: 2, py: 1.3 }}>
+          <Stack direction={{ xs: "column", md: "row" }} justifyContent="space-between" alignItems={{ xs: "flex-start", md: "center" }} spacing={1.2}>
             <Stack direction="row" spacing={1.2} alignItems="center">
               <Box
                 sx={{
-                  width: 38,
-                  height: 38,
-                  borderRadius: "9px",
+                  width: 36,
+                  height: 36,
+                  borderRadius: R,
                   bgcolor: "rgba(255,255,255,0.20)",
-                  backdropFilter: "blur(6px)",
                   border: "1px solid rgba(255,255,255,0.32)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
                 }}
               >
-                <NotificationsActive sx={{ fontSize: 20, color: "#fff" }} />
+                <NotificationsActive sx={{ fontSize: 19, color: "#fff" }} />
               </Box>
               <Box>
                 <Stack direction="row" spacing={0.8} alignItems="center">
-                  <Typography sx={{ fontSize: "14px", fontWeight: 800, letterSpacing: "0.03em" }}>
-                    FEE REMINDER CENTER
-                  </Typography>
+                  <Typography sx={{ fontSize: "13.5px", fontWeight: 800, letterSpacing: "0.03em" }}>FEE REMINDER CENTER</Typography>
                   <Chip
                     size="small"
                     label={session || "Session"}
-                    sx={{
-                      height: 19,
-                      fontSize: "9.8px",
-                      fontWeight: 800,
-                      bgcolor: "rgba(255,255,255,0.22)",
-                      color: "#fff",
-                      border: "1px solid rgba(255,255,255,0.3)",
-                    }}
+                    sx={{ ...chipSx("rgba(255,255,255,0.22)", "#fff", { height: 19, fontWeight: 800 }), border: "1px solid rgba(255,255,255,0.3)" }}
                   />
                 </Stack>
-                <Typography sx={{ fontSize: "10.6px", color: "rgba(255,255,255,0.86)", mt: 0.15 }}>
-                  Filter students by class, section, fee type, term &amp; balance range — send bulk fee reminders via SMS, WhatsApp, Email or In-App.
+                <Typography sx={{ fontSize: "10.5px", color: "rgba(255,255,255,0.88)", mt: 0.15 }}>
+                  Filter students by class, section, fee type, term &amp; balance — then send bulk reminders via SMS, WhatsApp, Email or In-App.
                 </Typography>
               </Box>
             </Stack>
@@ -661,10 +755,11 @@ export default function Reminder() {
                   minWidth: 130,
                   "& .MuiOutlinedInput-root": {
                     height: 30,
-                    borderRadius: "6px",
+                    borderRadius: R,
                     fontSize: "11px",
                     fontWeight: 700,
-                    bgcolor: "rgba(255,255,255,0.95)",
+                    bgcolor: "rgba(255,255,255,0.96)",
+                    "& fieldset": { border: "none" },
                     "& .MuiSelect-select": { py: "4px", px: "10px", fontSize: "11px", color: "#1e1b4b" },
                   },
                 }}
@@ -682,16 +777,11 @@ export default function Reminder() {
                 startIcon={<History sx={{ fontSize: 14 }} />}
                 onClick={() => setHistoryOpen(true)}
                 sx={{
-                  height: 30,
-                  px: 1.2,
-                  fontSize: "10.5px",
-                  fontWeight: 700,
-                  textTransform: "none",
-                  borderRadius: "6px",
+                  ...heroBtn,
                   bgcolor: "rgba(255,255,255,0.20)",
                   border: "1px solid rgba(255,255,255,0.35)",
                   boxShadow: "none",
-                  "&:hover": { bgcolor: "rgba(255,255,255,0.30)", boxShadow: "none" },
+                  "&:hover": { bgcolor: "rgba(255,255,255,0.32)", boxShadow: "none", transform: "translateY(-1px)" },
                 }}
               >
                 Sent History ({feeReminderHistory.length})
@@ -704,15 +794,10 @@ export default function Reminder() {
                 startIcon={<Download sx={{ fontSize: 14 }} />}
                 onClick={handleExportExcel}
                 sx={{
-                  height: 30,
-                  px: 1.2,
-                  fontSize: "10.5px",
-                  fontWeight: 700,
-                  textTransform: "none",
-                  borderRadius: "6px",
+                  ...heroBtn,
                   bgcolor: "#10b981",
                   boxShadow: "0 2px 8px rgba(16,185,129,0.35)",
-                  "&:hover": { bgcolor: "#059669" },
+                  "&:hover": { bgcolor: "#059669", transform: "translateY(-1px)" },
                   "&.Mui-disabled": { bgcolor: "rgba(255,255,255,0.18)", color: "rgba(255,255,255,0.55)" },
                 }}
               >
@@ -723,14 +808,14 @@ export default function Reminder() {
         </Box>
       </Card>
 
-      {/* ═══ 2. FIVE MULTI-COLORFUL KPI SUMMARY CARDS ═══ */}
+      {/* ═══ 2. KPI SUMMARY CARDS ═══ */}
       <Grid container spacing={1.2} sx={{ mb: 1.5 }}>
         <Grid item xs={6} sm={4} md={2.4}>
           <KpiCard
             title="Students Found"
             value={hasSearched ? feeReminderSummary.totalStudents || 0 : 0}
             sub={hasSearched ? `${feeReminderSummary.studentsWithDue || 0} with pending dues` : "Run search to load"}
-            icon={<Groups sx={{ fontSize: 17 }} />}
+            icon={<Groups sx={{ fontSize: 16 }} />}
             gradient="linear-gradient(135deg, #4f46e5, #3b82f6)"
             bgTint="#eef2ff"
             borderColor="#c7d2fe"
@@ -742,7 +827,7 @@ export default function Reminder() {
             title="Total Fee"
             value={hasSearched ? inr(feeReminderSummary.totalFee) : "₹0"}
             sub={hasSearched ? `Effective: ${inr(feeReminderSummary.totalEffective)}` : "Gross assigned fee"}
-            icon={<AccountBalanceWallet sx={{ fontSize: 17 }} />}
+            icon={<AccountBalanceWallet sx={{ fontSize: 16 }} />}
             gradient="linear-gradient(135deg, #7c3aed, #a855f7)"
             bgTint="#f5f3ff"
             borderColor="#ddd6fe"
@@ -754,7 +839,7 @@ export default function Reminder() {
             title="Adjustment Fee"
             value={hasSearched ? inr(feeReminderSummary.totalAdjustment) : "₹0"}
             sub="Rebates, discounts & fines"
-            icon={<Tune sx={{ fontSize: 17 }} />}
+            icon={<Tune sx={{ fontSize: 16 }} />}
             gradient="linear-gradient(135deg, #0d9488, #06b6d4)"
             bgTint="#ecfeff"
             borderColor="#a5f3fc"
@@ -766,7 +851,7 @@ export default function Reminder() {
             title="Total Paid"
             value={hasSearched ? inr(feeReminderSummary.totalPaid) : "₹0"}
             sub={`${paidPercent}% collected`}
-            icon={<CheckCircle sx={{ fontSize: 17 }} />}
+            icon={<CheckCircle sx={{ fontSize: 16 }} />}
             gradient="linear-gradient(135deg, #059669, #10b981)"
             bgTint="#ecfdf5"
             borderColor="#a7f3d0"
@@ -779,7 +864,7 @@ export default function Reminder() {
             title="Pending Balance"
             value={hasSearched ? inr(feeReminderSummary.totalBalance) : "₹0"}
             sub={`${duePercent}% remaining due`}
-            icon={<WarningAmber sx={{ fontSize: 17 }} />}
+            icon={<WarningAmber sx={{ fontSize: 16 }} />}
             gradient="linear-gradient(135deg, #e11d48, #f97316)"
             bgTint="#fff1f2"
             borderColor="#fecdd3"
@@ -789,18 +874,8 @@ export default function Reminder() {
         </Grid>
       </Grid>
 
-      {/* ═══ 3. COLORFUL FILTER PANEL CARD ═══ */}
-      <Card
-        elevation={0}
-        sx={{
-          mb: 1.5,
-          borderRadius: "8px",
-          border: "1px solid #e2e8f0",
-          overflow: "hidden",
-          bgcolor: "#fff",
-          boxShadow: "0 4px 16px rgba(15,23,42,0.04)",
-        }}
-      >
+      {/* ═══ 3. FILTER PANEL ═══ */}
+      <Card elevation={0} sx={{ ...cardSx("#f97316"), mb: 1.5 }}>
         <Box
           sx={{
             px: 1.8,
@@ -810,75 +885,28 @@ export default function Reminder() {
             gap: 1,
             alignItems: "center",
             justifyContent: "space-between",
-            background: "linear-gradient(90deg, #fff7ed 0%, #fdf2f8 50%, #eef2ff 100%)",
+            background: "linear-gradient(90deg,#fff7ed 0%,#fdf2f8 50%,#eef2ff 100%)",
             borderBottom: "1px solid #e2e8f0",
           }}
         >
           <Stack direction="row" spacing={0.8} alignItems="center">
             <FilterAlt sx={{ fontSize: 16, color: "#ea580c" }} />
-            <Typography sx={{ fontSize: "11.5px", fontWeight: 800, color: "#1e293b", letterSpacing: "0.03em" }}>
-              FEE REMINDER FILTERS
-            </Typography>
+            <Typography sx={{ fontSize: "11.5px", fontWeight: 800, color: "#1e293b", letterSpacing: "0.03em" }}>FEE REMINDER FILTERS</Typography>
+            {activeFilterCount > 0 && (
+              <Chip size="small" label={`${activeFilterCount} active`} sx={chipSx("#f97316", "#fff", { height: 18 })} />
+            )}
           </Stack>
 
-          {/* 1-Click Smart Preset Pills */}
           <Stack direction="row" spacing={0.6} alignItems="center" flexWrap="wrap" useFlexGap>
             <Typography sx={{ fontSize: "10px", fontWeight: 700, color: "#64748b" }}>Quick Presets:</Typography>
-            <Chip
-              size="small"
-              label="Any Pending (> ₹0)"
-              onClick={() => applyPreset("1", "")}
-              sx={{
-                height: 21,
-                fontSize: "10px",
-                fontWeight: 700,
-                cursor: "pointer",
-                bgcolor: balanceMin === "1" && !balanceMax ? "#f97316" : "#fff7ed",
-                color: balanceMin === "1" && !balanceMax ? "#fff" : "#c2410c",
-                border: "1px solid #fdba74",
-              }}
-            />
-            <Chip
-              size="small"
-              label="High Dues (≥ ₹5,000)"
-              onClick={() => applyPreset("5000", "")}
-              sx={{
-                height: 21,
-                fontSize: "10px",
-                fontWeight: 700,
-                cursor: "pointer",
-                bgcolor: balanceMin === "5000" && !balanceMax ? "#e11d48" : "#fff1f2",
-                color: balanceMin === "5000" && !balanceMax ? "#fff" : "#be123c",
-                border: "1px solid #fda4af",
-              }}
-            />
-            <Chip
-              size="small"
-              label="Cleared (₹0)"
-              onClick={() => applyPreset("0", "0")}
-              sx={{
-                height: 21,
-                fontSize: "10px",
-                fontWeight: 700,
-                cursor: "pointer",
-                bgcolor: balanceMin === "0" && balanceMax === "0" ? "#059669" : "#ecfdf5",
-                color: balanceMin === "0" && balanceMax === "0" ? "#fff" : "#047857",
-                border: "1px solid #6ee7b7",
-              }}
-            />
+            {presetChip("Any Pending (> ₹0)", balanceMin === "1" && !balanceMax, "#ea580c", "#fff7ed", "#fdba74", () => applyPreset("1", ""))}
+            {presetChip("High Dues (≥ ₹5,000)", balanceMin === "5000" && !balanceMax, "#e11d48", "#fff1f2", "#fda4af", () => applyPreset("5000", ""))}
+            {presetChip("Cleared (₹0)", balanceMin === "0" && balanceMax === "0", "#059669", "#ecfdf5", "#6ee7b7", () => applyPreset("0", "0"))}
             <Button
               size="small"
               startIcon={<RestartAlt sx={{ fontSize: 13 }} />}
               onClick={handleResetFilters}
-              sx={{
-                minHeight: 22,
-                py: 0.1,
-                px: 0.8,
-                fontSize: "10px",
-                fontWeight: 700,
-                textTransform: "none",
-                color: "#64748b",
-              }}
+              sx={{ minHeight: 22, py: 0.1, px: 0.8, fontSize: "10px", fontWeight: 700, textTransform: "none", color: "#64748b", borderRadius: R, "&:hover": { bgcolor: "#f1f5f9" } }}
             >
               Reset
             </Button>
@@ -887,31 +915,14 @@ export default function Reminder() {
 
         <Box component="form" onSubmit={handleSearch} sx={{ p: 1.6 }}>
           <Grid container spacing={1.25}>
-            {/* Row 1 */}
             <Grid item xs={12} sm={6} md={3}>
               <FieldLabel icon={<School sx={{ fontSize: 13 }} />} text="Class" color="#ea580c" />
-              <MultiSelectWithAll
-                options={classOptions}
-                value={selectedClasses}
-                onChange={setSelectedClasses}
-                placeholder="Select Class(es)"
-                tagBg="#ffedd5"
-                tagColor="#c2410c"
-                focusColor="#f97316"
-              />
+              <MultiSelectWithAll options={classOptions} value={selectedClasses} onChange={setSelectedClasses} placeholder="Select Class(es)" tagBg="#ffedd5" tagColor="#c2410c" focusColor="#f97316" />
             </Grid>
 
             <Grid item xs={12} sm={6} md={3}>
               <FieldLabel icon={<Groups sx={{ fontSize: 13 }} />} text="Section" color="#7c3aed" />
-              <MultiSelectWithAll
-                options={sectionOptions}
-                value={selectedSections}
-                onChange={setSelectedSections}
-                placeholder="Select Section(s)"
-                tagBg="#f3e8ff"
-                tagColor="#7e22ce"
-                focusColor="#8b5cf6"
-              />
+              <MultiSelectWithAll options={sectionOptions} value={selectedSections} onChange={setSelectedSections} placeholder="Select Section(s)" tagBg="#f3e8ff" tagColor="#7e22ce" focusColor="#8b5cf6" />
             </Grid>
 
             <Grid item xs={12} sm={6} md={3}>
@@ -940,31 +951,14 @@ export default function Reminder() {
               />
             </Grid>
 
-            {/* Row 2 */}
             <Grid item xs={12} sm={6} md={3}>
               <FieldLabel icon={<Category sx={{ fontSize: 13 }} />} text="Fee Type" color="#0284c7" />
-              <MultiSelectWithAll
-                options={feeTypeOptions}
-                value={selectedFeeTypes}
-                onChange={setSelectedFeeTypes}
-                placeholder="Select Fee Type(s)"
-                tagBg="#e0f2fe"
-                tagColor="#0369a1"
-                focusColor="#0284c7"
-              />
+              <MultiSelectWithAll options={feeTypeOptions} value={selectedFeeTypes} onChange={setSelectedFeeTypes} placeholder="Select Fee Type(s)" tagBg="#e0f2fe" tagColor="#0369a1" focusColor="#0284c7" />
             </Grid>
 
             <Grid item xs={12} sm={6} md={3}>
               <FieldLabel icon={<CalendarMonth sx={{ fontSize: 13 }} />} text="Select Term" color="#0d9488" />
-              <MultiSelectWithAll
-                options={feeTermOptions}
-                value={selectedTerms}
-                onChange={setSelectedTerms}
-                placeholder="Select Term(s)"
-                tagBg="#ccfbf1"
-                tagColor="#0f766e"
-                focusColor="#0d9488"
-              />
+              <MultiSelectWithAll options={feeTermOptions} value={selectedTerms} onChange={setSelectedTerms} placeholder="Select Term(s)" tagBg="#ccfbf1" tagColor="#0f766e" focusColor="#0d9488" />
             </Grid>
 
             <Grid item xs={12} sm={6} md={3}>
@@ -983,13 +977,7 @@ export default function Reminder() {
                 InputProps={{
                   endAdornment: studyStatus ? (
                     <InputAdornment position="end" sx={{ mr: 1.5 }}>
-                      <IconButton
-                        size="small"
-                        edge="end"
-                        onMouseDown={(e) => e.stopPropagation()}
-                        onClick={() => setStudyStatus("")}
-                        sx={{ p: 0.2 }}
-                      >
+                      <IconButton size="small" edge="end" onMouseDown={(e) => e.stopPropagation()} onClick={() => setStudyStatus("")} sx={{ p: 0.2 }}>
                         <Clear sx={{ fontSize: 12 }} />
                       </IconButton>
                     </InputAdornment>
@@ -999,9 +987,7 @@ export default function Reminder() {
               >
                 <MenuItem value="" sx={{ fontSize: "11px" }}>ALL STUDENTS</MenuItem>
                 {STUDY_STATUS_OPTIONS.map((opt) => (
-                  <MenuItem key={opt.value} value={opt.value} sx={{ fontSize: "11px" }}>
-                    {opt.label}
-                  </MenuItem>
+                  <MenuItem key={opt.value} value={opt.value} sx={{ fontSize: "11px" }}>{opt.label}</MenuItem>
                 ))}
               </TextField>
             </Grid>
@@ -1014,19 +1000,12 @@ export default function Reminder() {
                 variant="contained"
                 disabled={feeReminderLoading}
                 startIcon={feeReminderLoading ? <CircularProgress size={13} color="inherit" /> : <Search sx={{ fontSize: 15 }} />}
-                sx={{
+                sx={gradBtn("linear-gradient(135deg,#f97316 0%,#ec4899 55%,#7c3aed 100%)", {
                   height: 34,
                   fontSize: "11.5px",
                   fontWeight: 800,
-                  textTransform: "none",
-                  borderRadius: "6px",
-                  background: "linear-gradient(135deg, #f97316 0%, #ec4899 55%, #7c3aed 100%)",
                   boxShadow: "0 4px 12px rgba(236,72,153,0.30)",
-                  "&:hover": {
-                    background: "linear-gradient(135deg, #ea580c 0%, #db2777 55%, #6d28d9 100%)",
-                    boxShadow: "0 6px 16px rgba(236,72,153,0.40)",
-                  },
-                }}
+                })}
               >
                 Search Students
               </Button>
@@ -1035,18 +1014,8 @@ export default function Reminder() {
         </Box>
       </Card>
 
-      {/* ═══ 4. RESULTS & BULK ACTION TABLE CARD ═══ */}
-      <Card
-        elevation={0}
-        sx={{
-          borderRadius: "8px",
-          border: "1px solid #e2e8f0",
-          overflow: "hidden",
-          bgcolor: "#fff",
-          boxShadow: "0 4px 18px rgba(15,23,42,0.05)",
-        }}
-      >
-        {/* Smart Action Bar */}
+      {/* ═══ 4. RESULTS & BULK ACTION TABLE ═══ */}
+      <Card elevation={0} sx={cardSx("#7c3aed")}>
         <Box
           sx={{
             px: 1.6,
@@ -1058,7 +1027,7 @@ export default function Reminder() {
             justifyContent: "space-between",
             borderBottom: "1px solid #e2e8f0",
             bgcolor: selectedIds.length > 0 ? "#fdf4ff" : "#fafbff",
-            transition: "background-color 0.2s ease",
+            transition: ease,
           }}
         >
           <Stack direction="row" spacing={0.8} alignItems="center" flexWrap="wrap" useFlexGap>
@@ -1068,19 +1037,13 @@ export default function Reminder() {
               disabled={selectedIds.length === 0}
               startIcon={<Send sx={{ fontSize: 13 }} />}
               onClick={() => setSendOpen(true)}
-              sx={{
+              sx={gradBtn("linear-gradient(135deg,#7c3aed 0%,#db2777 60%,#f97316 100%)", {
                 height: 30,
                 px: 1.5,
                 fontSize: "10.8px",
                 fontWeight: 800,
-                textTransform: "none",
-                borderRadius: "6px",
-                background:
-                  selectedIds.length > 0
-                    ? "linear-gradient(135deg, #7c3aed 0%, #db2777 60%, #f97316 100%)"
-                    : undefined,
                 boxShadow: selectedIds.length > 0 ? "0 4px 12px rgba(124,58,237,0.32)" : "none",
-              }}
+              })}
             >
               {selectedIds.length > 0 ? `Send Fee Reminder (${selectedIds.length})` : "Send Fee Reminder"}
             </Button>
@@ -1097,11 +1060,12 @@ export default function Reminder() {
                     fontSize: "10.2px",
                     fontWeight: 700,
                     textTransform: "none",
-                    borderRadius: "5px",
+                    borderRadius: R,
                     color: "#b45309",
                     borderColor: "#fcd34d",
                     bgcolor: "#fffbeb",
-                    "&:hover": { bgcolor: "#fef3c7", borderColor: "#f59e0b" },
+                    transition: ease,
+                    "&:hover": { bgcolor: "#fef3c7", borderColor: "#f59e0b", transform: "translateY(-1px)" },
                   }}
                 >
                   Select With Dues ({filteredAndSortedRows.filter((r) => r.balance > 0).length})
@@ -1112,19 +1076,12 @@ export default function Reminder() {
                     <Chip
                       size="small"
                       label={`Selected Balance: ${inr(selectedTotalBalance)}`}
-                      sx={{
-                        height: 22,
-                        fontSize: "10.2px",
-                        fontWeight: 800,
-                        bgcolor: "#fce7f3",
-                        color: "#be185d",
-                        border: "1px solid #f9a8d4",
-                      }}
+                      sx={{ ...chipSx("#fce7f3", "#be185d", { height: 22, fontSize: "10.2px", fontWeight: 800 }), border: "1px solid #f9a8d4" }}
                     />
                     <Button
                       size="small"
                       onClick={() => setSelectedIds([])}
-                      sx={{ height: 26, fontSize: "10.2px", fontWeight: 700, textTransform: "none", color: "#64748b" }}
+                      sx={{ height: 26, fontSize: "10.2px", fontWeight: 700, textTransform: "none", color: "#64748b", borderRadius: R }}
                     >
                       Clear
                     </Button>
@@ -1134,7 +1091,6 @@ export default function Reminder() {
             )}
           </Stack>
 
-          {/* Inline quick table search */}
           <TextField
             size="small"
             placeholder="Quick filter table (name, adm, phone...)"
@@ -1155,36 +1111,23 @@ export default function Reminder() {
               ) : null,
             }}
             sx={{
-              width: { xs: "100%", sm: 230 },
+              width: { xs: "100%", sm: 240 },
+              ...compactInputSx("#6366f1"),
               "& .MuiOutlinedInput-root": {
+                ...compactInputSx("#6366f1")["& .MuiOutlinedInput-root"],
                 height: 29,
-                borderRadius: "6px",
+                minHeight: 29,
                 fontSize: "10.8px",
-                bgcolor: "#fff",
                 "& input": { py: "3px", fontSize: "10.8px" },
               },
             }}
           />
         </Box>
 
-        {/* 15-Column + Quick Notify Production Table */}
-        <TableContainer sx={{ maxHeight: 510 }}>
+        <TableContainer className="rm-scroll" sx={{ maxHeight: 510 }}>
           <Table size="small" stickyHeader>
             <TableHead>
-              <TableRow
-                sx={{
-                  "& th": {
-                    fontSize: "10.3px",
-                    fontWeight: 800,
-                    background: "linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%)",
-                    color: "#1e293b",
-                    py: 0.85,
-                    px: 0.9,
-                    whiteSpace: "nowrap",
-                    borderBottom: "2px solid #c7d2fe",
-                  },
-                }}
-              >
+              <TableRow sx={headCell}>
                 <TableCell padding="checkbox" sx={{ px: 0.5 }}>
                   <Checkbox
                     size="small"
@@ -1192,45 +1135,23 @@ export default function Reminder() {
                     indeterminate={selectedIds.length > 0 && !allVisibleChecked}
                     onChange={toggleSelectAllRows}
                     disabled={filteredAndSortedRows.length === 0}
-                    sx={{ color: "#6366f1", "&.Mui-checked": { color: "#6366f1" } }}
+                    sx={{ color: "#6366f1", "&.Mui-checked": { color: "#6366f1" }, "&.MuiCheckbox-indeterminate": { color: "#6366f1" } }}
                   />
                 </TableCell>
                 <TableCell>S.no</TableCell>
-                <TableCell sx={{ cursor: "pointer" }} onClick={() => toggleSort("username")}>
-                  Username {sortIcon("username")}
-                </TableCell>
-                <TableCell sx={{ cursor: "pointer" }} onClick={() => toggleSort("name")}>
-                  Name {sortIcon("name")}
-                </TableCell>
-                <TableCell sx={{ cursor: "pointer" }} onClick={() => toggleSort("className")}>
-                  Class {sortIcon("className")}
-                </TableCell>
-                <TableCell sx={{ cursor: "pointer" }} onClick={() => toggleSort("section")}>
-                  Section {sortIcon("section")}
-                </TableCell>
-                <TableCell sx={{ cursor: "pointer" }} onClick={() => toggleSort("rollNo")}>
-                  Roll No {sortIcon("rollNo")}
-                </TableCell>
-                <TableCell sx={{ cursor: "pointer" }} onClick={() => toggleSort("admissionNo")}>
-                  Adm No {sortIcon("admissionNo")}
-                </TableCell>
-                <TableCell sx={{ cursor: "pointer" }} onClick={() => toggleSort("contactNo")}>
-                  Contact {sortIcon("contactNo")}
-                </TableCell>
+                <TableCell sx={sortable} onClick={() => toggleSort("username")}>Username {sortIcon("username")}</TableCell>
+                <TableCell sx={sortable} onClick={() => toggleSort("name")}>Name {sortIcon("name")}</TableCell>
+                <TableCell sx={sortable} onClick={() => toggleSort("className")}>Class {sortIcon("className")}</TableCell>
+                <TableCell sx={sortable} onClick={() => toggleSort("section")}>Section {sortIcon("section")}</TableCell>
+                <TableCell sx={sortable} onClick={() => toggleSort("rollNo")}>Roll No {sortIcon("rollNo")}</TableCell>
+                <TableCell sx={sortable} onClick={() => toggleSort("admissionNo")}>Adm No {sortIcon("admissionNo")}</TableCell>
+                <TableCell sx={sortable} onClick={() => toggleSort("contactNo")}>Contact {sortIcon("contactNo")}</TableCell>
                 <TableCell>Father Name</TableCell>
-                <TableCell align="right" sx={{ cursor: "pointer", color: "#4338ca !important" }} onClick={() => toggleSort("totalFee")}>
-                  Total Fee {sortIcon("totalFee")}
-                </TableCell>
-                <TableCell align="right" sx={{ cursor: "pointer", color: "#0f766e !important" }} onClick={() => toggleSort("adjustmentFee")}>
-                  Adjustment Fee {sortIcon("adjustmentFee")}
-                </TableCell>
+                <TableCell align="right" sx={{ ...sortable, color: "#4338ca !important" }} onClick={() => toggleSort("totalFee")}>Total Fee {sortIcon("totalFee")}</TableCell>
+                <TableCell align="right" sx={{ ...sortable, color: "#0f766e !important" }} onClick={() => toggleSort("adjustmentFee")}>Adjustment Fee {sortIcon("adjustmentFee")}</TableCell>
                 <TableCell align="right">Effective Total</TableCell>
-                <TableCell align="right" sx={{ cursor: "pointer", color: "#047857 !important" }} onClick={() => toggleSort("totalPaid")}>
-                  Total Paid {sortIcon("totalPaid")}
-                </TableCell>
-                <TableCell align="right" sx={{ cursor: "pointer", color: "#be123c !important" }} onClick={() => toggleSort("balance")}>
-                  Balance {sortIcon("balance")}
-                </TableCell>
+                <TableCell align="right" sx={{ ...sortable, color: "#047857 !important" }} onClick={() => toggleSort("totalPaid")}>Total Paid {sortIcon("totalPaid")}</TableCell>
+                <TableCell align="right" sx={{ ...sortable, color: "#be123c !important" }} onClick={() => toggleSort("balance")}>Balance {sortIcon("balance")}</TableCell>
                 <TableCell align="center">Notify</TableCell>
               </TableRow>
             </TableHead>
@@ -1239,9 +1160,7 @@ export default function Reminder() {
                 <TableRow>
                   <TableCell colSpan={16} align="center" sx={{ py: 5.5 }}>
                     <CircularProgress size={24} sx={{ color: "#7c3aed" }} />
-                    <Typography sx={{ fontSize: "10.8px", color: "#64748b", mt: 0.8 }}>
-                      Calculating live fee balances...
-                    </Typography>
+                    <Typography sx={{ fontSize: "10.8px", color: "#64748b", mt: 0.8 }}>Calculating live fee balances...</Typography>
                   </TableCell>
                 </TableRow>
               ) : !hasSearched || filteredAndSortedRows.length === 0 ? (
@@ -1249,21 +1168,21 @@ export default function Reminder() {
                   <TableCell colSpan={16} align="center" sx={{ py: 6 }}>
                     <Box
                       sx={{
-                        width: 48,
-                        height: 48,
+                        width: 46,
+                        height: 46,
                         mx: "auto",
                         mb: 1,
-                        borderRadius: "12px",
-                        background: "linear-gradient(135deg, #eef2ff, #fdf2f8)",
+                        borderRadius: R,
+                        background: "linear-gradient(135deg,#eef2ff,#fdf2f8)",
                         display: "flex",
                         alignItems: "center",
                         justifyContent: "center",
                       }}
                     >
-                      <Inbox sx={{ fontSize: 26, color: "#818cf8" }} />
+                      <Inbox sx={{ fontSize: 25, color: "#818cf8" }} />
                     </Box>
                     <Typography sx={{ fontSize: "11.5px", color: "#475569", fontWeight: 700 }}>
-                      {hasSearched ? "No matching students found" : "No Data"}
+                      {hasSearched ? "No matching students found" : "No data yet"}
                     </Typography>
                     <Typography sx={{ fontSize: "10.3px", color: "#94a3b8", mt: 0.2 }}>
                       {hasSearched
@@ -1277,23 +1196,22 @@ export default function Reminder() {
                   const globalIdx = idx + 1;
                   const checked = selectedIds.includes(row._id);
                   const avBg = AVATAR_GRADIENTS[globalIdx % AVATAR_GRADIENTS.length];
+                  const hasDue = row.balance > 0;
                   return (
                     <TableRow
                       key={row._id}
                       hover
+                      onClick={() => toggleSelectRow(row._id)}
                       sx={{
+                        cursor: "pointer",
+                        transition: ease,
                         bgcolor: checked ? "#f5f3ff" : idx % 2 === 1 ? "#fafbff" : "#fff",
+                        boxShadow: checked ? "inset 3px 0 0 #7c3aed" : `inset 3px 0 0 ${hasDue ? "#fda4af" : "#86efac"}`,
                         "&:hover": { bgcolor: checked ? "#ede9fe" : "#f1f5ff" },
-                        "& td": {
-                          fontSize: "10.6px",
-                          py: 0.62,
-                          px: 0.9,
-                          whiteSpace: "nowrap",
-                          borderBottom: "1px solid #f1f5f9",
-                        },
+                        "& td": { fontSize: "10.6px", py: 0.62, px: 0.9, whiteSpace: "nowrap", borderBottom: "1px solid #f1f5f9" },
                       }}
                     >
-                      <TableCell padding="checkbox" sx={{ px: 0.5 }}>
+                      <TableCell padding="checkbox" sx={{ px: 0.5 }} onClick={(e) => e.stopPropagation()}>
                         <Checkbox
                           size="small"
                           checked={checked}
@@ -1303,20 +1221,16 @@ export default function Reminder() {
                       </TableCell>
                       <TableCell sx={{ color: "#64748b", fontWeight: 700 }}>{globalIdx}</TableCell>
                       <TableCell>
-                        <Chip
-                          size="small"
-                          label={row.username}
-                          sx={{ height: 19, fontSize: "9.8px", fontWeight: 800, bgcolor: "#eef2ff", color: "#4338ca", borderRadius: "4px" }}
-                        />
+                        <Chip size="small" label={row.username} sx={chipSx("#eef2ff", "#4338ca", { fontWeight: 800 })} />
                       </TableCell>
                       <TableCell>
                         <Stack direction="row" spacing={0.7} alignItems="center">
-                          <Avatar sx={{ width: 21, height: 21, fontSize: "9px", fontWeight: 800, background: avBg }}>
+                          <Avatar variant="rounded" sx={{ width: 21, height: 21, borderRadius: R, fontSize: "9px", fontWeight: 800, background: avBg }}>
                             {initialsOf(row.name)}
                           </Avatar>
                           <Typography
                             component="span"
-                            onClick={() => setStudentDetail(row)}
+                            onClick={(e) => { e.stopPropagation(); setStudentDetail(row); }}
                             sx={{
                               fontSize: "10.7px",
                               fontWeight: 700,
@@ -1330,22 +1244,10 @@ export default function Reminder() {
                         </Stack>
                       </TableCell>
                       <TableCell>
-                        <Chip
-                          size="small"
-                          label={row.className || "-"}
-                          sx={{ height: 18, fontSize: "9.8px", fontWeight: 700, bgcolor: "#f3e8ff", color: "#7e22ce" }}
-                        />
+                        <Chip size="small" label={row.className || "-"} sx={chipSx("#f3e8ff", "#7e22ce", { height: 18 })} />
                       </TableCell>
                       <TableCell>
-                        {row.section ? (
-                          <Chip
-                            size="small"
-                            label={row.section}
-                            sx={{ height: 18, fontSize: "9.8px", fontWeight: 700, bgcolor: "#e0f2fe", color: "#0369a1" }}
-                          />
-                        ) : (
-                          "-"
-                        )}
+                        {row.section ? <Chip size="small" label={row.section} sx={chipSx("#fce7f3", "#be185d", { height: 18 })} /> : "-"}
                       </TableCell>
                       <TableCell sx={{ fontWeight: 600 }}>{row.rollNo || "-"}</TableCell>
                       <TableCell sx={{ color: "#0f766e", fontWeight: 700 }}>{row.admissionNo || "-"}</TableCell>
@@ -1356,39 +1258,26 @@ export default function Reminder() {
                         </Stack>
                       </TableCell>
                       <TableCell sx={{ color: "#475569" }}>{row.fatherName || "-"}</TableCell>
-                      <TableCell align="right" sx={{ fontWeight: 700, color: "#312e81" }}>
-                        {numFmt(row.totalFee)}
-                      </TableCell>
+                      <TableCell align="right" sx={{ fontWeight: 700, color: "#312e81" }}>{numFmt(row.totalFee)}</TableCell>
                       <TableCell
                         align="right"
-                        sx={{
-                          fontWeight: 700,
-                          color: row.adjustmentFee < 0 ? "#0d9488" : row.adjustmentFee > 0 ? "#dc2626" : "#94a3b8",
-                        }}
+                        sx={{ fontWeight: 700, color: row.adjustmentFee < 0 ? "#0d9488" : row.adjustmentFee > 0 ? "#dc2626" : "#94a3b8" }}
                       >
                         {row.adjustmentFee === 0 ? "0" : numFmt(row.adjustmentFee)}
                       </TableCell>
-                      <TableCell align="right" sx={{ fontWeight: 700, color: "#1e293b" }}>
-                        {numFmt(row.effectiveTotal)}
-                      </TableCell>
-                      <TableCell align="right" sx={{ fontWeight: 700, color: "#059669" }}>
-                        {numFmt(row.totalPaid)}
-                      </TableCell>
+                      <TableCell align="right" sx={{ fontWeight: 700, color: "#1e293b" }}>{numFmt(row.effectiveTotal)}</TableCell>
+                      <TableCell align="right" sx={{ fontWeight: 700, color: "#059669" }}>{numFmt(row.totalPaid)}</TableCell>
                       <TableCell align="right">
                         <Chip
                           size="small"
                           label={numFmt(row.balance)}
                           sx={{
-                            height: 20,
-                            fontSize: "10.2px",
-                            fontWeight: 800,
-                            bgcolor: row.balance > 0 ? "#ffe4e6" : "#dcfce7",
-                            color: row.balance > 0 ? "#be123c" : "#15803d",
-                            border: `1px solid ${row.balance > 0 ? "#fda4af" : "#86efac"}`,
+                            ...chipSx(hasDue ? "#ffe4e6" : "#dcfce7", hasDue ? "#be123c" : "#15803d", { height: 20, fontSize: "10.2px", fontWeight: 800 }),
+                            border: `1px solid ${hasDue ? "#fda4af" : "#86efac"}`,
                           }}
                         />
                       </TableCell>
-                      <TableCell align="center">
+                      <TableCell align="center" onClick={(e) => e.stopPropagation()}>
                         <Tooltip title={`Send quick reminder to ${row.name}`}>
                           <IconButton
                             size="small"
@@ -1396,10 +1285,12 @@ export default function Reminder() {
                             sx={{
                               width: 24,
                               height: 24,
+                              borderRadius: R,
                               bgcolor: "#f5f3ff",
                               color: "#7c3aed",
                               border: "1px solid #ddd6fe",
-                              "&:hover": { bgcolor: "#7c3aed", color: "#fff" },
+                              transition: ease,
+                              "&:hover": { bgcolor: "#7c3aed", color: "#fff", transform: "translateY(-1px)" },
                             }}
                           >
                             <Send sx={{ fontSize: 12 }} />
@@ -1412,7 +1303,6 @@ export default function Reminder() {
               )}
             </TableBody>
 
-            {/* Sticky Totals Footer when rows exist */}
             {hasSearched && filteredAndSortedRows.length > 0 && (
               <TableFooter>
                 <TableRow
@@ -1423,7 +1313,7 @@ export default function Reminder() {
                       zIndex: 2,
                       fontSize: "10.6px",
                       fontWeight: 800,
-                      bgcolor: "#eef2ff",
+                      background: "linear-gradient(90deg,#eef2ff,#fdf2f8)",
                       color: "#1e1b4b",
                       borderTop: "2px solid #818cf8",
                       py: 0.75,
@@ -1449,58 +1339,58 @@ export default function Reminder() {
       </Card>
 
       {/* ═══ SEND FEE REMINDER DIALOG ═══ */}
-      <Dialog open={sendOpen} onClose={() => setSendOpen(false)} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: "10px", overflow: "hidden" } }}>
-        <Box sx={{ height: 4, background: "linear-gradient(90deg, #4f46e5, #ec4899, #f97316)" }} />
-        <DialogTitle sx={{ py: 1.2, px: 2, display: "flex", alignItems: "center", justifyContent: "space-between", bgcolor: "#fafbff", borderBottom: "1px solid #e2e8f0" }}>
+      <Dialog open={sendOpen} onClose={() => setSendOpen(false)} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: R, overflow: "hidden" } }}>
+        <DialogHead gradient="linear-gradient(90deg,#4f46e5,#ec4899,#f97316)" tint="linear-gradient(90deg,#f5f3ff,#fdf2f8)" onClose={() => setSendOpen(false)}>
           <Stack direction="row" spacing={0.9} alignItems="center">
-            <Box sx={{ width: 28, height: 28, borderRadius: "6px", background: "linear-gradient(135deg, #7c3aed, #ec4899)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <Box sx={{ width: 28, height: 28, borderRadius: R, background: "linear-gradient(135deg,#7c3aed,#ec4899)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}>
               <Send sx={{ fontSize: 14 }} />
             </Box>
             <Box>
               <Typography sx={{ fontSize: "12.5px", fontWeight: 800, color: "#0f172a" }}>
                 Send Fee Reminder ({selectedStudents.length} Student{selectedStudents.length === 1 ? "" : "s"})
               </Typography>
-              <Typography sx={{ fontSize: "10px", color: "#64748b" }}>
-                Total Due Being Notified: {inr(selectedTotalBalance)}
-              </Typography>
+              <Typography sx={{ fontSize: "10px", color: "#64748b" }}>Total Due Being Notified: {inr(selectedTotalBalance)}</Typography>
             </Box>
           </Stack>
-          <IconButton size="small" onClick={() => setSendOpen(false)}><Close sx={{ fontSize: 16 }} /></IconButton>
-        </DialogTitle>
+        </DialogHead>
 
         <DialogContent sx={{ p: 2 }}>
-          <Stack spacing={1.4} sx={{ mt: 0.2 }}>
-            {/* Quick Message Templates */}
+          <Stack spacing={1.4} sx={{ mt: 1.2 }}>
             <Box>
               <Stack direction="row" spacing={0.5} alignItems="center" sx={{ mb: 0.6 }}>
                 <AutoAwesome sx={{ fontSize: 13, color: "#7c3aed" }} />
                 <Typography sx={{ fontSize: "10.5px", fontWeight: 700, color: "#334155" }}>Quick Templates</Typography>
               </Stack>
               <Stack direction="row" spacing={0.7} flexWrap="wrap" useFlexGap>
-                {MESSAGE_TEMPLATES.map((tpl) => (
-                  <Chip
-                    key={tpl.label}
-                    size="small"
-                    label={tpl.label}
-                    onClick={() => {
-                      setReminderTitle(tpl.title);
-                      setReminderMessage(tpl.text);
-                    }}
-                    sx={{
-                      height: 23,
-                      fontSize: "10.2px",
-                      fontWeight: 700,
-                      cursor: "pointer",
-                      bgcolor: tpl.bg,
-                      color: tpl.color,
-                      border: `1px solid ${tpl.color}55`,
-                    }}
-                  />
-                ))}
+                {MESSAGE_TEMPLATES.map((tpl) => {
+                  const active = reminderMessage === tpl.text;
+                  return (
+                    <Chip
+                      key={tpl.label}
+                      size="small"
+                      label={tpl.label}
+                      onClick={() => {
+                        setReminderTitle(tpl.title);
+                        setReminderMessage(tpl.text);
+                      }}
+                      sx={{
+                        height: 23,
+                        fontSize: "10.2px",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                        borderRadius: R,
+                        transition: ease,
+                        bgcolor: active ? tpl.color : tpl.bg,
+                        color: active ? "#fff" : tpl.color,
+                        border: `1px solid ${tpl.color}55`,
+                        "&:hover": { bgcolor: active ? tpl.color : `${tpl.color}22`, transform: "translateY(-1px)" },
+                      }}
+                    />
+                  );
+                })}
               </Stack>
             </Box>
 
-            {/* Channel Picker */}
             <Box>
               <Typography sx={{ fontSize: "10.5px", fontWeight: 700, color: "#334155", mb: 0.6 }}>Delivery Channel</Typography>
               <Stack direction="row" spacing={0.7} flexWrap="wrap" useFlexGap>
@@ -1517,9 +1407,12 @@ export default function Reminder() {
                         fontSize: "10.5px",
                         fontWeight: 700,
                         cursor: "pointer",
+                        borderRadius: R,
+                        transition: ease,
                         bgcolor: active ? c.color : c.bg,
                         color: active ? "#fff" : c.color,
                         border: `1px solid ${active ? c.color : c.border}`,
+                        "&:hover": { bgcolor: active ? c.color : `${c.color}22`, transform: "translateY(-1px)" },
                       }}
                     />
                   );
@@ -1548,14 +1441,7 @@ export default function Reminder() {
               sx={compactInputSx("#7c3aed")}
             />
 
-            <Box
-              sx={{
-                p: 1.25,
-                borderRadius: "6px",
-                background: "linear-gradient(135deg, #f5f3ff 0%, #fdf2f8 100%)",
-                border: "1px dashed #c084fc",
-              }}
-            >
+            <Box sx={{ p: 1.25, borderRadius: R, background: "linear-gradient(135deg,#f5f3ff 0%,#fdf2f8 100%)", border: "1px dashed #c084fc", borderLeft: "3px solid #a855f7" }}>
               <Typography sx={{ fontSize: "9.8px", fontWeight: 800, color: "#7e22ce", mb: 0.4 }}>
                 LIVE PREVIEW FOR {selectedStudents[0]?.name?.toUpperCase() || "SAMPLE STUDENT"}:
               </Typography>
@@ -1564,21 +1450,17 @@ export default function Reminder() {
           </Stack>
         </DialogContent>
 
-        <DialogActions sx={{ px: 2, py: 1.1, bgcolor: "#fafbff", borderTop: "1px solid #e2e8f0" }}>
-          <Button size="small" onClick={() => setSendOpen(false)} sx={{ fontSize: "11px", textTransform: "none" }}>Cancel</Button>
+        <DialogActions sx={{ px: 2, py: 1.1, bgcolor: "#fafbff", borderTop: "1px solid #e2e8f0", gap: 0.5 }}>
+          <Button size="small" onClick={() => setSendOpen(false)} sx={{ fontSize: "11px", textTransform: "none", color: "#64748b", borderRadius: R }}>
+            Cancel
+          </Button>
           <Button
             size="small"
             variant="contained"
             disabled={feeReminderSending || !reminderMessage.trim()}
             startIcon={feeReminderSending ? <CircularProgress size={12} color="inherit" /> : <Send sx={{ fontSize: 13 }} />}
             onClick={handleSendSubmit}
-            sx={{
-              fontSize: "11px",
-              fontWeight: 700,
-              textTransform: "none",
-              borderRadius: "6px",
-              background: "linear-gradient(135deg, #7c3aed, #ec4899, #f97316)",
-            }}
+            sx={gradBtn("linear-gradient(135deg,#7c3aed,#ec4899,#f97316)", { fontSize: "11px" })}
           >
             {feeReminderSending ? "Sending..." : `Send via ${channel}`}
           </Button>
@@ -1586,11 +1468,10 @@ export default function Reminder() {
       </Dialog>
 
       {/* ═══ STUDENT BREAKDOWN MODAL ═══ */}
-      <Dialog open={Boolean(studentDetail)} onClose={() => setStudentDetail(null)} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: "10px", overflow: "hidden" } }}>
-        <Box sx={{ height: 4, background: "linear-gradient(90deg, #3b82f6, #8b5cf6, #ec4899)" }} />
-        <DialogTitle sx={{ py: 1.1, px: 2, display: "flex", alignItems: "center", justifyContent: "space-between", bgcolor: "#fafbff", borderBottom: "1px solid #e2e8f0" }}>
+      <Dialog open={Boolean(studentDetail)} onClose={() => setStudentDetail(null)} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: R, overflow: "hidden" } }}>
+        <DialogHead gradient="linear-gradient(90deg,#3b82f6,#8b5cf6,#ec4899)" tint="linear-gradient(90deg,#eff6ff,#f5f3ff)" onClose={() => setStudentDetail(null)}>
           <Stack direction="row" spacing={1} alignItems="center">
-            <Avatar sx={{ width: 30, height: 30, fontSize: "11px", fontWeight: 800, background: AVATAR_GRADIENTS[0] }}>
+            <Avatar variant="rounded" sx={{ width: 30, height: 30, borderRadius: R, fontSize: "11px", fontWeight: 800, background: AVATAR_GRADIENTS[0] }}>
               {initialsOf(studentDetail?.name)}
             </Avatar>
             <Box>
@@ -1602,21 +1483,20 @@ export default function Reminder() {
               </Typography>
             </Box>
           </Stack>
-          <IconButton size="small" onClick={() => setStudentDetail(null)}><Close sx={{ fontSize: 16 }} /></IconButton>
-        </DialogTitle>
+        </DialogHead>
         <DialogContent sx={{ p: 2 }}>
           {studentDetail && (
-            <Stack spacing={1.2}>
+            <Stack spacing={1.2} sx={{ mt: 1.2 }}>
               <Stack direction="row" spacing={0.8} flexWrap="wrap" useFlexGap>
-                <Chip size="small" label={`Total: ${inr(studentDetail.totalFee)}`} sx={{ fontSize: "10.3px", fontWeight: 700, bgcolor: "#eef2ff", color: "#4338ca" }} />
-                <Chip size="small" label={`Adjustment: ${inr(studentDetail.adjustmentFee)}`} sx={{ fontSize: "10.3px", fontWeight: 700, bgcolor: "#ecfeff", color: "#0f766e" }} />
-                <Chip size="small" label={`Paid: ${inr(studentDetail.totalPaid)}`} sx={{ fontSize: "10.3px", fontWeight: 700, bgcolor: "#dcfce7", color: "#15803d" }} />
-                <Chip size="small" label={`Balance: ${inr(studentDetail.balance)}`} sx={{ fontSize: "10.3px", fontWeight: 800, bgcolor: "#ffe4e6", color: "#be123c" }} />
+                <Chip size="small" label={`Total: ${inr(studentDetail.totalFee)}`} sx={chipSx("#eef2ff", "#4338ca", { height: 22, fontSize: "10.3px" })} />
+                <Chip size="small" label={`Adjustment: ${inr(studentDetail.adjustmentFee)}`} sx={chipSx("#ecfeff", "#0f766e", { height: 22, fontSize: "10.3px" })} />
+                <Chip size="small" label={`Paid: ${inr(studentDetail.totalPaid)}`} sx={chipSx("#dcfce7", "#15803d", { height: 22, fontSize: "10.3px" })} />
+                <Chip size="small" label={`Balance: ${inr(studentDetail.balance)}`} sx={chipSx("#ffe4e6", "#be123c", { height: 22, fontSize: "10.3px", fontWeight: 800 })} />
               </Stack>
-              <TableContainer sx={{ maxHeight: 260, border: "1px solid #e2e8f0", borderRadius: "6px" }}>
-                <Table size="small">
+              <TableContainer className="rm-scroll" sx={{ maxHeight: 260, border: "1px solid #e2e8f0", borderRadius: R }}>
+                <Table size="small" stickyHeader>
                   <TableHead>
-                    <TableRow sx={{ "& th": { fontSize: "10.3px", fontWeight: 700, bgcolor: "#f8fafc" } }}>
+                    <TableRow sx={{ "& th": { fontSize: "10.3px", fontWeight: 700, background: "linear-gradient(90deg,#eef2ff,#fdf2f8)", color: "#312e81" } }}>
                       <TableCell>Term</TableCell>
                       <TableCell>Group</TableCell>
                       <TableCell align="right">Fee</TableCell>
@@ -1630,7 +1510,7 @@ export default function Reminder() {
                       <TableRow><TableCell colSpan={6} align="center" sx={{ py: 2, fontSize: "10.8px", color: "#94a3b8" }}>No fee terms assigned</TableCell></TableRow>
                     ) : (
                       studentDetail.termBreakdown.map((t, i) => (
-                        <TableRow key={i} sx={{ "& td": { fontSize: "10.5px", py: 0.5 } }}>
+                        <TableRow key={i} hover sx={{ "& td": { fontSize: "10.5px", py: 0.5 } }}>
                           <TableCell sx={{ fontWeight: 700 }}>{t.term}</TableCell>
                           <TableCell>{t.groupName}</TableCell>
                           <TableCell align="right">{numFmt(t.totalFee)}</TableCell>
@@ -1646,8 +1526,8 @@ export default function Reminder() {
             </Stack>
           )}
         </DialogContent>
-        <DialogActions sx={{ px: 2, py: 1, bgcolor: "#fafbff", borderTop: "1px solid #e2e8f0" }}>
-          <Button size="small" onClick={() => setStudentDetail(null)} sx={{ fontSize: "11px", textTransform: "none" }}>Close</Button>
+        <DialogActions sx={{ px: 2, py: 1, bgcolor: "#fafbff", borderTop: "1px solid #e2e8f0", gap: 0.5 }}>
+          <Button size="small" onClick={() => setStudentDetail(null)} sx={{ fontSize: "11px", textTransform: "none", color: "#64748b", borderRadius: R }}>Close</Button>
           <Button
             size="small"
             variant="contained"
@@ -1657,7 +1537,7 @@ export default function Reminder() {
               setStudentDetail(null);
               if (id) navigate(`/school/fee-collection/${id}`);
             }}
-            sx={{ fontSize: "11px", fontWeight: 700, textTransform: "none", background: "linear-gradient(135deg, #4f46e5, #7c3aed)" }}
+            sx={gradBtn("linear-gradient(135deg,#4f46e5,#7c3aed)", { fontSize: "11px" })}
           >
             Open Fee Payment
           </Button>
@@ -1665,59 +1545,62 @@ export default function Reminder() {
       </Dialog>
 
       {/* ═══ SENT REMINDER HISTORY DIALOG ═══ */}
-      <Dialog open={historyOpen} onClose={() => setHistoryOpen(false)} maxWidth="md" fullWidth PaperProps={{ sx: { borderRadius: "10px", overflow: "hidden" } }}>
-        <Box sx={{ height: 4, background: "linear-gradient(90deg, #7c3aed, #ec4899, #f97316)" }} />
-        <DialogTitle sx={{ py: 1.1, px: 2, display: "flex", alignItems: "center", justifyContent: "space-between", bgcolor: "#fafbff", borderBottom: "1px solid #e2e8f0" }}>
+      <Dialog open={historyOpen} onClose={() => setHistoryOpen(false)} maxWidth="md" fullWidth PaperProps={{ sx: { borderRadius: R, overflow: "hidden" } }}>
+        <DialogHead gradient="linear-gradient(90deg,#7c3aed,#ec4899,#f97316)" tint="linear-gradient(90deg,#f5f3ff,#fff7ed)" onClose={() => setHistoryOpen(false)}>
           <Stack direction="row" spacing={0.8} alignItems="center">
             <History sx={{ fontSize: 17, color: "#7c3aed" }} />
             <Typography sx={{ fontSize: "12.5px", fontWeight: 800 }}>Sent Fee Reminder History</Typography>
           </Stack>
-          <IconButton size="small" onClick={() => setHistoryOpen(false)}><Close sx={{ fontSize: 16 }} /></IconButton>
-        </DialogTitle>
+        </DialogHead>
         <DialogContent sx={{ p: 2 }}>
-          {feeReminderHistoryLoading ? (
-            <Box sx={{ py: 4, textAlign: "center" }}><CircularProgress size={22} /></Box>
-          ) : feeReminderHistory.length === 0 ? (
-            <Alert severity="info" sx={{ fontSize: "11px" }}>No fee reminders sent in this session yet.</Alert>
-          ) : (
-            <TableContainer sx={{ maxHeight: 360, border: "1px solid #e2e8f0", borderRadius: "6px" }}>
-              <Table size="small" stickyHeader>
-                <TableHead>
-                  <TableRow sx={{ "& th": { fontSize: "10.3px", fontWeight: 700, bgcolor: "#eef2ff", color: "#1e1b4b" } }}>
-                    <TableCell>Date</TableCell>
-                    <TableCell>Channel</TableCell>
-                    <TableCell>Class(es)</TableCell>
-                    <TableCell align="right">Students</TableCell>
-                    <TableCell align="right">Total Due</TableCell>
-                    <TableCell>Message</TableCell>
-                    <TableCell>Sent By</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {feeReminderHistory.map((h) => (
-                    <TableRow key={h._id} hover sx={{ "& td": { fontSize: "10.5px", py: 0.6 } }}>
-                      <TableCell sx={{ whiteSpace: "nowrap" }}>{fmtDate(h.sentAt || h.createdAt)}</TableCell>
-                      <TableCell>
-                        <Chip size="small" label={h.channel} sx={{ height: 19, fontSize: "9.8px", fontWeight: 700, bgcolor: "#eef2ff", color: "#4338ca" }} />
-                      </TableCell>
-                      <TableCell>{h.className || "-"}</TableCell>
-                      <TableCell align="right" sx={{ fontWeight: 700 }}>{h.recipientsCount || 0}</TableCell>
-                      <TableCell align="right" sx={{ fontWeight: 700, color: "#be123c" }}>{inr(h.totalBalanceNotified)}</TableCell>
-                      <TableCell sx={{ maxWidth: 260 }}>
-                        <Tooltip title={h.message}>
-                          <Typography noWrap sx={{ fontSize: "10.5px", maxWidth: 250 }}>{h.message}</Typography>
-                        </Tooltip>
-                      </TableCell>
-                      <TableCell>{h.sentBy || "Admin"}</TableCell>
+          <Box sx={{ mt: 1.2 }}>
+            {feeReminderHistoryLoading ? (
+              <Box sx={{ py: 4, textAlign: "center" }}><CircularProgress size={22} /></Box>
+            ) : feeReminderHistory.length === 0 ? (
+              <Alert severity="info" sx={{ fontSize: "11px", py: 0, borderRadius: R }}>No fee reminders sent in this session yet.</Alert>
+            ) : (
+              <TableContainer className="rm-scroll" sx={{ maxHeight: 360, border: "1px solid #e2e8f0", borderRadius: R }}>
+                <Table size="small" stickyHeader>
+                  <TableHead>
+                    <TableRow sx={{ "& th": { fontSize: "10.3px", fontWeight: 700, background: "linear-gradient(90deg,#eef2ff,#fdf2f8)", color: "#312e81" } }}>
+                      <TableCell>Date</TableCell>
+                      <TableCell>Channel</TableCell>
+                      <TableCell>Class(es)</TableCell>
+                      <TableCell align="right">Students</TableCell>
+                      <TableCell align="right">Total Due</TableCell>
+                      <TableCell>Message</TableCell>
+                      <TableCell>Sent By</TableCell>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          )}
+                  </TableHead>
+                  <TableBody>
+                    {feeReminderHistory.map((h, hi) => {
+                      const ch = CHANNELS.find((c) => c.key === h.channel);
+                      return (
+                        <TableRow key={h._id} hover sx={{ bgcolor: hi % 2 ? "#fafbff" : "#fff", "& td": { fontSize: "10.5px", py: 0.6 } }}>
+                          <TableCell sx={{ whiteSpace: "nowrap" }}>{fmtDate(h.sentAt || h.createdAt)}</TableCell>
+                          <TableCell>
+                            <Chip size="small" label={h.channel} sx={chipSx(ch?.bg || "#eef2ff", ch?.color || "#4338ca")} />
+                          </TableCell>
+                          <TableCell>{h.className || "-"}</TableCell>
+                          <TableCell align="right" sx={{ fontWeight: 700 }}>{h.recipientsCount || 0}</TableCell>
+                          <TableCell align="right" sx={{ fontWeight: 700, color: "#be123c" }}>{inr(h.totalBalanceNotified)}</TableCell>
+                          <TableCell sx={{ maxWidth: 260 }}>
+                            <Tooltip title={h.message}>
+                              <Typography noWrap sx={{ fontSize: "10.5px", maxWidth: 250 }}>{h.message}</Typography>
+                            </Tooltip>
+                          </TableCell>
+                          <TableCell>{h.sentBy || "Admin"}</TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </TableContainer>
+            )}
+          </Box>
         </DialogContent>
         <DialogActions sx={{ px: 2, py: 1, bgcolor: "#fafbff", borderTop: "1px solid #e2e8f0" }}>
-          <Button size="small" onClick={() => setHistoryOpen(false)} sx={{ fontSize: "11px", textTransform: "none" }}>Close</Button>
+          <Button size="small" onClick={() => setHistoryOpen(false)} sx={{ fontSize: "11px", textTransform: "none", color: "#64748b", borderRadius: R }}>Close</Button>
         </DialogActions>
       </Dialog>
 
@@ -1732,7 +1615,7 @@ export default function Reminder() {
           severity={error ? "error" : "success"}
           variant="filled"
           onClose={() => dispatch(clearStudentFeeNotice())}
-          sx={{ fontSize: "11.5px", borderRadius: "6px" }}
+          sx={{ fontSize: "11.5px", borderRadius: R }}
         >
           {error || success}
         </Alert>

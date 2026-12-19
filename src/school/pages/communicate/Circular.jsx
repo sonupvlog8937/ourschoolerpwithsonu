@@ -49,7 +49,7 @@ export default function Circular() {
   return (
     <CommunicateShell accent={ACCENT}>
       <Card sx={{ maxWidth: 1200, mx: "auto" }}>
-        <CardContent sx={{ p: { xs: 2, md: 2.5 } }}>
+        <CardContent sx={{ p: { xs: 1.5, md: 2 } }}>
           <PageHeader
             title="Circular" subtitle="Student & staff circulars with attachments" accent={ACCENT} icon={Campaign}
             actions={<>
@@ -64,7 +64,7 @@ export default function Circular() {
 
           <FilterBar>
             <TextField placeholder="Search message" value={search} onChange={(e) => setSearch(e.target.value)} sx={{ minWidth: 200 }}
-              InputProps={{ startAdornment: <InputAdornment position="start"><Search sx={{ fontSize: 17, color: "#8b95b3" }} /></InputAdornment> }} />
+              InputProps={{ startAdornment: <InputAdornment position="start"><Search sx={{ fontSize: 16, color: "#8b95b3" }} /></InputAdornment> }} />
             <TextField type="date" label="Start" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} InputLabelProps={{ shrink: true }} sx={{ width: 150 }} />
             <TextField type="date" label="End" value={dateTo} onChange={(e) => setDateTo(e.target.value)} InputLabelProps={{ shrink: true }} sx={{ width: 150 }} />
             <Chip size="small" color="primary" variant="outlined" label={`${list.length} records`} sx={{ ml: "auto !important" }} />
@@ -73,7 +73,7 @@ export default function Circular() {
           {loading ? (
             <Stack gap={1}>{[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} variant="rectangular" height={34} sx={{ opacity: 1 - i * 0.17 }} />)}</Stack>
           ) : (
-            <TableContainer sx={{ border: "1px solid #e8ebf4", borderRadius: "6px", bgcolor: "#fff", animation: "cmFadeUp .6s cubic-bezier(.22,1,.36,1) .2s backwards" }}>
+            <TableContainer sx={{ border: "1px solid #e8ebf4", borderRadius: "5px", bgcolor: "#fff", animation: "cmFadeUp .6s cubic-bezier(.22,1,.36,1) .2s backwards" }}>
               <Table size="small">
                 <TableHead><TableRow><TableCell>S.No</TableCell><TableCell>Message</TableCell><TableCell>Class</TableCell><TableCell>Section</TableCell><TableCell>Attachment</TableCell><TableCell>From</TableCell><TableCell>To</TableCell><TableCell>Status</TableCell><TableCell>Action</TableCell></TableRow></TableHead>
                 <TableBody>

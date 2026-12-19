@@ -532,9 +532,10 @@ export default function AddStudentAdmissionForm({ student = null, mode = 'add', 
   const reqPct = Math.round((requiredFilled / 7) * 100);
 
   return (
+    // Gap parent page (tabs wale wrapper) se aata hai, yaha extra gap nahi
     <Box>
       <Paper elevation={0} sx={{
-        maxWidth: 1180, mx: 'auto', borderRadius: R, overflow: 'hidden',
+        width: '100%', borderRadius: R, overflow: 'hidden',
         border: '1px solid #e2e8f0', boxShadow: '0 6px 28px rgba(99, 102, 241, 0.09)', bgcolor: '#fff',
       }}>
         {/* Colorful Rainbow Top Accent */}

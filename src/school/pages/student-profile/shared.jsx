@@ -22,15 +22,16 @@ export const ink = "#1c2541";
 export const lineColor = "#e8ebf4";
 // orange -> olive -> teal -> blue -> violet (mirrored, taaki animation me seam na dikhe)
 const brandGradient = "linear-gradient(90deg,#f97316 0%,#65a30d 12.5%,#0d9488 25%,#2563eb 37.5%,#7c3aed 50%,#2563eb 62.5%,#0d9488 75%,#65a30d 87.5%,#f97316 100%)";
-const headGradient = "linear-gradient(90deg,#4f46e5 0%,#7c3aed 55%,#db2777 100%)";
+const headGradient = "linear-gradient(90deg,#4f46e5 0%,#7c3aed 38%,#db2777 72%,#f59e0b 100%)";
 const titleGradient = "linear-gradient(90deg,#4f46e5 0%,#7c3aed 40%,#c026d3 72%,#db2777 100%)";
 const pageBackground = "linear-gradient(135deg,#e8e6fa 0%,#f4f3fc 30%,#fbfbfe 55%,#e8f2f5 100%)";
 const cardShadow = "0 1px 2px rgba(16,24,40,.04), 0 8px 24px -12px rgba(30,41,110,.14)";
+const headingFont = "inherit";
 const ease = "cubic-bezier(.16,1,.3,1)"; // smooth ease-out-expo
 const spring = "cubic-bezier(.34,1.56,.64,1)"; // soft overshoot for icons
 // Rounded corners kam rakhne ke liye sirf yahan se badlo
-export const R_CARD = 4;
-export const R_CTRL = 4;
+export const R_CARD = 5;
+export const R_CTRL = 3;
 // Search / filter bar ka tinted panel (lavender -> mint)
 export const panelSx = { p: 1.25, background: "linear-gradient(90deg,#f3f0ff 0%,#eef4ff 50%,#ecf8f5 100%)", border: "1px solid #e2def6", borderRadius: `${R_CARD}px` };
 
@@ -55,17 +56,6 @@ export const statusColor = (status) => ({ Active: "success", Verified: "success"
 /*  Theme (scoped to the Student Profile module only)                  */
 /* ------------------------------------------------------------------ */
 const outlinedChip = (c) => ({ color: darken(c, 0.15), backgroundColor: alpha(c, 0.1), borderColor: alpha(c, 0.3) });
-const shine = {
-  position: "relative",
-  overflow: "hidden",
-  "&::after": {
-    content: '""', position: "absolute", top: 0, left: "-70%", width: "45%", height: "100%", pointerEvents: "none",
-    background: "linear-gradient(100deg,transparent,rgba(255,255,255,.34),transparent)", transform: "skewX(-20deg)",
-    transition: `left .75s ${ease}`,
-  },
-  "&:hover::after": { left: "135%" },
-};
-
 export const profileTheme = createTheme({
   palette: {
     primary: { main: "#4f46e5", dark: "#3730a3", light: "#818cf8" },
@@ -79,18 +69,19 @@ export const profileTheme = createTheme({
     divider: lineColor,
     background: { default: "#f5f7fc", paper: "#ffffff" },
   },
-  shape: { borderRadius: 4 },
+  shape: { borderRadius: 3 },
   typography: {
-    fontFamily: '"Inter","Segoe UI Variable","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif',
-    fontSize: 12.5,
+    fontFamily: "inherit",
+    fontSize: 12,
     fontWeightMedium: 500,
-    h5: { fontSize: "1.15rem", fontWeight: 700, letterSpacing: "-0.015em" },
-    h6: { fontSize: "0.98rem", fontWeight: 700, letterSpacing: "-0.012em" },
-    subtitle1: { fontSize: "0.84rem", fontWeight: 600 },
-    subtitle2: { fontSize: "0.78rem", fontWeight: 600 },
-    body1: { fontSize: "0.78rem" },
-    body2: { fontSize: "0.72rem" },
-    caption: { fontSize: "0.66rem" },
+    h4: { fontFamily: headingFont, fontSize: "1.15rem", fontWeight: 700, letterSpacing: "-0.02em" },
+    h5: { fontFamily: headingFont, fontSize: "1.05rem", fontWeight: 700, letterSpacing: "-0.015em" },
+    h6: { fontFamily: headingFont, fontSize: "0.92rem", fontWeight: 700, letterSpacing: "-0.01em" },
+    subtitle1: { fontFamily: headingFont, fontSize: "0.8rem", fontWeight: 600 },
+    subtitle2: { fontFamily: headingFont, fontSize: "0.73rem", fontWeight: 600 },
+    body1: { fontSize: "0.76rem", lineHeight: 1.55 },
+    body2: { fontSize: "0.7rem", lineHeight: 1.5 },
+    caption: { fontSize: "0.64rem" },
     button: { fontSize: "0.72rem", fontWeight: 600, textTransform: "none", letterSpacing: 0 },
   },
   components: {
@@ -99,19 +90,18 @@ export const profileTheme = createTheme({
       styleOverrides: {
         root: {
           borderRadius: R_CTRL,
-          padding: "5px 14px",
-          minHeight: 33,
+          padding: "4px 13px",
+          minHeight: 32,
           fontWeight: 600,
           transition: `transform .35s ${ease}, box-shadow .35s ${ease}, background-color .25s, border-color .25s, color .25s`,
-          "&:hover": { transform: "translateY(-2px)" },
+          "&:hover": { transform: "translateY(-1px)" },
           "&:active": { transform: "translateY(0) scale(.985)" },
         },
-        sizeSmall: { padding: "3px 10px", fontSize: "0.66rem", minHeight: 28 },
-        contained: shine,
+        sizeSmall: { padding: "3px 10px", fontSize: "0.67rem", minHeight: 27 },
         containedPrimary: {
-          background: "linear-gradient(135deg,#4f46e5,#6366f1 55%,#0ea5e9)",
-          boxShadow: "0 4px 10px -4px rgba(79,70,229,.6)",
-          "&:hover": { background: "linear-gradient(135deg,#4338ca,#4f46e5 55%,#0284c7)", boxShadow: "0 10px 18px -8px rgba(79,70,229,.7)" },
+          background: "linear-gradient(135deg,#f97316,#e11d48)",
+          boxShadow: "0 4px 10px -4px rgba(225,29,72,.5)",
+          "&:hover": { background: "linear-gradient(135deg,#ea580c,#be123c)", boxShadow: "0 8px 16px -8px rgba(225,29,72,.6)" },
         },
         containedSecondary: {
           background: "linear-gradient(135deg,#ec4899,#a855f7)",
@@ -123,65 +113,66 @@ export const profileTheme = createTheme({
         containedCta: { background: "linear-gradient(135deg,#e11d48,#f97316)", color: "#fff", boxShadow: "0 6px 14px -6px rgba(225,29,72,.55)", "&:hover": { boxShadow: "0 12px 20px -8px rgba(225,29,72,.6)", filter: "brightness(1.05)" } },
         containedSuccess: { background: "linear-gradient(135deg,#059669,#22c55e)", boxShadow: "0 4px 10px -4px rgba(5,150,105,.6)", "&:hover": { boxShadow: "0 10px 18px -8px rgba(5,150,105,.65)" } },
         containedError: { background: "linear-gradient(135deg,#dc2626,#f43f5e)", boxShadow: "0 4px 10px -4px rgba(220,38,38,.55)", "&:hover": { boxShadow: "0 10px 18px -8px rgba(220,38,38,.6)" } },
-        outlined: { borderColor: "#d5dbea", backgroundColor: "#fff", "&:hover": { backgroundColor: alpha("#6366f1", 0.05), borderColor: "#a5b0d0" } },
+        outlined: { borderColor: ink, color: ink, backgroundColor: "#fff", "&:hover": { backgroundColor: alpha(ink, 0.04), borderColor: ink } },
         outlinedSecondary: { color: "#e11d48", borderColor: "#fb7185", "&:hover": { backgroundColor: alpha("#e11d48", 0.06), borderColor: "#e11d48" } },
         outlinedSuccess: { color: "#059669", borderColor: "#6ee7b7", "&:hover": { backgroundColor: alpha("#059669", 0.06), borderColor: "#059669" } },
         text: { "&:hover": { backgroundColor: alpha("#6366f1", 0.07) } },
       },
     },
-    MuiIconButton: { styleOverrides: { root: { borderRadius: 4, transition: `transform .35s ${spring}, background-color .25s, color .25s`, "&:hover": { transform: "scale(1.12) rotate(-3deg)", backgroundColor: alpha("#6366f1", 0.1) }, "&:active": { transform: "scale(.94)" } } } },
+    MuiIconButton: { styleOverrides: { root: { borderRadius: R_CTRL, transition: `transform .35s ${spring}, background-color .25s, color .25s`, "&:hover": { transform: "scale(1.08)", backgroundColor: alpha("#6366f1", 0.1) }, "&:active": { transform: "scale(.94)" } } } },
     MuiCard: { defaultProps: { elevation: 0 }, styleOverrides: { root: { borderRadius: R_CARD, border: "1px solid #eceef6", backgroundImage: "none", transition: `box-shadow .4s ${ease}, border-color .4s ${ease}, transform .4s ${ease}` } } },
     MuiPaper: { styleOverrides: { root: { backgroundImage: "none" } } },
     MuiTextField: { defaultProps: { size: "small" } },
     MuiOutlinedInput: {
       styleOverrides: {
         root: {
-          borderRadius: 3,
-          backgroundColor: "#fff",
-          fontSize: "0.78rem",
-          minHeight: 35,
+          borderRadius: R_CTRL,
+          backgroundColor: "#f8fafc",
+          fontSize: "0.76rem",
+          minHeight: 34,
           transition: `box-shadow .25s ${ease}, background-color .2s`,
           "&:hover .MuiOutlinedInput-notchedOutline": { borderColor: "#a5b0d0" },
-          "&.Mui-focused": { boxShadow: `0 0 0 3px ${alpha("#6366f1", 0.15)}` },
+          "&.Mui-focused": { backgroundColor: "#fff", boxShadow: `0 0 0 3px ${alpha("#6366f1", 0.15)}` },
           "&.Mui-focused .MuiOutlinedInput-notchedOutline": { borderWidth: 1, borderColor: "#6366f1" },
         },
-        notchedOutline: { borderColor: "#dcd7f4", transition: "border-color .2s" },
+        notchedOutline: { borderColor: "#e2e8f0", transition: "border-color .2s" },
       },
     },
-    MuiInputLabel: { styleOverrides: { root: { fontSize: "0.78rem" } } },
-    MuiMenu: { styleOverrides: { paper: { borderRadius: 4, border: `1px solid ${lineColor}`, boxShadow: "0 18px 44px -14px rgba(16,24,40,.28)", marginTop: 4 } } },
-    MuiMenuItem: { styleOverrides: { root: { fontSize: "0.78rem", minHeight: 35, transition: "background-color .15s, padding-left .2s", "&:hover": { backgroundColor: alpha("#6366f1", 0.07) }, "&.Mui-selected": { backgroundColor: alpha("#4f46e5", 0.1), fontWeight: 600 } } } },
+    MuiInputLabel: { styleOverrides: { root: { fontSize: "0.76rem" } } },
+    MuiPopover: { styleOverrides: { paper: { borderRadius: R_CARD } } },
+    MuiMenu: { styleOverrides: { paper: { borderRadius: R_CARD, border: `1px solid ${lineColor}`, boxShadow: "0 18px 44px -14px rgba(16,24,40,.28)", marginTop: 4 } } },
+    MuiMenuItem: { styleOverrides: { root: { fontSize: "0.75rem", minHeight: 33, transition: "background-color .15s", "&:hover": { backgroundColor: alpha("#6366f1", 0.07) }, "&.Mui-selected": { backgroundColor: alpha("#4f46e5", 0.1), fontWeight: 600 } } } },
     MuiListItem: { styleOverrides: { root: { transition: "background-color .18s", "&:hover": { backgroundColor: alpha("#6366f1", 0.05) } } } },
-    MuiSwitch: { styleOverrides: { track: { borderRadius: 4 }, thumb: { borderRadius: 3 } } },
+    MuiSwitch: { styleOverrides: { track: { borderRadius: 10 }, thumb: { borderRadius: "50%" } } },
     MuiCheckbox: { styleOverrides: { root: { transition: "transform .2s, color .2s", "&:active": { transform: "scale(.9)" } } } },
     MuiSkeleton: { defaultProps: { animation: "wave" }, styleOverrides: { root: { backgroundColor: alpha("#6366f1", 0.08), borderRadius: 3 } } },
     MuiDialog: {
       defaultProps: { transitionDuration: { enter: 380, exit: 200 } },
       styleOverrides: {
         root: { "& .MuiBackdrop-root": { backgroundColor: alpha(ink, 0.45), backdropFilter: "blur(4px)" } },
-        paper: { borderRadius: R_CARD, overflow: "hidden", border: `1px solid ${lineColor}`, boxShadow: "0 34px 80px -24px rgba(16,24,40,.5)", animation: `spPop .45s ${ease} backwards` },
+        paper: { position: "relative", borderRadius: R_CARD, overflow: "hidden", border: `1px solid ${lineColor}`, "&::before": { content: '""', position: "absolute", top: 0, left: 0, right: 0, height: 4, zIndex: 1, background: "linear-gradient(90deg,#f97316,#e11d48,#7c3aed,#4f46e5)" }, boxShadow: "0 34px 80px -24px rgba(16,24,40,.5)", animation: `spPop .45s ${ease} backwards` },
       },
     },
     MuiDialogTitle: {
       styleOverrides: {
         root: {
-          fontSize: "0.92rem",
+          fontFamily: headingFont,
+          fontSize: "0.86rem",
           fontWeight: 700,
-          padding: "12px 20px",
-          color: "#fff",
-          background: "linear-gradient(90deg,#4f46e5 0%,#7c3aed 25%,#db2777 50%,#7c3aed 75%,#4f46e5 100%)",
-          backgroundSize: "200% 100%",
-          animation: "spFlow 10s linear infinite",
+          padding: "14px 18px 10px",
+          color: ink,
+          background: "#fff",
+          borderBottom: `1px solid ${lineColor}`,
         },
       },
     },
-    MuiDialogContent: { styleOverrides: { root: { padding: "20px 20px 8px", ".MuiDialogTitle-root + &": { paddingTop: 20 } } } },
-    MuiDialogActions: { styleOverrides: { root: { padding: "10px 20px", borderTop: `1px solid ${lineColor}`, background: "#fafbfe", gap: 4 } } },
+    MuiDialogContent: { styleOverrides: { root: { padding: "16px 18px 8px", ".MuiDialogTitle-root + &": { paddingTop: 20 } } } },
+    MuiDialogActions: { styleOverrides: { root: { padding: "8px 18px", borderTop: `1px solid ${lineColor}`, background: "#fff", gap: 8 } } },
     MuiChip: {
       styleOverrides: {
-        root: { borderRadius: 3, height: 21, fontSize: "0.66rem", fontWeight: 600, transition: `background-color .25s, border-color .25s, transform .3s ${spring}`, "&:hover": { transform: "translateY(-1px)" } },
-        sizeSmall: { height: 21 },
-        label: { paddingLeft: 8, paddingRight: 8 },
+        root: { borderRadius: 3, height: 20, fontSize: "0.66rem", fontWeight: 600, transition: `background-color .25s, border-color .25s, transform .3s ${spring}`, "&:hover": { transform: "translateY(-1px)" } },
+        sizeSmall: { height: 20 },
+        label: { paddingLeft: 10, paddingRight: 10 },
         outlined: { backgroundColor: alpha("#64748b", 0.08), borderColor: alpha("#64748b", 0.28), color: "#475569" },
         outlinedPrimary: outlinedChip("#4f46e5"),
         outlinedSecondary: outlinedChip("#e11d48"),
@@ -193,17 +184,17 @@ export const profileTheme = createTheme({
     },
     MuiTableCell: {
       styleOverrides: {
-        root: { borderBottom: "1px solid #eef0f6", padding: "10px 14px", fontSize: "0.75rem", color: ink, fontVariantNumeric: "tabular-nums" },
+        root: { borderBottom: "1px solid #eef0f6", padding: "8px 12px", fontSize: "0.74rem", color: ink, fontVariantNumeric: "tabular-nums" },
         head: {
           background: "transparent",
           color: "#fff",
           fontWeight: 700,
           fontSize: "0.68rem",
-          textTransform: "uppercase",
-          letterSpacing: ".04em",
+          textTransform: "none",
+          letterSpacing: ".01em",
           borderBottom: 0,
           whiteSpace: "nowrap",
-          padding: "13px 14px",
+          padding: "10px 12px",
         },
       },
     },
@@ -218,22 +209,23 @@ export const profileTheme = createTheme({
       styleOverrides: {
         root: {
           "& tr:last-child td": { borderBottom: 0 },
-          "& tr > td:first-of-type:not([colspan])": { borderLeft: "3px solid transparent", transition: `border-color .2s, padding-left .3s ${ease}` },
+          "& tr > td:first-of-type:not([colspan])": { borderLeft: "3px solid transparent", transition: `border-color .2s` },
           "& tr:nth-of-type(6n+1) > td:first-of-type:not([colspan])": { borderLeftColor: "#6366f1" },
           "& tr:nth-of-type(6n+2) > td:first-of-type:not([colspan])": { borderLeftColor: "#0ea5e9" },
           "& tr:nth-of-type(6n+3) > td:first-of-type:not([colspan])": { borderLeftColor: "#14b8a6" },
           "& tr:nth-of-type(6n+4) > td:first-of-type:not([colspan])": { borderLeftColor: "#f59e0b" },
           "& tr:nth-of-type(6n+5) > td:first-of-type:not([colspan])": { borderLeftColor: "#ec4899" },
           "& tr:nth-of-type(6n) > td:first-of-type:not([colspan])": { borderLeftColor: "#22c55e" },
-          "& tr:hover > td:first-of-type:not([colspan])": { paddingLeft: 17 },
+          "& tr:nth-of-type(even) > td": { backgroundColor: "rgba(99,102,241,.025)" },
+          
         },
       },
     },
-    MuiTabs: { styleOverrides: { indicator: { height: 3, borderRadius: "3px 3px 0 0", background: "linear-gradient(90deg,#6366f1,#0ea5e9,#14b8a6,#f59e0b,#ec4899)", transition: "all .45s cubic-bezier(.16,1,.3,1)" } } },
-    MuiTab: { styleOverrides: { root: { textTransform: "none", fontWeight: 600, fontSize: "0.78rem", minHeight: 40, transition: "color .2s, background-color .2s", "&:hover": { color: "#4f46e5", backgroundColor: alpha("#6366f1", 0.06) }, "&.Mui-selected": { color: "#4f46e5" } } } },
-    MuiAlert: { styleOverrides: { root: { borderRadius: 3, fontSize: "0.74rem", alignItems: "center", boxShadow: "0 14px 30px -14px rgba(16,24,40,.45)" } } },
+    MuiTabs: { styleOverrides: { indicator: { height: 3, borderRadius: "2px 2px 0 0", background: "linear-gradient(90deg,#6366f1,#0ea5e9,#14b8a6,#f59e0b,#ec4899)", transition: "all .45s cubic-bezier(.16,1,.3,1)" } } },
+    MuiTab: { styleOverrides: { root: { textTransform: "none", fontWeight: 600, fontSize: "0.76rem", minHeight: 38, transition: "color .2s, background-color .2s", "&:hover": { color: "#4f46e5", backgroundColor: alpha("#6366f1", 0.06) }, "&.Mui-selected": { color: "#4f46e5" } } } },
+    MuiAlert: { styleOverrides: { root: { borderRadius: R_CTRL, fontSize: "0.72rem", alignItems: "center", boxShadow: "0 14px 30px -14px rgba(16,24,40,.45)" } } },
     MuiLinearProgress: { styleOverrides: { root: { borderRadius: 2 } } },
-    MuiTooltip: { defaultProps: { arrow: true, enterDelay: 250 }, styleOverrides: { tooltip: { backgroundColor: ink, fontSize: "0.66rem", borderRadius: 3, padding: "4px 8px" }, arrow: { color: ink } } },
+    MuiTooltip: { defaultProps: { arrow: true, enterDelay: 250 }, styleOverrides: { tooltip: { backgroundColor: ink, fontSize: "0.66rem", borderRadius: 3, padding: "3px 8px" }, arrow: { color: ink } } },
   },
 });
 
@@ -241,7 +233,8 @@ export const profileTheme = createTheme({
 /*  Global keyframes + scrollbars + focus ring                         */
 /* ------------------------------------------------------------------ */
 const globalCss = {
-  ".sp-shell, .sp-shell .MuiDialog-root": { fontFeatureSettings: '"cv11"' },
+  ".sp-shell, .sp-shell .MuiDialog-root": { fontFeatureSettings: '"calt" 1, "kern" 1' },
+  "html": { scrollBehavior: "smooth" },
   ".sp-shell": { WebkitFontSmoothing: "antialiased", MozOsxFontSmoothing: "grayscale", textRendering: "optimizeLegibility" },
   "@keyframes spFadeUp": { from: { opacity: 0, transform: "translateY(16px) scale(.99)" }, to: { opacity: 1, transform: "translateY(0) scale(1)" } },
   "@keyframes spRowIn": { from: { opacity: 0, transform: "translateY(6px)" }, to: { opacity: 1, transform: "none" } },
@@ -260,11 +253,36 @@ const globalCss = {
   "@media (prefers-reduced-motion: reduce)": { "*, *::before, *::after": { animationDuration: "0.01ms !important", animationIterationCount: "1 !important", transitionDuration: "0.01ms !important" } },
 };
 
+/* Delete se pehle confirm: askConfirm(() => dispatch(...)) -- har page me alag dialog nahi banana padta */
+const confirmHosts = [];
+export const askConfirm = (onConfirm, options = {}) => {
+  const host = confirmHosts[confirmHosts.length - 1];
+  if (host) host({ onConfirm, ...options }); else onConfirm();
+};
+function ConfirmHost() {
+  const [req, setReq] = useState(null);
+  useEffect(() => {
+    confirmHosts.push(setReq);
+    return () => { const i = confirmHosts.indexOf(setReq); if (i >= 0) confirmHosts.splice(i, 1); };
+  }, []);
+  return (
+    <ConfirmDialog
+      open={Boolean(req)}
+      title={req?.title}
+      message={req?.message}
+      confirmLabel={req?.confirmLabel}
+      onCancel={() => setReq(null)}
+      onConfirm={() => { const fn = req?.onConfirm; setReq(null); if (fn) fn(); }}
+    />
+  );
+}
+
 export function ProfileThemeProvider({ children }) {
   return (
     <ThemeProvider theme={profileTheme}>
       <GlobalStyles styles={globalCss} />
       {children}
+      <ConfirmHost />
     </ThemeProvider>
   );
 }
@@ -273,7 +291,7 @@ export function ProfileThemeProvider({ children }) {
 export const shellSx = (accent = "#6366f1") => ({
   position: "relative",
   isolation: "isolate",
-  p: { xs: 1.5, md: 2.5 },
+  p: { xs: 0.75, md: 1.25 },
   minHeight: "calc(100vh - 64px)",
   background: pageBackground,
   "&::before": {
@@ -282,8 +300,6 @@ export const shellSx = (accent = "#6366f1") => ({
     backgroundSize: "720px 380px,640px 360px,620px 340px,560px 320px",
     backgroundRepeat: "no-repeat",
     backgroundPosition: "0% 0%,100% 0%,0% 100%,100% 100%",
-    animation: "spAurora 18s ease-in-out infinite",
-    willChange: "transform",
   },
 });
 
@@ -332,7 +348,7 @@ export function TagChip({ label, color }) {
 export function StatusChip({ status }) {
   const label = status || "Active";
   const c = statusPalette[label] || "#64748b";
-  const dot = <Box component="span" sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: c, color: c, ml: "8px !important", mr: "-2px !important", animation: ["Active","Verified","Submitted","Pending"].includes(label) ? "spPulse 2.2s ease-out infinite" : "none" }} />;
+  const dot = <Box component="span" sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: c, color: c, ml: "8px !important", mr: "-2px !important", animation: "none" }} />;
   return <Chip size="small" label={label} icon={dot} sx={{ bgcolor: alpha(c, 0.1), color: darken(c, 0.3), border: `1px solid ${alpha(c, 0.28)}` }} />;
 }
 
@@ -352,7 +368,7 @@ export function FilterChips({ options, value, onChange, counts = {} }) {
               <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.75 }}>
                 <span>{opt || "All"}</span>
                 {count !== undefined && (
-                  <Box component="span" sx={{ px: 0.6, minWidth: 18, textAlign: "center", borderRadius: "3px", fontSize: 10, lineHeight: "16px", bgcolor: active ? alpha("#fff", 0.25) : alpha(c, 0.14), color: active ? "#fff" : darken(c, 0.3) }}>{count}</Box>
+                  <Box component="span" sx={{ px: 0.6, minWidth: 18, textAlign: "center", borderRadius: "2px", fontSize: 10.5, lineHeight: "17px", bgcolor: active ? alpha("#fff", 0.25) : alpha(c, 0.14), color: active ? "#fff" : darken(c, 0.3) }}>{count}</Box>
                 )}
               </Box>
             )}
@@ -371,7 +387,7 @@ export function SnoCell({ n }) {
 export function ActionIcon({ title, color = "default", onClick, children }) {
   return (
     <Tooltip title={title}>
-      <IconButton size="small" color={color} aria-label={title} onClick={onClick}>{children}</IconButton>
+      <IconButton size="small" color={color} aria-label={title} onClick={onClick} sx={{ bgcolor: ({ palette }) => (palette[color]?.main ? alpha(palette[color].main, 0.1) : alpha("#64748b", 0.1)), mx: 0.25 }}>{children}</IconButton>
     </Tooltip>
   );
 }
@@ -389,7 +405,7 @@ export function EmptyRow({ colSpan, message = "No data found", hint }) {
     <TableRow>
       <TableCell colSpan={colSpan} align="center" sx={{ py: 6, borderBottom: 0 }}>
         <Stack alignItems="center" gap={0.5} sx={fadeUp()}>
-          <Typography sx={{ fontWeight: 600, fontSize: "0.8rem", color: "text.secondary" }}>{message}</Typography>
+          <Typography sx={{ fontWeight: 600, fontSize: "0.78rem", color: "text.secondary" }}>{message}</Typography>
           {hint && <Typography variant="body2" color="text.secondary">{hint}</Typography>}
         </Stack>
       </TableCell>
@@ -400,7 +416,7 @@ export function EmptyRow({ colSpan, message = "No data found", hint }) {
 export function DetailItem({ label, children }) {
   return (
     <>
-      <Typography variant="caption" sx={{ display: "block", color: "text.secondary", textTransform: "uppercase", letterSpacing: ".05em", fontWeight: 600, mb: 0.25 }}>{label}</Typography>
+      <Typography variant="caption" sx={{ display: "block", color: "text.secondary", fontWeight: 600, mb: 0.25 }}>{label}</Typography>
       {typeof children === "string" || typeof children === "number" ? <Typography variant="body1" sx={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{children || "-"}</Typography> : children}
     </>
   );
@@ -434,19 +450,19 @@ export function PageCard({ title, subtitle, actions, accent = "#4f46e5", icon: I
   return (
     <ProfileThemeProvider>
       <Box className="sp-shell" sx={shellSx(accent)}>
-        <Card sx={{ maxWidth: 1360, mx: "auto", overflow: "hidden", boxShadow: cardShadow, ...fadeUp() }}>
+        <Card sx={{ overflow: "hidden", boxShadow: cardShadow, ...fadeUp() }}>
           <Box sx={brandStrip} />
-          <CardContent sx={{ p: { xs: 2, md: 3 }, "&:last-child": { pb: { xs: 2, md: 3 } } }}>
+          <CardContent sx={{ p: { xs: 1.5, md: 2 }, "&:last-child": { pb: { xs: 1.5, md: 2 } } }}>
             {/* Header: gradient title + subtitle, right side action, dashed divider neeche */}
             <Stack direction={{ xs: "column", md: "row" }} justifyContent="space-between" alignItems={{ md: "center" }} gap={2} sx={{ pb: 2, mb: 2, borderBottom: "1px dashed #d6d0f2" }}>
               <Stack direction="row" alignItems="center" gap={1.5} sx={{ minWidth: 0 }}>
                 {showIcon && Icon && (
-                  <Box sx={{ flexShrink: 0, width: 40, height: 40, display: "grid", placeItems: "center", borderRadius: `${R_CTRL}px`, color: "#fff", background: gradientFor(accent), boxShadow: `0 10px 18px -10px ${accent}`, animation: `spPop .6s ${spring} backwards` }}>
-                    <Icon sx={{ fontSize: 22 }} />
+                  <Box sx={{ flexShrink: 0, width: 38, height: 38, display: "grid", placeItems: "center", borderRadius: `${R_CTRL + 1}px`, color: "#fff", background: gradientFor(accent), boxShadow: `0 10px 18px -10px ${accent}`, animation: `spPop .6s ${spring} backwards` }}>
+                    <Icon sx={{ fontSize: 21 }} />
                   </Box>
                 )}
                 <Box sx={{ minWidth: 0 }}>
-                  <Typography component="h1" sx={{ fontSize: "1.15rem", fontWeight: 700, lineHeight: 1.25, letterSpacing: "-0.01em", background: titleGradient, WebkitBackgroundClip: "text", backgroundClip: "text", WebkitTextFillColor: "transparent", display: "inline-block" }}>{title}</Typography>
+                  <Typography component="h1" sx={{ fontFamily: headingFont, fontSize: "1.08rem", fontWeight: 700, lineHeight: 1.25, letterSpacing: "-0.015em", color: ink, display: "inline-block" }}>{title}</Typography>
                   {subtitle && <Typography variant="body2" color="text.secondary" sx={{ mt: 0.4 }}>{subtitle}</Typography>}
                 </Box>
               </Stack>
@@ -475,16 +491,16 @@ export function StatCard({ label, value, color = "#4f46e5", icon: Icon, delay = 
   return (
     <Card
       sx={{
-        height: "100%", display: "flex", alignItems: "center", gap: 1.25, px: 1.5, py: 1,
-        borderRadius: "3px", bgcolor: alpha(color, 0.06), border: `1px solid ${alpha(color, 0.28)}`, borderLeft: `3px solid ${color}`,
+        height: "100%", display: "flex", alignItems: "center", gap: 1.5, px: 2, py: 1.5,
+        borderRadius: `${R_CARD}px`, bgcolor: alpha(color, 0.06), border: `1px solid ${alpha(color, 0.28)}`, borderLeft: `3px solid ${color}`,
         transition: `transform .3s ${ease}, box-shadow .3s ${ease}`, ...fadeUp(delay),
         "&:hover": { transform: "translateY(-2px)", boxShadow: `0 10px 18px -12px ${color}` },
-        "&:hover .sp-stat-icon": { transform: "scale(1.12) rotate(-6deg)" },
+        "&:hover .sp-stat-icon": { transform: "scale(1.1)" },
       }}
     >
-      {Icon && <Box className="sp-stat-icon" sx={{ flexShrink: 0, width: 28, height: 28, display: "grid", placeItems: "center", borderRadius: `${R_CTRL}px`, color: "#fff", background: gradientFor(color), transition: `transform .4s ${spring}` }}><Icon sx={{ fontSize: 17 }} /></Box>}
-      <Typography sx={{ fontSize: "0.72rem", fontWeight: 600, color: "text.secondary" }} noWrap>{label}</Typography>
-      <Typography sx={{ ml: "auto", fontSize: "1.1rem", fontWeight: 800, lineHeight: 1, color: darken(color, 0.1), fontVariantNumeric: "tabular-nums" }}>{shown}</Typography>
+      {Icon && <Box className="sp-stat-icon" sx={{ flexShrink: 0, width: 36, height: 36, display: "grid", placeItems: "center", borderRadius: `${R_CTRL}px`, color: "#fff", background: gradientFor(color), transition: `transform .4s ${spring}` }}><Icon sx={{ fontSize: 20 }} /></Box>}
+      <Typography sx={{ fontSize: "0.7rem", fontWeight: 600, color: "text.secondary" }} noWrap>{label}</Typography>
+      <Typography sx={{ ml: "auto", fontFamily: headingFont, fontSize: "1.15rem", fontWeight: 800, lineHeight: 1, color: darken(color, 0.1), fontVariantNumeric: "tabular-nums" }}>{shown}</Typography>
     </Card>
   );
 }
@@ -496,8 +512,8 @@ export function TintCard({ title, color = "#14b8a6", icon: Icon, action, childre
       <CardContent sx={{ p: 2, "&:last-child": { pb: 2 } }}>
         <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1} sx={{ mb: 1.5 }}>
           <Stack direction="row" alignItems="center" gap={1}>
-            {Icon && <Box sx={{ width: 30, height: 30, display: "grid", placeItems: "center", borderRadius: `${R_CTRL}px`, color: "#fff", background: gradientFor(color) }}><Icon sx={{ fontSize: 18 }} /></Box>}
-            <Typography sx={{ fontWeight: 700, fontSize: "0.9rem", color: darken(color, 0.15) }}>{title}</Typography>
+            {Icon && <Box sx={{ width: 34, height: 34, display: "grid", placeItems: "center", borderRadius: `${R_CTRL}px`, color: "#fff", background: gradientFor(color) }}><Icon sx={{ fontSize: 20 }} /></Box>}
+            <Typography sx={{ fontFamily: headingFont, fontWeight: 700, fontSize: "0.84rem", color: darken(color, 0.15) }}>{title}</Typography>
           </Stack>
           {action}
         </Stack>

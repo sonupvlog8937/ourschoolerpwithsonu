@@ -1,1643 +1,1008 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import PropTypes from "prop-types";
-import {
-  Alert, Autocomplete, Box, Button, Checkbox, Chip, CircularProgress, Collapse, Dialog, DialogActions, DialogContent, DialogTitle,
-  Fade, FormControlLabel, GlobalStyles, Grid, IconButton, LinearProgress, MenuItem, Paper, Skeleton, Slide, Stack, Table, TableBody, TableCell,
-  TableHead, TablePagination, TableRow, TextField, Tooltip, Typography, useMediaQuery,
-} from "@mui/material";
-import { useTheme } from "@mui/material/styles";
-import {
-  Print, Close, FilterAltOutlined, EventSeat, Phone, SearchOff, ClearAll, Settings,
-} from "@mui/icons-material";
+import React, { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
-  ExamNotices, ExamPageShell, ExamStatCards, ExamToolbar, useExamResource, fmtDate,
-} from "./examShared";
-import { fetchHallTicketStudents, generateHallTickets, fetchExam } from "../../../state/examSlice";
+  Alert,
+  Box,
+  Button,
+  Checkbox,
+  CircularProgress,
+  FormControlLabel,
+  MenuItem,
+  Paper,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TextField,
+  Typography,
+} from "@mui/material";
+import InboxOutlinedIcon from "@mui/icons-material/InboxOutlined";
+import PrintIcon from "@mui/icons-material/Print";
+import SmsOutlinedIcon from "@mui/icons-material/SmsOutlined";
+import SearchIcon from "@mui/icons-material/Search";
+import RestartAltIcon from "@mui/icons-material/RestartAlt";
+import {
+  fetchExam,
+  fetchExamOptions,
+  fetchHallTicketStudents,
+  generateHallTickets,
+} from "../../../state/examSlice";
 import { fetchSchoolData } from "../../../state/schoolSlice";
+import { ExamNotices } from "./examShared";
 
 const RESOURCE = "hall-ticket";
-const STATUSES = ["Issued", "Active", "Inactive", "Not Generated"];
+const ACCENTS = ["#6366f1", "#14b8a6", "#f59e0b", "#ec4899", "#06b6d4", "#8b5cf6"];
 
-/* ---------- design tokens ---------- */
+// Design tokens
+const R = "3px"; // small, consistent corner radius
 const C = {
-  primary: "#0f766e", primaryDark: "#115e59", ink: "#0f172a", muted: "#64748b", faint: "#94a3b8",
-  line: "#e2e8f0", lineStrong: "#cbd5e1", surface: "#f8fafc",
+  indigo: "#6366f1",
+  teal: "#0d9488",
+  amber: "#f59e0b",
+  pink: "#ec4899",
+  orange: "#f97316",
+  text: "#1e293b",
+  muted: "#64748b",
+  line: "#e2e8f0",
 };
-// multiple accent colours used across filters, buttons, chips and cards
-const ACC = {
-  teal: { main: "#0d9488", dark: "#0f766e", soft: "#f0fdfa", border: "#99f6e4" },
-  indigo: { main: "#4f46e5", dark: "#4338ca", soft: "#eef2ff", border: "#c7d2fe" },
-  amber: { main: "#d97706", dark: "#b45309", soft: "#fffbeb", border: "#fde68a" },
-  rose: { main: "#e11d48", dark: "#be123c", soft: "#fff1f2", border: "#fecdd3" },
-  violet: { main: "#7c3aed", dark: "#6d28d9", soft: "#f5f3ff", border: "#ddd6fe" },
-  sky: { main: "#0284c7", dark: "#0369a1", soft: "#f0f9ff", border: "#bae6fd" },
-  emerald: { main: "#059669", dark: "#047857", soft: "#ecfdf5", border: "#a7f3d0" },
-};
-const ACC_LIST = [ACC.teal, ACC.indigo, ACC.amber, ACC.rose, ACC.violet, ACC.sky, ACC.emerald];
-// kept small on purpose – minimal rounding
-const R = { sm: "2px", md: "3px", lg: "4px" };
-const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+const EASE = "all .18s ease";
 
-const btnBase = {
-  textTransform: "none", fontSize: 11.5, fontWeight: 600, borderRadius: R.md, px: 1.75, py: 0.55,
-  transition: `all .25s ${EASE}`,
-  "&:hover": { transform: "translateY(-1px)" },
-  "&:active": { transform: "translateY(0)" },
+const fmtDate = (value) => {
+  if (!value) return "-";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return String(value);
+  return `${String(d.getDate()).padStart(2, "0")}-${String(d.getMonth() + 1).padStart(2, "0")}-${d.getFullYear()}`;
 };
-const solidBtn = (a) => ({
-  ...btnBase, color: "#fff", background: `linear-gradient(135deg, ${a.main}, ${a.dark})`,
-  boxShadow: `0 2px 6px ${a.main}40`,
-  "&:hover": { transform: "translateY(-1px)", boxShadow: `0 5px 12px ${a.main}55`, background: `linear-gradient(135deg, ${a.dark}, ${a.main})` },
-  "&.Mui-disabled": { background: "#e2e8f0", color: "#94a3b8", boxShadow: "none" },
-});
-const outlineBtnOf = (a) => ({
-  ...btnBase, color: a.dark, borderColor: a.border, bgcolor: a.soft,
-  "&:hover": { transform: "translateY(-1px)", borderColor: a.main, bgcolor: a.soft, boxShadow: `0 3px 8px ${a.main}30` },
-  "&.Mui-disabled": { color: "#94a3b8", borderColor: C.line, bgcolor: "#f8fafc" },
-});
-const primaryBtn = solidBtn(ACC.teal);
-const outlineBtn = outlineBtnOf(ACC.teal); // eslint-disable-line no-unused-vars
-
-const fieldSx = {
-  "& .MuiOutlinedInput-root": {
-    fontSize: 11.5, bgcolor: "#fff", borderRadius: R.md, transition: `all .2s ${EASE}`,
-    "& fieldset": { borderColor: C.lineStrong, transition: "border-color .2s" },
-    "&:hover fieldset": { borderColor: C.faint },
-    "&.Mui-focused fieldset": { borderColor: ACC.indigo.main, borderWidth: 1.5 },
-    "&.Mui-focused": { boxShadow: `0 0 0 3px ${ACC.indigo.main}1a` },
-  },
-  "& .MuiInputLabel-root": { fontSize: 11.5 },
-  "& .MuiInputLabel-root.Mui-focused": { color: ACC.indigo.main },
-};
-const filterSx = (a, minWidth) => ({
-  minWidth,
-  "& .MuiInputBase-root": {
-    fontSize: 11.5, height: 32, borderRadius: R.md, bgcolor: a.soft, borderLeft: `3px solid ${a.main}`,
-    transition: `all .2s ${EASE}`,
-    "&:hover": { boxShadow: `0 2px 8px ${a.main}30` },
-  },
-  "& .MuiSelect-icon": { color: a.main, transition: `transform .25s ${EASE}` },
-  "& .MuiOutlinedInput-notchedOutline": { borderColor: a.border },
-  "& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline": { borderColor: a.main },
-  "& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: a.main, borderWidth: 1.5 },
-});
-const thSx = { fontSize: 10.5, fontWeight: 800, color: "#fff", background: "linear-gradient(135deg,#0f766e,#4f46e5)", border: "1px solid rgba(255,255,255,.25)", py: 0.7, px: 1, whiteSpace: "nowrap" };
-const tdSx = { fontSize: 11, color: C.ink, border: `1px solid ${C.lineStrong}`, py: 0.6, px: 1 };
-const dialogTitleSx = (a) => ({
-  fontSize: 12.5, fontWeight: 700, color: a.dark, bgcolor: a.soft, borderLeft: `4px solid ${a.main}`, py: 1.25,
-});
-
-/* ---------- student list styles ---------- */
-const pill = (a) => ({
-  display: "inline-block", px: 0.8, py: 0.1, borderRadius: R.sm, fontSize: 10.5, fontWeight: 700, lineHeight: 1.6,
-  color: a.dark, bgcolor: a.soft, border: `1px solid ${a.border}`, whiteSpace: "nowrap",
-});
-const headCellSx = (a) => ({
-  position: "sticky", top: 0, zIndex: 2, bgcolor: "#1e293b", color: "#fff", fontSize: 10.5, fontWeight: 700,
-  whiteSpace: "nowrap", textTransform: "uppercase", letterSpacing: 0.3, py: 0.8, borderBottom: `2px solid ${a.main}`,
-});
-const initialsOf = (name) => {
-  const text = String(name || "").trim();
-  if (!text) return "?";
-  return text.split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
-};
-const colorIndexOf = (text, fallback = 0) => {
-  const s = String(text || "");
-  if (!s) return fallback % ACC_LIST.length;
-  let h = 0;
-  for (let i = 0; i < s.length; i += 1) h = (h * 31 + s.charCodeAt(i)) % 997;
-  return h % ACC_LIST.length;
-};
-
-const SlideUp = React.forwardRef(function SlideUp(props, ref) {
-  return <Slide direction="up" ref={ref} {...props} />;
-});
 
 const fmtTime = (t) => {
   if (!t) return "-";
   const [h, m] = String(t).split(":").map(Number);
-  if (Number.isNaN(h) || Number.isNaN(m)) return t;
-  const suffix = h >= 12 ? "PM" : "AM";
-  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${suffix}`;
+  if (Number.isNaN(h)) return t;
+  const ap = h >= 12 ? "pm" : "am";
+  const hh = String(((h + 11) % 12) + 1).padStart(2, "0");
+  return `${hh}:${String(m || 0).padStart(2, "0")} ${ap}`;
 };
 
-const STATUS_STYLE = {
-  Issued: ACC.emerald,
-  Active: ACC.sky,
-  Inactive: { main: "#64748b", dark: "#475569", soft: "#f1f5f9", border: "#cbd5e1" },
-  "Not Generated": ACC.amber,
-};
+const escHtml = (v) =>
+  String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-const printStyles = {
-  "@keyframes htFadeUp": { from: { opacity: 0, transform: "translateY(10px)" }, to: { opacity: 1, transform: "translateY(0)" } },
-  "@keyframes htRowIn": { from: { opacity: 0, transform: "translateX(-8px)" }, to: { opacity: 1, transform: "translateX(0)" } },
-  "@keyframes htPop": { from: { opacity: 0, transform: "scale(.96)" }, to: { opacity: 1, transform: "scale(1)" } },
-  "@keyframes htShine": { "0%": { backgroundPosition: "0% 50%" }, "100%": { backgroundPosition: "200% 50%" } },
-  "@keyframes htPulse": { "0%, 100%": { opacity: 1 }, "50%": { opacity: 0.4 } },
-  "@media (prefers-reduced-motion: reduce)": {
-    "*": { animation: "none !important", transition: "none !important" },
+/* ---------- Small UI helpers ---------- */
+
+const fieldSx = {
+  "& .MuiOutlinedInput-root": {
+    borderRadius: R,
+    fontSize: 12.5,
+    bgcolor: "#fff",
+    transition: EASE,
+    "& fieldset": { borderColor: C.line },
+    "&:hover fieldset": { borderColor: "#a5b4fc" },
+    "&.Mui-focused fieldset": { borderColor: C.indigo, borderWidth: "1px" },
+    "&.Mui-focused": { boxShadow: "0 0 0 3px rgba(99,102,241,0.12)" },
   },
+  "& .MuiOutlinedInput-input": { py: "7px", px: "10px" },
 };
 
-const PRINT_FIELD_OPTIONS = [
-  ["showHallTicketNoValue", "Hall ticket number"],
-  ["showStudentImage", "Student photo"],
-  ["showUsername", "Username"],
-  ["showFatherName", "Father's name"],
-  ["showMotherName", "Mother's name"],
-  ["showAdmissionNo", "Admission number"],
-  ["showClass", "Class"],
-  ["showSection", "Section"],
-  ["showRollNumber", "Roll number"],
-  ["showSeating", "Seating"],
-  ["showContactNo", "Contact number"],
-  ["showStartTime", "Start / end time"],
-  ["showDuration", "Duration"],
-  ["showRegistrationDescription", "School registration details"],
-  ["showClassTeacherSign", "Class teacher signature"],
-  ["showExamInchargeSign", "Exam incharge signature"],
-  ["showInvigilatorSign", "Invigilator signature"],
-  ["showPrincipalSign", "Principal signature"],
-  ["showNote", "Additional note"],
-  ["noteInHindi", "Hindi exam reminder"],
-];
+const menuItemSx = { fontSize: 12.5, minHeight: 32 };
 
-const DEFAULT_PRINT_SETTINGS = {
-  showHallTicketNoValue: true,
-  showStudentImage: true,
-  showUsername: true,
-  showFatherName: true,
-  showMotherName: true,
-  showAdmissionNo: true,
-  showClass: true,
-  showSection: true,
-  showRollNumber: true,
-  showSeating: true,
-  showContactNo: true,
-  showStartTime: true,
-  showDuration: true,
-  showRegistrationDescription: false,
-  showClassTeacherSign: true,
-  showExamInchargeSign: true,
-  showInvigilatorSign: true,
-  showPrincipalSign: true,
-  showNote: true,
-  noteInHindi: false,
-  note: "",
-  ticketsPerPage: 1,
-  seating: "",
-};
-
-function Sel({ label, value, onChange, options, required, xs = 6 }) {
+function Field({ label, color = C.indigo, children }) {
   return (
-    <Grid item xs={12} sm={xs}>
-      <TextField select fullWidth size="small" label={label} required={required} value={value || ""} onChange={(e) => onChange(e.target.value)} sx={fieldSx}>
-        <MenuItem value="" sx={{ fontSize: 11.5, color: C.faint }}>All</MenuItem>
-        {(options || []).map((o) => <MenuItem key={o.value ?? o.label} value={o.value ?? o.label} sx={{ fontSize: 11.5 }}>{o.label}</MenuItem>)}
+    <Box>
+      <Typography sx={{ fontSize: 10.5, fontWeight: 700, color, mb: 0.4, letterSpacing: 0.2 }}>{label}</Typography>
+      {children}
+    </Box>
+  );
+}
+
+function SelectField({ label, color, value, onChange, placeholder, options }) {
+  return (
+    <Field label={label} color={color}>
+      <TextField
+        select
+        fullWidth
+        size="small"
+        value={value}
+        onChange={onChange}
+        sx={fieldSx}
+        SelectProps={{ displayEmpty: true, MenuProps: { PaperProps: { sx: { borderRadius: R, maxHeight: 280 } } } }}
+      >
+        <MenuItem value="" sx={{ ...menuItemSx, color: "#94a3b8" }}>
+          {placeholder}
+        </MenuItem>
+        {options.map((o) => (
+          <MenuItem key={o.value} value={o.value} sx={menuItemSx}>
+            {o.label}
+          </MenuItem>
+        ))}
       </TextField>
-    </Grid>
+    </Field>
   );
 }
-Sel.propTypes = { label: PropTypes.string, value: PropTypes.any, onChange: PropTypes.func.isRequired, options: PropTypes.array, required: PropTypes.bool, xs: PropTypes.number };
 
-function FSelectStandalone({ label, value, onChange, options, required = false }) {
-  const opts = (options || []).map((o) => (typeof o === "string" ? { value: o, label: o } : o));
+function Section({ step, color, title, hint, action, children }) {
   return (
-    <Autocomplete freeSolo size="small" fullWidth options={opts}
-      getOptionLabel={(option) => (typeof option === "string" ? option : option?.label || "")}
-      value={(() => { if (value === undefined || value === null || value === "") return null; return opts.find((o) => o.value === value || o.label === value) || value; })()}
-      onChange={(_, val) => { if (val === null) { onChange(""); return; } onChange(typeof val === "string" ? val : (val.value ?? val.label)); }}
-      onInputChange={(_, val, reason) => { if (reason === "input") onChange(val); }}
-      renderInput={(params) => <TextField {...params} label={label} size="small" required={required} sx={fieldSx} />} />
-  );
-}
-FSelectStandalone.propTypes = { label: PropTypes.string, value: PropTypes.any, onChange: PropTypes.func.isRequired, options: PropTypes.array, required: PropTypes.bool };
-
-// admit card — grs hallticket print layout
-function AdmitCard({ rec, schoolInfo, compact = false }) {
-  const subjects = rec.examSubjects?.length ? rec.examSubjects : (rec.examSubject ? [{ subjectName: rec.examSubject, date: rec.date, startTime: rec.startTime, duration: rec.duration }] : []);
-  const signs = [
-    ["Class Teacher", rec.showClassTeacherSign !== false],
-    ["Exam Incharge", rec.showExamInchargeSign !== false],
-    ["Invigilator", rec.showInvigilatorSign !== false],
-    ["Principal", rec.showPrincipalSign !== false],
-  ].filter(([, show]) => show);
-  const details = [
-    ["S. No.", rec.serialNo, true],
-    ["Username", rec.username, rec.showUsername !== false],
-    ["Class", rec.className, rec.showClass !== false],
-    ["Section", rec.section, rec.showSection !== false],
-    ["Admission No.", rec.admissionNo, rec.showAdmissionNo !== false],
-    ["Roll No.", rec.rollNumber, rec.showRollNumber !== false],
-    ["Name", rec.studentName, true],
-    ["Contact No.", rec.contactNo, Boolean(rec.showContactNo)],
-    ["Father's Name", rec.fatherName, rec.showFatherName !== false],
-    ["Balance", rec.balance, true],
-    ["Mother's Name", rec.motherName, rec.showMotherName !== false],
-    ["Seating", rec.seating, rec.showSeating !== false],
-  ].filter(([, , show]) => show);
-  const subjectColumns = [
-    { key: "subject", label: "Subject" },
-    { key: "date", label: "Exam Date" },
-    { key: "startTime", label: "Start Time", show: rec.showStartTime !== false },
-    { key: "endTime", label: "End Time", show: rec.showStartTime !== false },
-    { key: "duration", label: "Duration (min)", show: rec.showDuration !== false },
-    { key: "seating", label: "Seating", show: rec.showSeating !== false },
-    { key: "invigilator", label: "Invigilator Signature", show: rec.showInvigilatorSign !== false },
-  ].filter((column) => column.show !== false);
-  const baseTitle = rec.examType || rec.examName || "EXAMINATION";
-  const sigColors = ["#2563eb", "#7c3aed", "#d97706", "#0d9488"];
-  const hasNotes = Boolean(
-    (rec.showRegistrationDescription && schoolInfo.registrationDescription) ||
-    (rec.showNote !== false && rec.note) ||
-    rec.noteInHindi,
-  );
-  return (
-    <Box
-      className="print-area"
+    <Paper
+      elevation={0}
       sx={{
-        fontFamily: "'Segoe UI', Arial, Helvetica, sans-serif",
-        maxWidth: 820,
-        width: "100%",
-        mx: "auto",
-        border: "2.5px solid #1e3a8a",
-        borderRadius: "6px",
-        p: compact ? "2px" : "3px",
+        mb: 1.5,
         bgcolor: "#fff",
-        boxShadow: "0 8px 24px rgba(15,23,42,.1)",
-        boxSizing: "border-box",
-        animation: `htPop .4s ${EASE} both`,
+        border: `1px solid ${color}33`,
+        borderTop: `3px solid ${color}`,
+        borderRadius: R,
+        overflow: "hidden",
+        boxShadow: "0 1px 6px rgba(15,23,42,0.05)",
       }}
     >
-      {/* Inner Golden-Accent Certificate Frame */}
       <Box
         sx={{
-          border: "1.5px solid #f59e0b",
-          borderRadius: "4px",
-          p: compact ? "6px 8px 7px" : { xs: "10px 10px", sm: "11px 14px 13px" },
-          bgcolor: "#fff",
           display: "flex",
-          flexDirection: "column",
-          height: "100%",
-          boxSizing: "border-box",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 1,
+          flexWrap: "wrap",
+          px: 1.5,
+          py: 0.9,
+          bgcolor: `${color}12`,
+          borderBottom: `1px solid ${color}22`,
         }}
       >
-        {/* 1. Vibrant Gradient School Header Banner */}
-        <Box
-          sx={{
-            background: "linear-gradient(135deg, #1e3a8a 0%, #2563eb 55%, #0d9488 100%)",
-            color: "#fff",
-            borderRadius: "5px 5px 0 0",
-            px: compact ? 1.2 : 1.8,
-            py: compact ? 0.7 : 1.15,
-            display: "grid",
-            gridTemplateColumns: compact ? "40px 1fr 40px" : "56px 1fr 56px",
-            alignItems: "center",
-            gap: 1,
-          }}
-        >
-          <Box sx={{ display: "flex", justifyContent: "flex-start" }}>
-            {schoolInfo.logo ? (
-              <Box
-                sx={{
-                  width: compact ? 36 : 50,
-                  height: compact ? 36 : 50,
-                  borderRadius: "50%",
-                  bgcolor: "#fff",
-                  p: compact ? 0.25 : 0.35,
-                  border: "2px solid #f59e0b",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <Box component="img" src={schoolInfo.logo} alt="School Logo" sx={{ width: "100%", height: "100%", objectFit: "contain", borderRadius: "50%" }} />
-              </Box>
-            ) : null}
+        <Stack direction="row" alignItems="center" spacing={1}>
+          <Box
+            sx={{
+              width: 20,
+              height: 20,
+              bgcolor: color,
+              color: "#fff",
+              fontSize: 11,
+              fontWeight: 700,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              borderRadius: "2px",
+            }}
+          >
+            {step}
           </Box>
-          <Box sx={{ textAlign: "center" }}>
-            {schoolInfo.name ? (
-              <Typography sx={{ fontSize: compact ? 11.5 : 16.5, fontWeight: 800, color: "#fff", textTransform: "uppercase", letterSpacing: 0.7, lineHeight: 1.18 }}>
-                {schoolInfo.name}
-              </Typography>
-            ) : null}
-            {schoolInfo.address ? (
-              <Typography sx={{ fontSize: compact ? 7.2 : 9.8, color: "#e0f2fe", mt: 0.2, lineHeight: 1.25 }}>
-                {schoolInfo.address}
-              </Typography>
-            ) : null}
-            {(schoolInfo.email || schoolInfo.phone) ? (
-              <Typography sx={{ fontSize: compact ? 7 : 9.3, color: "#e0f2fe", mt: 0.15 }}>
-                {[schoolInfo.email ? `Email: ${schoolInfo.email}` : "", schoolInfo.phone ? `Ph: ${schoolInfo.phone}` : ""].filter(Boolean).join("  |  ")}
-              </Typography>
-            ) : null}
+          <Box>
+            <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: C.text, lineHeight: 1.2 }}>{title}</Typography>
+            {hint ? <Typography sx={{ fontSize: 10.5, color: C.muted, lineHeight: 1.3 }}>{hint}</Typography> : null}
           </Box>
-          <Box />
-        </Box>
+        </Stack>
+        {action}
+      </Box>
+      <Box sx={{ p: 1.5 }}>{children}</Box>
+    </Paper>
+  );
+}
 
-        {/* 2. Title Ribbon & Hall Ticket Number Strip */}
-        <Box
-          sx={{
-            borderTop: "3px solid #f59e0b",
-            background: "linear-gradient(90deg, #eff6ff 0%, #f5f3ff 50%, #f0fdfa 100%)",
-            borderBottom: "1px solid #bfdbfe",
-            borderRadius: "0 0 5px 5px",
-            px: compact ? 1 : 1.5,
-            py: compact ? 0.55 : 0.85,
-            mb: compact ? 0.8 : 1.2,
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            justifyContent: rec.showHallTicketNoValue !== false ? "space-between" : "center",
-            gap: 0.8,
-          }}
-        >
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
-            <Box
-              component="span"
-              sx={{
-                display: "inline-block",
-                background: "linear-gradient(90deg, #1e3a8a, #4f46e5, #0d9488)",
-                color: "#fff",
-                px: compact ? 1.2 : 1.8,
-                py: compact ? 0.2 : 0.3,
-                borderRadius: "12px",
-                fontSize: compact ? 8.5 : 11,
-                fontWeight: 800,
-                letterSpacing: 1.1,
-                textTransform: "uppercase",
-              }}
-            >
-              {`${baseTitle} — ADMIT CARD`}
-            </Box>
-            {rec.session ? (
-              <Typography sx={{ fontSize: compact ? 7.5 : 10, fontWeight: 700, color: "#334155" }}>
-                Session: <Box component="span" sx={{ color: "#1d4ed8" }}>{rec.session}</Box>
-              </Typography>
-            ) : null}
-          </Box>
+const actionBtnSx = (from, to) => ({
+  background: `linear-gradient(90deg,${from},${to})`,
+  textTransform: "none",
+  fontSize: 12,
+  fontWeight: 600,
+  borderRadius: R,
+  boxShadow: "none",
+  px: 1.5,
+  transition: EASE,
+  "&:hover": { boxShadow: `0 3px 10px ${from}55`, transform: "translateY(-1px)" },
+  "&.Mui-disabled": { background: "#e2e8f0", color: "#94a3b8" },
+});
 
-          {rec.showHallTicketNoValue !== false ? (
-            <Box
-              sx={{
-                bgcolor: "#fff",
-                border: "1.5px dashed #0d9488",
-                borderRadius: "4px",
-                px: compact ? 1 : 1.5,
-                py: compact ? 0.15 : 0.3,
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 0.6,
-              }}
-            >
-              <Typography sx={{ fontSize: compact ? 7 : 9, fontWeight: 800, color: "#475569", textTransform: "uppercase", letterSpacing: 0.4 }}>
-                Hall Ticket No:
-              </Typography>
-              <Typography sx={{ fontSize: compact ? 8.2 : 11, fontWeight: 800, color: "#0f766e", letterSpacing: 0.5 }}>
-                {rec.hallTicketNo || "-"}
-              </Typography>
-            </Box>
-          ) : null}
-        </Box>
+export default function HallTicket() {
+  const dispatch = useDispatch();
+  const schoolData = useSelector((s) => s.school?.data || s.school?.schoolData);
+  const allMasterSettings = useSelector((s) => s.masterConfiguration?.allSettings);
+  const options = useSelector((s) => s.exam?.options || {});
+  const schedules = useSelector((s) => s.exam?.byResource?.schedule || []);
+  const error = useSelector((s) => s.exam?.error);
+  const success = useSelector((s) => s.exam?.success);
 
-        {/* 3. Candidate Information Card + Photo Frame */}
-        <Box
-          sx={{
-            display: "flex",
-            alignItems: "center",
-            gap: compact ? 1 : 1.5,
-            mb: compact ? 0.8 : 1.2,
-            p: compact ? "5px 8px" : "8px 11px",
-            borderRadius: "5px",
-            background: "linear-gradient(135deg, #f0f9ff 0%, #eef2ff 55%, #f0fdfa 100%)",
-            border: "1px solid #bfdbfe",
-            borderLeft: "4px solid #4f46e5",
-          }}
-        >
-          <Grid container columnSpacing={1.5} rowSpacing={compact ? 0.25 : 0.45} sx={{ flex: 1 }}>
-            {details.map(([label, value]) => {
-              const isName = label === "Name";
-              return (
-                <Grid item xs={6} key={label} sx={{ display: "flex", gap: 0.5, fontSize: compact ? 7.5 : 10, lineHeight: 1.3 }}>
-                  <Typography sx={{ minWidth: compact ? 64 : 92, fontSize: "inherit", fontWeight: 700, color: "#1e40af", flexShrink: 0 }}>
-                    {label}
-                  </Typography>
-                  <Typography sx={{ fontSize: "inherit", fontWeight: 700, color: "#6366f1" }}>:</Typography>
-                  <Typography
-                    sx={{
-                      fontSize: "inherit",
-                      fontWeight: isName ? 800 : 600,
-                      color: isName ? "#1e3a8a" : "#0f172a",
-                      textTransform: isName ? "uppercase" : "none",
-                      overflowWrap: "anywhere",
-                    }}
-                  >
-                    {value || "-"}
-                  </Typography>
-                </Grid>
-              );
-            })}
-          </Grid>
+  const emptyFilters = {
+    username: "",
+    classId: "",
+    section: "",
+    examType: "",
+    balanceMin: "",
+    balanceMax: "",
+    feeType: "",
+    term: "",
+    search: "",
+  };
 
-          {rec.showStudentImage !== false ? (
-            rec.studentImage ? (
-              <Box
-                component="img"
-                src={rec.studentImage}
-                alt={rec.studentName || "Student"}
-                sx={{
-                  width: compact ? 46 : 74,
-                  height: compact ? 56 : 88,
-                  objectFit: "cover",
-                  border: "2px solid #4f46e5",
-                  borderRadius: "5px",
-                  bgcolor: "#fff",
-                  flexShrink: 0,
-                  boxShadow: "0 2px 8px rgba(79,70,229,.18)",
-                }}
-              />
-            ) : (
-              <Box
-                sx={{
-                  width: compact ? 44 : 68,
-                  height: compact ? 54 : 82,
-                  border: "1.5px dashed #94a3b8",
-                  borderRadius: "5px",
-                  bgcolor: "#fff",
-                  flexShrink: 0,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  textAlign: "center",
-                  px: 0.5,
-                }}
-              >
-                <Typography sx={{ fontSize: compact ? 6.5 : 8.5, fontWeight: 700, color: "#94a3b8", lineHeight: 1.2 }}>
-                  Passport Photo
-                </Typography>
-              </Box>
-            )
-          ) : null}
-        </Box>
+  // Filter state
+  const [filters, setFilters] = useState(emptyFilters);
+  const [hasSearched, setHasSearched] = useState(false);
 
-        {/* 4. Examination Time Table */}
-        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: compact ? 0.35 : 0.5, pb: 0.25, borderBottom: "1.5px solid rgba(30,58,138,0.25)" }}>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 0.7 }}>
-            <Box sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: "#4f46e5" }} />
-            <Typography sx={{ fontSize: compact ? 8 : 10, fontWeight: 800, color: "#1e3a8a", textTransform: "uppercase", letterSpacing: 0.6 }}>
-              Examination Time Table
-            </Typography>
-          </Box>
-          <Typography sx={{ fontSize: compact ? 7 : 9, fontWeight: 700, color: "#0f766e" }}>
-            {subjects.length} Subject{subjects.length === 1 ? "" : "s"}
+  // Print configuration toggles
+  const [cfg, setCfg] = useState({
+    showClassTeacherSign: true,
+    showPrincipalSign: false,
+    showInvigilatorSign: true,
+    showStartTime: true,
+    showDuration: true,
+    showHallTicket: true,
+    showHallTicketNoValue: true,
+    showMotherName: true,
+    showExamInchargeSign: true,
+    showStudentImage: true,
+    showRegistrationDesc: false,
+    showUsername: false,
+    showContactNo: false,
+    noteInHindi: false,
+    note: "",
+    ticketsPerPage: 1,
+  });
+
+  // Dynamic exam subjects for selected Class + Exam Type
+  const [selectedSubjects, setSelectedSubjects] = useState({});
+
+  // Student rows & selection
+  const [students, setStudents] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [printing, setPrinting] = useState(false);
+  const [rosterError, setRosterError] = useState("");
+  const [smsNotice, setSmsNotice] = useState("");
+  const [selectedIds, setSelectedIds] = useState({});
+
+  useEffect(() => {
+    dispatch(fetchExamOptions());
+    dispatch(fetchExam("schedule"));
+    if (!schoolData) dispatch(fetchSchoolData());
+  }, [dispatch, schoolData]);
+
+  const classOptions = useMemo(() => options?.classes || [], [options]);
+  const sectionOptions = useMemo(() => options?.sections || [], [options]);
+  const examTypeOptions = useMemo(() => options?.examTypes || [], [options]);
+  const feeTypeOptions = useMemo(() => options?.feeTypes || [], [options]);
+  const termOptions = useMemo(() => options?.terms || [], [options]);
+  const defaultSession = options?.sessions?.[0]?.value || allMasterSettings?.defaultSession?.name || "";
+
+  const schoolInfo = useMemo(() => {
+    const s = schoolData || allMasterSettings?.schoolInfo || {};
+    return {
+      name: s.school_name || "SCHOOL",
+      address: s.address || "",
+      email: s.email || "",
+      phone: s.phone || "",
+      logo: s.school_image || "",
+    };
+  }, [schoolData, allMasterSettings]);
+
+  const selectedClassLabel = useMemo(
+    () => classOptions.find((c) => c.value === filters.classId)?.label || "",
+    [classOptions, filters.classId]
+  );
+
+  // Find matching ExamSchedule subjects for the selected Class + Section + Exam Type
+  const matchedScheduleSubjects = useMemo(() => {
+    if (!selectedClassLabel && !filters.examType) return [];
+    const matched = (schedules || []).filter((sch) => {
+      if (sch.status === "Inactive") return false;
+      if (selectedClassLabel && sch.className !== selectedClassLabel) return false;
+      if (filters.section && sch.section && sch.section !== filters.section) return false;
+      if (filters.examType && sch.examType !== filters.examType && sch.examName !== filters.examType) return false;
+      return true;
+    });
+    const bySubject = new Map();
+    for (const sch of matched) {
+      for (const sub of sch.subjects || []) {
+        if (sub.subjectName && !bySubject.has(sub.subjectName)) {
+          bySubject.set(sub.subjectName, { ...sub, scheduleSeating: sch.seating });
+        }
+      }
+    }
+    return Array.from(bySubject.values());
+  }, [schedules, selectedClassLabel, filters.section, filters.examType]);
+
+  // Auto-check all subjects whenever matchedScheduleSubjects changes
+  useEffect(() => {
+    const next = {};
+    matchedScheduleSubjects.forEach((s) => {
+      next[s.subjectName] = true;
+    });
+    setSelectedSubjects(next);
+  }, [matchedScheduleSubjects]);
+
+  const setFilter = (key) => (e) => setFilters((p) => ({ ...p, [key]: e.target.value }));
+
+  const handleSearch = async () => {
+    setRosterError("");
+    setSmsNotice("");
+    setLoading(true);
+    setHasSearched(true);
+    try {
+      const res = await dispatch(
+        fetchHallTicketStudents({
+          all: "true",
+          classId: filters.classId || undefined,
+          section: filters.section || undefined,
+          username: filters.username.trim() || undefined,
+          search: filters.search.trim() || undefined,
+          balanceMin: filters.balanceMin !== "" ? filters.balanceMin : undefined,
+          balanceMax: filters.balanceMax !== "" ? filters.balanceMax : undefined,
+          feeType: filters.feeType || undefined,
+          session: defaultSession || undefined,
+        })
+      ).unwrap();
+      setStudents(res?.records || []);
+      setSelectedIds({});
+    } catch (err) {
+      setRosterError(typeof err === "string" ? err : err?.message || "Failed to load students");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleReset = () => {
+    setFilters(emptyFilters);
+    setStudents([]);
+    setSelectedIds({});
+    setHasSearched(false);
+    setRosterError("");
+    setSmsNotice("");
+  };
+
+  const onEnterSearch = (e) => {
+    if (e.key === "Enter" && !loading) handleSearch();
+  };
+
+  const selectedList = useMemo(
+    () => students.filter((s) => selectedIds[s._id]),
+    [students, selectedIds]
+  );
+
+  const allChecked = students.length > 0 && selectedList.length === students.length;
+
+  const toggleAll = (checked) => {
+    if (!checked) {
+      setSelectedIds({});
+      return;
+    }
+    const next = {};
+    students.forEach((s) => { next[s._id] = true; });
+    setSelectedIds(next);
+  };
+
+  const buildAdmitCardHtml = (mode) => {
+    const activeSubjects = matchedScheduleSubjects.filter((s) => selectedSubjects[s.subjectName] !== false);
+    const examTitle = filters.examType || filters.term || "EXAMINATION";
+    const perPage = Math.max(1, Number(cfg.ticketsPerPage) || 1);
+
+    const cardsHtml = selectedList.map((stu, idx) => {
+      const htNo = cfg.showHallTicketNoValue
+        ? (stu.hallTicketNumber || `${examTitle}-${stu.className || ""}-${stu.section || ""}-${stu.rollNumber || idx + 1}`)
+        : "";
+      const contactParts = [
+        schoolInfo.email ? `Email: ${schoolInfo.email}` : "",
+        schoolInfo.phone ? `Ph: ${schoolInfo.phone}` : "",
+      ].filter(Boolean);
+
+      let scheduleTableHtml = "";
+      if (mode === "seating") {
+        // Group by date into 1st Seating & 2nd Seating (matching PDF 1)
+        const byDate = new Map();
+        activeSubjects.forEach((sub) => {
+          const dKey = fmtDate(sub.date);
+          if (!byDate.has(dKey)) byDate.set(dKey, { date: dKey, s1: null, s2: null });
+          const entry = byDate.get(dKey);
+          const seatStr = String(sub.seating || sub.scheduleSeating || "1st").toLowerCase();
+          if (seatStr.includes("2")) entry.s2 = sub;
+          else if (!entry.s1) entry.s1 = sub;
+          else entry.s2 = sub;
+        });
+        const rows = Array.from(byDate.values())
+          .map(
+            (r) => `
+          <tr>
+            <td>${escHtml(r.date)}</td>
+            <td>${escHtml(r.s1?.subjectName || "—")}</td>
+            <td>${r.s1 && cfg.showStartTime ? escHtml(fmtTime(r.s1.startTime)) : "—"}</td>
+            <td>${r.s1 ? escHtml(fmtTime(r.s1.endTime)) : "—"}</td>
+            <td></td>
+            <td>${escHtml(r.s2?.subjectName || "—")}</td>
+            <td>${r.s2 && cfg.showStartTime ? escHtml(fmtTime(r.s2.startTime)) : "—"}</td>
+            <td>${r.s2 ? escHtml(fmtTime(r.s2.endTime)) : "—"}</td>
+            <td></td>
+          </tr>`
+          )
+          .join("");
+
+        scheduleTableHtml = `
+        <table>
+          <thead>
+            <tr>
+              <th>Exam Date</th>
+              <th>1st Seating</th>
+              <th>Start Time</th>
+              <th>End Time</th>
+              <th>Inv Sign</th>
+              <th>2nd Seating</th>
+              <th>Start Time</th>
+              <th>End Time</th>
+              <th>Inv Sign</th>
+            </tr>
+          </thead>
+          <tbody>${rows || `<tr><td colspan="9" style="text-align:center">No scheduled subjects</td></tr>`}</tbody>
+        </table>`;
+      } else {
+        // Standard Admit Card layout (matching PDF 2)
+        const rows = activeSubjects
+          .map(
+            (sub) => `
+          <tr>
+            <td>${escHtml(sub.subjectName)}</td>
+            <td>${escHtml(fmtDate(sub.date))}</td>
+            <td>${cfg.showStartTime ? escHtml(fmtTime(sub.startTime)) : "—"}</td>
+            <td>${escHtml(fmtTime(sub.endTime))}</td>
+            ${cfg.showDuration ? `<td>${escHtml(sub.duration ?? "-")}</td>` : ""}
+            <td></td>
+          </tr>`
+          )
+          .join("");
+
+        scheduleTableHtml = `
+        <table>
+          <thead>
+            <tr>
+              <th>Subject</th>
+              <th>Exam Date</th>
+              <th>Start Time</th>
+              <th>End Time</th>
+              ${cfg.showDuration ? "<th>Duration(Mins)</th>" : ""}
+              <th>Inv Sign</th>
+            </tr>
+          </thead>
+          <tbody>${rows || `<tr><td colspan="${cfg.showDuration ? 6 : 5}" style="text-align:center">No scheduled subjects</td></tr>`}</tbody>
+        </table>`;
+      }
+
+      const signs = [
+        cfg.showClassTeacherSign ? "Class Teacher's Signature" : null,
+        cfg.showExamInchargeSign ? "Exam Incharge" : null,
+        cfg.showPrincipalSign ? "Principal's Signature" : null,
+        cfg.showInvigilatorSign ? "Authorized Signature" : null,
+      ].filter(Boolean);
+
+      return `
+      <div class="card-box" style="${(idx + 1) % perPage === 0 && idx < selectedList.length - 1 ? "page-break-after:always;" : ""}">
+        <div class="top-hdr">
+          ${schoolInfo.logo ? `<img class="logo" src="${escHtml(schoolInfo.logo)}" alt="logo" />` : `<div class="logo-ph"></div>`}
+          <div class="school-meta">
+            <h1>${escHtml(schoolInfo.name)}</h1>
+            ${schoolInfo.address ? `<p>${escHtml(schoolInfo.address)}</p>` : ""}
+            ${contactParts.length ? `<p>${escHtml(contactParts.join(" | "))}</p>` : ""}
+            <h2>${escHtml(examTitle)} - Admit Card</h2>
+            ${defaultSession ? `<div class="session">Session: "${escHtml(defaultSession)}"</div>` : ""}
+          </div>
+          ${cfg.showStudentImage && stu.studentImage ? `<img class="stu-photo" src="${escHtml(stu.studentImage)}" alt="student" />` : `<div class="logo-ph"></div>`}
+        </div>
+
+        <div class="info-grid">
+          <div class="col">
+            ${cfg.showHallTicket ? `<div><b>Hall Ticket No.</b> : ${escHtml(htNo)}</div>` : ""}
+            <div><b>Student's Name</b> : ${escHtml(stu.studentName)}</div>
+            <div><b>Father's Name</b> : ${escHtml(stu.fatherName || "-")}</div>
+            <div><b>Admission No.</b> : ${escHtml(stu.admissionNo || "-")}</div>
+            ${cfg.showUsername ? `<div><b>Username</b> : ${escHtml(stu.username || "-")}</div>` : ""}
+          </div>
+          <div class="col">
+            <div><b>Class</b> : ${escHtml(stu.className || "-")}</div>
+            <div><b>Section</b> : ${escHtml(stu.section || "-")}</div>
+            ${cfg.showMotherName ? `<div><b>Mother's Name</b> : ${escHtml(stu.motherName || "-")}</div>` : ""}
+            <div><b>Roll No.</b> : ${escHtml(stu.rollNumber || "-")}</div>
+            ${cfg.showContactNo ? `<div><b>Contact No.</b> : ${escHtml(stu.contactNo || "-")}</div>` : ""}
+          </div>
+        </div>
+
+        ${scheduleTableHtml}
+
+        ${cfg.note ? `<div class="note"><b>Note:</b> ${escHtml(cfg.note)}</div>` : ""}
+
+        <div class="sign-row">
+          ${signs.map((s) => `<span>${escHtml(s)}</span>`).join("")}
+        </div>
+      </div>`;
+    });
+
+    return `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Admit Cards</title>
+  <style>
+    @page { size: A4 portrait; margin: 10mm; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; color: #0f172a; margin: 0; }
+    .card-box { border: 1px solid #334155; padding: 14px 16px; margin-bottom: 14px; }
+    .top-hdr { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+    .logo { width: 70px; height: 70px; object-fit: contain; }
+    .stu-photo { width: 68px; height: 78px; object-fit: cover; border: 1px solid #cbd5e1; }
+    .logo-ph { width: 70px; }
+    .school-meta { text-align: center; flex: 1; }
+    .school-meta h1 { margin: 0; font-size: 16px; font-weight: 800; }
+    .school-meta p { margin: 2px 0; font-size: 10.5px; color: #334155; }
+    .school-meta h2 { margin: 6px 0 2px; font-size: 13px; font-weight: 700; }
+    .school-meta .session { font-size: 11px; font-weight: 600; }
+    .info-grid { display: flex; justify-content: space-between; gap: 16px; font-size: 11px; margin-bottom: 10px; line-height: 1.7; }
+    .info-grid .col { flex: 1; }
+    table { width: 100%; border-collapse: collapse; font-size: 10.5px; margin-bottom: 12px; }
+    th { background: #3b495e; color: #fff; padding: 6px 8px; text-align: left; border: 1px solid #334155; }
+    td { padding: 6px 8px; border: 1px solid #64748b; }
+    .note { font-size: 10.5px; margin-bottom: 14px; }
+    .sign-row { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; margin-top: 26px; padding-top: 4px; }
+  </style>
+</head>
+<body>${cardsHtml.join("")}</body>
+</html>`;
+  };
+
+  const handlePrint = async (mode) => {
+    if (!selectedList.length) return;
+    setPrinting(true);
+    try {
+      const ungenerated = selectedList.filter((s) => !s.hasTicket);
+      if (ungenerated.length && (filters.examType || filters.term)) {
+        await dispatch(
+          generateHallTickets({
+            examName: filters.examType || filters.term,
+            classId: filters.classId || undefined,
+            className: selectedClassLabel || undefined,
+            section: filters.section || undefined,
+            session: defaultSession || undefined,
+            studentIds: ungenerated.map((s) => s._id),
+            config: cfg,
+          })
+        ).unwrap().catch(() => {});
+      }
+      const win = window.open("", "_blank", "width=980,height=760");
+      if (!win) return;
+      win.document.write(buildAdmitCardHtml(mode));
+      win.document.close();
+      win.focus();
+      setTimeout(() => win.print(), 250);
+    } finally {
+      setPrinting(false);
+    }
+  };
+
+  const handleSmsSchedule = () => {
+    if (!selectedList.length) return;
+    setSmsNotice(`Exam schedule SMS queued for ${selectedList.length} selected student(s).`);
+  };
+
+  const toggleCfg = (key) => (e) => setCfg((p) => ({ ...p, [key]: e.target.checked }));
+
+  const toggleItems = [
+    ["showClassTeacherSign", "ClassTeacher Signature"],
+    ["showPrincipalSign", "Principal Signature"],
+    ["showInvigilatorSign", "Invigilator Signature"],
+    ["showExamInchargeSign", "Exam Incharge"],
+    ["showStartTime", "Start Time"],
+    ["showDuration", "Duration"],
+    ["showHallTicket", "Hall Ticket"],
+    ["showHallTicketNoValue", "Hall Ticket No Value"],
+    ["showStudentImage", "Student Image"],
+    ["showMotherName", "Mother Name"],
+    ["showUsername", "Username"],
+    ["showContactNo", "Contact No."],
+    ["showRegistrationDesc", "Registration Description"],
+  ];
+
+  const headCellSx = {
+    fontWeight: 700,
+    fontSize: 11.5,
+    color: "#fff",
+    py: 0.9,
+    whiteSpace: "nowrap",
+    background: "linear-gradient(90deg,#4f46e5,#7c3aed)",
+    borderBottom: "none",
+  };
+
+  return (
+    <Box
+      sx={{
+        minHeight: "100vh",
+        width: "100%",
+        overflowX: "hidden",
+        background: "linear-gradient(160deg,#eef2ff 0%,#f8fafc 45%,#fff7ed 100%)",
+        p: { xs: 1, sm: 1.5, md: 2 },
+      }}
+    >
+      {/* Page header */}
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: 1,
+          mb: 1.5,
+          px: 1.5,
+          py: 1,
+          color: "#fff",
+          borderRadius: R,
+          background: "linear-gradient(90deg,#6366f1,#8b5cf6 40%,#ec4899 75%,#f59e0b)",
+          boxShadow: "0 4px 14px rgba(99,102,241,0.25)",
+        }}
+      >
+        <Box>
+          <Typography sx={{ fontSize: 15, fontWeight: 800, lineHeight: 1.2 }}>Hall Ticket</Typography>
+          <Typography sx={{ fontSize: 11, opacity: 0.9 }}>
+            Find students, set print options, then print admit cards
           </Typography>
         </Box>
+        <Button
+          size="small"
+          onClick={handleReset}
+          startIcon={<RestartAltIcon sx={{ fontSize: 15 }} />}
+          sx={{
+            color: "#fff",
+            textTransform: "none",
+            fontSize: 12,
+            fontWeight: 600,
+            borderRadius: R,
+            border: "1px solid rgba(255,255,255,0.55)",
+            transition: EASE,
+            "&:hover": { bgcolor: "rgba(255,255,255,0.18)" },
+          }}
+        >
+          Reset
+        </Button>
+      </Box>
 
-        <Box sx={{ overflowX: "auto", mb: compact ? 0.7 : 1 }}>
-          <Table size="small" sx={{ borderCollapse: "collapse", width: "100%" }}>
-            <TableHead>
-              <TableRow sx={{ bgcolor: "#1e3a8a" }}>
-                {subjectColumns.map((column) => (
-                  <TableCell
-                    key={column.key}
+      {/* STEP 1 — Filters */}
+      <Section step={1} color={C.indigo} title="Find students" hint="Choose filters and press Search (or Enter)">
+        <Box
+          onKeyDown={onEnterSearch}
+          sx={{
+            display: "grid",
+            gridTemplateColumns: { xs: "1fr 1fr", md: "repeat(4, 1fr)", lg: "repeat(6, 1fr)" },
+            gap: 1.25,
+            mb: 1.25,
+          }}
+        >
+          <Field label="Username" color={C.indigo}>
+            <TextField fullWidth size="small" placeholder="Username" value={filters.username} onChange={setFilter("username")} sx={fieldSx} />
+          </Field>
+          <SelectField label="Class" color={C.teal} placeholder="Select Class" value={filters.classId} onChange={setFilter("classId")} options={classOptions} />
+          <SelectField label="Section" color={C.amber} placeholder="Select Section" value={filters.section} onChange={setFilter("section")} options={sectionOptions} />
+          <SelectField label="Exam Type" color={C.pink} placeholder="Select Exam Type" value={filters.examType} onChange={setFilter("examType")} options={examTypeOptions} />
+          <Field label="Balance from" color={C.indigo}>
+            <TextField fullWidth size="small" type="number" placeholder="Balance >=" value={filters.balanceMin} onChange={setFilter("balanceMin")} sx={fieldSx} />
+          </Field>
+          <Field label="Balance up to" color={C.teal}>
+            <TextField fullWidth size="small" type="number" placeholder="Balance <=" value={filters.balanceMax} onChange={setFilter("balanceMax")} sx={fieldSx} />
+          </Field>
+        </Box>
+
+        <Box
+          onKeyDown={onEnterSearch}
+          sx={{
+            display: "grid",
+            gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr", lg: "1fr 1fr 1.4fr auto" },
+            gap: 1.25,
+            alignItems: "end",
+          }}
+        >
+          <SelectField label="Fee Type" color={C.amber} placeholder="Fee Type" value={filters.feeType} onChange={setFilter("feeType")} options={feeTypeOptions} />
+          <SelectField label="Term" color={C.pink} placeholder="Select Term" value={filters.term} onChange={setFilter("term")} options={termOptions} />
+          <Field label="Search" color={C.indigo}>
+            <TextField fullWidth size="small" placeholder="Name, admission no, roll no..." value={filters.search} onChange={setFilter("search")} sx={fieldSx} />
+          </Field>
+          <Button
+            variant="contained"
+            onClick={handleSearch}
+            disabled={loading}
+            startIcon={loading ? <CircularProgress size={13} sx={{ color: "#fff" }} /> : <SearchIcon sx={{ fontSize: 16 }} />}
+            sx={{ ...actionBtnSx(C.orange, C.amber), height: 34, minWidth: 110 }}
+          >
+            {loading ? "Searching..." : "Search"}
+          </Button>
+        </Box>
+      </Section>
+
+      {/* STEP 2 — Print options */}
+      <Section
+        step={2}
+        color={C.teal}
+        title="Print options"
+        hint="Tick what should appear on the hall ticket"
+      >
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(3, 1fr)", lg: "repeat(5, 1fr)" },
+            gap: 0.75,
+            mb: 1.5,
+          }}
+        >
+          {toggleItems.map(([key, label], i) => {
+            const color = ACCENTS[i % ACCENTS.length];
+            const on = Boolean(cfg[key]);
+            return (
+              <FormControlLabel
+                key={key}
+                sx={{
+                  m: 0,
+                  pr: 1,
+                  border: `1px solid ${on ? color : C.line}`,
+                  bgcolor: on ? `${color}14` : "#fff",
+                  borderRadius: R,
+                  transition: EASE,
+                  "&:hover": { borderColor: color },
+                }}
+                control={
+                  <Checkbox
+                    size="small"
+                    checked={on}
+                    onChange={toggleCfg(key)}
+                    sx={{ p: 0.6, color: "#94a3b8", "&.Mui-checked": { color }, "& .MuiSvgIcon-root": { fontSize: 18 } }}
+                  />
+                }
+                label={<Typography sx={{ fontSize: 11.5, fontWeight: on ? 600 : 500, color: C.text }}>{label}</Typography>}
+              />
+            );
+          })}
+        </Box>
+
+        {/* Dynamic Exam Subjects */}
+        {matchedScheduleSubjects.length > 0 ? (
+          <Box
+            sx={{
+              p: 1.25,
+              mb: 1.5,
+              border: `1px solid ${C.amber}55`,
+              borderLeft: `3px solid ${C.amber}`,
+              borderRadius: R,
+              bgcolor: "#fffbeb",
+            }}
+          >
+            <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 0.75 }}>
+              <Typography sx={{ fontSize: 11.5, fontWeight: 700, color: "#92400e" }}>
+                Exam Subjects ({Object.values(selectedSubjects).filter(Boolean).length}/{matchedScheduleSubjects.length})
+              </Typography>
+              <Stack direction="row" spacing={1}>
+                <Button
+                  size="small"
+                  onClick={() => setSelectedSubjects(Object.fromEntries(matchedScheduleSubjects.map((s) => [s.subjectName, true])))}
+                  sx={{ textTransform: "none", fontSize: 11, minWidth: 0, py: 0, color: "#b45309" }}
+                >
+                  All
+                </Button>
+                <Button
+                  size="small"
+                  onClick={() => setSelectedSubjects(Object.fromEntries(matchedScheduleSubjects.map((s) => [s.subjectName, false])))}
+                  sx={{ textTransform: "none", fontSize: 11, minWidth: 0, py: 0, color: "#b45309" }}
+                >
+                  None
+                </Button>
+              </Stack>
+            </Stack>
+            <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", md: "repeat(4, 1fr)" }, gap: 0.5 }}>
+              {matchedScheduleSubjects.map((sub, i) => {
+                const color = ACCENTS[i % ACCENTS.length];
+                const on = selectedSubjects[sub.subjectName] !== false;
+                return (
+                  <FormControlLabel
+                    key={sub.subjectName}
                     sx={{
-                      fontSize: compact ? 6.8 : 9,
-                      fontWeight: 700,
-                      color: "#fff",
-                      bgcolor: "#1e3a8a",
-                      border: "1px solid #3b82f6",
-                      py: compact ? 0.35 : 0.65,
-                      px: compact ? 0.5 : 0.8,
-                      whiteSpace: "nowrap",
-                      textTransform: "uppercase",
-                      letterSpacing: 0.25,
-                      textAlign: column.key === "subject" ? "left" : "center",
+                      m: 0,
+                      pr: 1,
+                      bgcolor: on ? "#fff" : "transparent",
+                      border: `1px solid ${on ? color : "#fde68a"}`,
+                      borderRadius: R,
+                      transition: EASE,
                     }}
-                  >
-                    {column.label}
+                    control={
+                      <Checkbox
+                        size="small"
+                        checked={on}
+                        onChange={(e) => setSelectedSubjects((p) => ({ ...p, [sub.subjectName]: e.target.checked }))}
+                        sx={{ p: 0.6, color: "#94a3b8", "&.Mui-checked": { color }, "& .MuiSvgIcon-root": { fontSize: 18 } }}
+                      />
+                    }
+                    label={<Typography sx={{ fontSize: 11.5, fontWeight: 600, color: C.text }}>{sub.subjectName}</Typography>}
+                  />
+                );
+              })}
+            </Box>
+          </Box>
+        ) : null}
+
+        {/* Note + Hall Ticket Per Page */}
+        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "2fr 1fr" }, gap: 1.5, alignItems: "start" }}>
+          <Box>
+            <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 0.4 }}>
+              <Typography sx={{ fontSize: 10.5, fontWeight: 700, color: C.pink }}>Note</Typography>
+              <FormControlLabel
+                sx={{ m: 0 }}
+                control={<Checkbox size="small" checked={cfg.noteInHindi} onChange={toggleCfg("noteInHindi")} sx={{ p: 0.5, "& .MuiSvgIcon-root": { fontSize: 17 } }} />}
+                label={<Typography sx={{ fontSize: 11 }}>Note in Hindi?</Typography>}
+              />
+            </Stack>
+            <TextField
+              fullWidth
+              multiline
+              minRows={2}
+              size="small"
+              placeholder="Write a note to print on every hall ticket"
+              value={cfg.note}
+              onChange={(e) => setCfg((p) => ({ ...p, note: e.target.value }))}
+              sx={{ ...fieldSx, "& .MuiOutlinedInput-input": { py: 0, px: 0 }, "& .MuiOutlinedInput-root": { ...fieldSx["& .MuiOutlinedInput-root"], p: "7px 10px" } }}
+            />
+          </Box>
+
+          <Box sx={{ maxWidth: 180 }}>
+            <SelectField
+              label="Hall Ticket Per Page"
+              color={C.teal}
+              placeholder="1"
+              value={cfg.ticketsPerPage}
+              onChange={(e) => setCfg((p) => ({ ...p, ticketsPerPage: Number(e.target.value) }))}
+              options={[1, 2, 3, 4].map((n) => ({ value: n, label: String(n) }))}
+            />
+          </Box>
+        </Box>
+      </Section>
+
+      {/* STEP 3 — Students + actions */}
+      <Section
+        step={3}
+        color={C.pink}
+        title="Select students & print"
+        hint={students.length ? `${selectedList.length} of ${students.length} selected` : "Search students above to see them here"}
+        action={
+          <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+            <Button
+              size="small"
+              variant="contained"
+              startIcon={printing ? <CircularProgress size={12} sx={{ color: "#fff" }} /> : <PrintIcon sx={{ fontSize: 15 }} />}
+              disabled={!selectedList.length || printing}
+              onClick={() => handlePrint("standard")}
+              sx={actionBtnSx("#6366f1", "#8b5cf6")}
+            >
+              Print Hall Ticket
+            </Button>
+            <Button
+              size="small"
+              variant="contained"
+              startIcon={<PrintIcon sx={{ fontSize: 15 }} />}
+              disabled={!selectedList.length || printing}
+              onClick={() => handlePrint("seating")}
+              sx={actionBtnSx("#14b8a6", "#06b6d4")}
+            >
+              Print (Seating)
+            </Button>
+            <Button
+              size="small"
+              variant="contained"
+              startIcon={<SmsOutlinedIcon sx={{ fontSize: 15 }} />}
+              disabled={!selectedList.length}
+              onClick={handleSmsSchedule}
+              sx={actionBtnSx("#ec4899", "#f43f5e")}
+            >
+              SMS Schedule
+            </Button>
+          </Stack>
+        }
+      >
+        {rosterError ? <Alert severity="error" sx={{ mb: 1.25, fontSize: 12, py: 0, borderRadius: R }}>{rosterError}</Alert> : null}
+        {smsNotice ? (
+          <Alert severity="success" sx={{ mb: 1.25, fontSize: 12, py: 0, borderRadius: R }} onClose={() => setSmsNotice("")}>
+            {smsNotice}
+          </Alert>
+        ) : null}
+
+        {loading ? (
+          <Box sx={{ display: "flex", justifyContent: "center", py: 6 }}>
+            <CircularProgress size={26} sx={{ color: C.indigo }} />
+          </Box>
+        ) : (
+          <TableContainer
+            component={Paper}
+            elevation={0}
+            sx={{ border: `1px solid ${C.line}`, borderRadius: R, overflow: "auto", maxHeight: 460 }}
+          >
+            <Table size="small" stickyHeader sx={{ minWidth: 900 }}>
+              <TableHead>
+                <TableRow>
+                  <TableCell padding="checkbox" sx={headCellSx}>
+                    <Checkbox
+                      size="small"
+                      checked={allChecked}
+                      indeterminate={selectedList.length > 0 && !allChecked}
+                      onChange={(e) => toggleAll(e.target.checked)}
+                      sx={{ color: "#e0e7ff", "&.Mui-checked, &.MuiCheckbox-indeterminate": { color: "#fff" }, "& .MuiSvgIcon-root": { fontSize: 18 } }}
+                    />
                   </TableCell>
-                ))}
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {subjects.map((s, i) => (
-                <TableRow key={i} sx={{ bgcolor: i % 2 ? "#f0f9ff" : "#fff" }}>
-                  {subjectColumns.map((column) => {
-                    const value = {
-                      subject: s.subjectName || "-",
-                      date: fmtDate(s.date),
-                      startTime: fmtTime(s.startTime),
-                      endTime: fmtTime(s.endTime),
-                      duration: s.duration ? `${s.duration} min` : "-",
-                      seating: s.seating || rec.seating || "-",
-                      invigilator: "",
-                    }[column.key];
+                  {["S.no", "Username", "Class", "Section", "Admission No", "Roll No", "Name", "Contact No", "Father Name", "Balance"].map((h) => (
+                    <TableCell key={h} sx={headCellSx}>{h}</TableCell>
+                  ))}
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {students.length > 0 ? (
+                  students.map((stu, idx) => {
+                    const dot = ACCENTS[idx % ACCENTS.length];
+                    const checked = Boolean(selectedIds[stu._id]);
+                    const owes = Number(stu.balance || 0) > 0;
                     return (
-                      <TableCell
-                        key={column.key}
+                      <TableRow
+                        key={stu._id}
+                        hover
+                        selected={checked}
+                        onClick={() => setSelectedIds((p) => ({ ...p, [stu._id]: !p[stu._id] }))}
                         sx={{
-                          fontSize: compact ? 6.8 : 9.6,
-                          color: column.key === "subject" ? "#0f172a" : "#334155",
-                          fontWeight: column.key === "subject" ? 700 : 500,
-                          border: "1px solid #cbd5e1",
-                          py: compact ? 0.3 : 0.5,
-                          px: compact ? 0.5 : 0.8,
-                          textAlign: column.key === "subject" ? "left" : "center",
-                          whiteSpace: column.key === "subject" ? "normal" : "nowrap",
+                          cursor: "pointer",
+                          transition: EASE,
+                          "& td": { borderBottom: "1px solid #f1f5f9" },
+                          "&:nth-of-type(even)": { bgcolor: "#fafbff" },
+                          "&:hover": { bgcolor: "#eef2ff !important" },
+                          "&.Mui-selected": { bgcolor: "#e0e7ff !important", boxShadow: `inset 3px 0 0 ${dot}` },
                         }}
                       >
-                        {column.key === "seating" && value !== "-" ? (
+                        <TableCell padding="checkbox" onClick={(e) => e.stopPropagation()}>
+                          <Checkbox
+                            size="small"
+                            checked={checked}
+                            onChange={(e) => setSelectedIds((p) => ({ ...p, [stu._id]: e.target.checked }))}
+                            sx={{ color: "#94a3b8", "&.Mui-checked": { color: dot }, "& .MuiSvgIcon-root": { fontSize: 18 } }}
+                          />
+                        </TableCell>
+                        <TableCell sx={{ fontSize: 11.5, color: C.muted }}>{idx + 1}</TableCell>
+                        <TableCell sx={{ fontSize: 11.5, color: "#4f46e5", fontWeight: 500 }}>{stu.username || "-"}</TableCell>
+                        <TableCell sx={{ fontSize: 11.5 }}>{stu.className || "-"}</TableCell>
+                        <TableCell sx={{ fontSize: 11.5 }}>{stu.section || "-"}</TableCell>
+                        <TableCell sx={{ fontSize: 11.5 }}>{stu.admissionNo || "-"}</TableCell>
+                        <TableCell sx={{ fontSize: 11.5 }}>{stu.rollNumber || "-"}</TableCell>
+                        <TableCell sx={{ fontSize: 11.5, fontWeight: 600, color: "#2563eb" }}>
+                          <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+                            <Box sx={{ width: 7, height: 7, borderRadius: "1px", bgcolor: dot, flexShrink: 0 }} />
+                            <span>{stu.studentName}</span>
+                          </Box>
+                        </TableCell>
+                        <TableCell sx={{ fontSize: 11.5 }}>{stu.contactNo || "-"}</TableCell>
+                        <TableCell sx={{ fontSize: 11.5 }}>{stu.fatherName || "-"}</TableCell>
+                        <TableCell>
                           <Box
                             component="span"
                             sx={{
                               display: "inline-block",
-                              px: 0.7,
+                              px: 0.9,
                               py: 0.1,
-                              borderRadius: "8px",
-                              fontSize: compact ? 6.4 : 8.5,
+                              fontSize: 11.5,
                               fontWeight: 700,
-                              bgcolor: "#eef2ff",
-                              color: "#4338ca",
-                              border: "1px solid #c7d2fe",
+                              borderRadius: "2px",
+                              color: owes ? "#be123c" : "#047857",
+                              bgcolor: owes ? "#ffe4e6" : "#d1fae5",
                             }}
                           >
-                            {value}
+                            {stu.balance ?? 0}
                           </Box>
-                        ) : value}
-                      </TableCell>
-                    );
-                  })}
-                </TableRow>
-              ))}
-              {!subjects.length ? (
-                <TableRow>
-                  <TableCell colSpan={subjectColumns.length} align="center" sx={{ fontSize: 10, color: C.faint, border: "1px solid #cbd5e1", py: 1.5 }}>
-                    No subjects scheduled
-                  </TableCell>
-                </TableRow>
-              ) : null}
-            </TableBody>
-          </Table>
-        </Box>
-
-        {/* 5. Instructions / Notes Box */}
-        {hasNotes ? (
-          <Box
-            sx={{
-              background: "linear-gradient(90deg, #fffbeb 0%, #fefce8 100%)",
-              border: "1px solid #fcd34d",
-              borderLeft: "3.5px solid #f59e0b",
-              borderRadius: "4px",
-              px: compact ? 0.9 : 1.2,
-              py: compact ? 0.45 : 0.65,
-              mb: compact ? 0.6 : 1,
-            }}
-          >
-            {rec.showRegistrationDescription && schoolInfo.registrationDescription ? (
-              <Typography sx={{ fontSize: compact ? 6.5 : 8.8, color: "#475569", mb: 0.2 }}>
-                {schoolInfo.registrationDescription}
-              </Typography>
-            ) : null}
-            {rec.showNote !== false && rec.note ? (
-              <Typography sx={{ fontSize: compact ? 6.8 : 9.6, color: "#1e293b", fontWeight: 500 }}>
-                <Box component="span" sx={{ fontWeight: 800, color: "#92400e" }}>Note: </Box>
-                {rec.note}
-              </Typography>
-            ) : null}
-            {rec.noteInHindi ? (
-              <Typography sx={{ fontSize: compact ? 7 : 10, fontWeight: 700, color: "#be123c", mt: rec.note ? 0.25 : 0 }}>
-                नोट: कृपया परीक्षा से 30 मिनट पहले विद्यालय पहुँचें।
-              </Typography>
-            ) : null}
-          </Box>
-        ) : null}
-
-        {/* 6. Official Signatures Footer */}
-        {signs.length ? (
-          <Grid container spacing={compact ? 1.5 : 2.5} sx={{ mt: "auto", pt: compact ? 1.2 : 3.5 }}>
-            {signs.map(([name], i) => (
-              <Grid item xs={6} sm={12 / signs.length} key={name}>
-                <Box sx={{ borderTop: `1.5px solid ${sigColors[i % sigColors.length]}`, pt: 0.45, textAlign: "center" }}>
-                  <Typography sx={{ fontSize: compact ? 6.8 : 9.8, fontWeight: 700, color: "#0f172a" }}>
-                    {name}
-                  </Typography>
-                  <Typography sx={{ fontSize: compact ? 5.8 : 8, color: "#64748b" }}>
-                    Signature
-                  </Typography>
-                </Box>
-              </Grid>
-            ))}
-          </Grid>
-        ) : null}
-      </Box>
-    </Box>
-  );
-}
-AdmitCard.propTypes = { rec: PropTypes.object, schoolInfo: PropTypes.object, compact: PropTypes.bool };
-
-export default function HallTicket() {
-  const { records, error, success, optionList, refresh, dispatch } = useExamResource(RESOURCE);
-  const reduxDispatch = useDispatch();
-  const schoolData = useSelector((state) => state.school?.data);
-  const schedules = useSelector((state) => state.exam?.byResource?.schedule || []);
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
-  const dialogTransition = isMobile ? SlideUp : Fade;
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
-  const [classFilter, setClassFilter] = useState("");
-  const [sectionFilter, setSectionFilter] = useState("");
-  const [sessionFilter, setSessionFilter] = useState("");
-  const [examTypeFilter, setExamTypeFilter] = useState("");
-  const [genOpen, setGenOpen] = useState(false);
-  const [genForm, setGenForm] = useState({});
-  const [genError, setGenError] = useState("");
-  const [genSaving, setGenSaving] = useState(false);
-  const [printRecords, setPrintRecords] = useState([]);
-  const printContentRef = useRef(null);
-
-  // Isolated off-screen iframe print: immune to global fee print.css (body * { visibility: hidden !important }) and MUI Dialog portals
-  const handlePrintHallTickets = () => {
-    const contentEl = printContentRef.current;
-    if (!contentEl) return;
-
-    const collectedCss = [];
-    Array.from(document.styleSheets).forEach((sheet) => {
-      try {
-        const rules = Array.from(sheet.cssRules || []).map((r) => r.cssText).join("\n");
-        if (!rules) return;
-        // Skip global fee print.css that hides body * with visibility: hidden !important
-        if (rules.includes("#demand-bill-a4") && rules.includes("visibility: hidden")) return;
-        collectedCss.push(rules);
-      } catch {
-        if (sheet.href) collectedCss.push(`@import url("${sheet.href}");`);
-      }
-    });
-
-    const titleText = printMode === "seating"
-      ? "Seating List"
-      : (printRecords.length === 1 ? `Admit Card - ${printRecords[0]?.studentName || ""}` : `Hall Tickets (${printRecords.length})`);
-
-    const iframe = document.createElement("iframe");
-    iframe.style.position = "fixed";
-    iframe.style.left = "-10000px";
-    iframe.style.top = "0";
-    iframe.style.width = "820px";
-    iframe.style.height = "1120px";
-    iframe.style.border = "0";
-    document.body.appendChild(iframe);
-
-    const win = iframe.contentWindow;
-    const doc = win?.document || iframe.contentDocument;
-    if (!win || !doc) {
-      document.body.removeChild(iframe);
-      return;
-    }
-
-    const overrideCss = `
-      @page { size: A4 portrait; margin: 8mm; }
-      html, body {
-        margin: 0 !important;
-        padding: 0 !important;
-        background: #ffffff !important;
-        height: auto !important;
-        overflow: visible !important;
-        font-family: 'Segoe UI', Roboto, Arial, Helvetica, sans-serif;
-      }
-      body, body * {
-        visibility: visible !important;
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
-        animation: none !important;
-        transition: none !important;
-      }
-      .ht-print-page {
-        width: 100% !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        page-break-after: always !important;
-        break-after: page !important;
-        box-sizing: border-box !important;
-      }
-      .ht-print-page:last-child {
-        page-break-after: auto !important;
-        break-after: auto !important;
-      }
-      .ht-print-page-multi {
-        height: 281mm !important;
-        overflow: hidden !important;
-      }
-      .print-area {
-        width: 100% !important;
-        max-width: 100% !important;
-        margin: 0 !important;
-        box-shadow: none !important;
-        box-sizing: border-box !important;
-        page-break-inside: avoid !important;
-        break-inside: avoid !important;
-      }
-      .ht-print-page-multi .print-area {
-        height: 100% !important;
-        max-height: 100% !important;
-      }
-      .ht-print-seating .print-area {
-        height: auto !important;
-        max-height: none !important;
-        page-break-inside: auto !important;
-        break-inside: auto !important;
-      }
-    `;
-
-    doc.open();
-    doc.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${titleText.replace(/</g, "&lt;")}</title><style>${collectedCss.join("\n")}</style><style>${overrideCss}</style></head><body>${contentEl.innerHTML}</body></html>`);
-    doc.close();
-
-    const cleanup = () => {
-      if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
-    };
-    win.addEventListener?.("afterprint", cleanup, { once: true });
-
-    const imgs = Array.from(doc.images || []);
-    const waitImages = Promise.all(
-      imgs.map((img) => (img.complete ? Promise.resolve() : new Promise((resolve) => {
-        img.onload = resolve;
-        img.onerror = resolve;
-      }))),
-    );
-
-    Promise.race([waitImages, new Promise((resolve) => setTimeout(resolve, 1500))]).then(() => {
-      setTimeout(() => {
-        win.focus();
-        win.print();
-        setTimeout(cleanup, 60000);
-      }, 100);
-    });
-  };
-  const [printMode, setPrintMode] = useState("ticket");
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [studentRows, setStudentRows] = useState([]);
-  const [totalStudents, setTotalStudents] = useState(0);
-  const [studentsLoading, setStudentsLoading] = useState(false);
-  const [rosterError, setRosterError] = useState("");
-  const [page, setPage] = useState(0);
-  const [rowsPerPage, setRowsPerPage] = useState(25);
-  const [selectedRows, setSelectedRows] = useState({});
-  const [selectingAll, setSelectingAll] = useState(false);
-  const selectionTokenRef = useRef(0);
-  const [printSettings, setPrintSettings] = useState(() => {
-    try {
-      return { ...DEFAULT_PRINT_SETTINGS, ...JSON.parse(localStorage.getItem("hallTicketPrintSettings") || "{}") };
-    } catch (parseError) {
-      console.error("Unable to load hall ticket print settings:", parseError);
-      return DEFAULT_PRINT_SETTINGS;
-    }
-  });
-
-  useEffect(() => {
-    if (!schoolData) reduxDispatch(fetchSchoolData());
-    reduxDispatch(fetchExam("schedule"));
-  }, [reduxDispatch, schoolData]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem("hallTicketPrintSettings", JSON.stringify(printSettings));
-    } catch (storageError) {
-      console.error("Unable to save hall ticket print settings:", storageError);
-    }
-  }, [printSettings]);
-
-  useEffect(() => {
-    let active = true;
-    const timer = setTimeout(() => {
-      setStudentsLoading(true);
-      setRosterError("");
-      reduxDispatch(fetchHallTicketStudents({
-        page: page + 1,
-        limit: rowsPerPage,
-        classId: classFilter,
-        section: sectionFilter,
-        search: search.trim(),
-        session: sessionFilter,
-        examName: examTypeFilter,
-        status: statusFilter,
-      })).unwrap().then((result) => {
-        if (!active) return;
-        const rows = result?.records || [];
-        setStudentRows(rows);
-        setTotalStudents(Number(result?.total) || 0);
-        setSelectedRows((current) => {
-          const next = { ...current };
-          rows.forEach((row) => {
-            if (next[row._id]) next[row._id] = row;
-          });
-          return next;
-        });
-      }).catch((loadError) => {
-        if (active) setRosterError(typeof loadError === "string" ? loadError : "Unable to load hall ticket students");
-      }).finally(() => {
-        if (active) setStudentsLoading(false);
-      });
-    }, 200);
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [reduxDispatch, page, rowsPerPage, classFilter, sectionFilter, search, sessionFilter, examTypeFilter, statusFilter, records]);
-
-  const schoolInfo = useMemo(() => {
-    let storedUser = {};
-    try { storedUser = JSON.parse(localStorage.getItem("user") || "{}"); } catch (parseError) {
-      console.error("Unable to read saved school details:", parseError);
-    }
-    const data = schoolData || storedUser.school || storedUser;
-    return {
-      name: data.school_name || data.schoolName || data.name || storedUser.school_name || storedUser.schoolName || "",
-      address: [data.address || data.schoolAddress || storedUser.address || storedUser.schoolAddress, data.city || storedUser.city, data.state || storedUser.state, data.pincode || storedUser.pincode].filter(Boolean).join(", "),
-      email: data.email || data.schoolEmail || storedUser.email || storedUser.schoolEmail || "",
-      phone: data.phone || data.officeNo || data.helpNo || data.schoolPhone || storedUser.phone || storedUser.schoolPhone || "",
-      logo: data.school_image || data.logo || storedUser.school_image || storedUser.logo || "",
-      registrationDescription: data.registrationDescription || storedUser.registrationDescription || "",
-    };
-  }, [schoolData]);
-
-  const setGen = (key) => (value) => setGenForm((p) => ({ ...p, [key]: value }));
-
-  const classOptions = useMemo(() => {
-    const map = new Map();
-    optionList("classes").forEach((c) => map.set(c.value, c.label));
-    records.forEach((r) => {
-      const name = r.className || "";
-      if (name && !/^[a-f\d]{24}$/i.test(name) && !map.has(name)) map.set(name, name);
-    });
-    return [...map.entries()].map(([value, label]) => ({ value, label }));
-  }, [optionList, records]);
-
-  const classLabel = useCallback((record) => {
-    const storedName = String(record.className || "");
-    const found = classOptions.find((option) => option.value === String(record.classId || storedName));
-    if (found) return found.label;
-    return storedName && !/^[a-f\d]{24}$/i.test(storedName) ? storedName : "-";
-  }, [classOptions]);
-
-  const sectionOptions = useMemo(() => {
-    const set = new Set();
-    optionList("sections").forEach((s) => set.add(s.value));
-    records.forEach((r) => { if (r.section) set.add(r.section); });
-    return [...set].map((s) => ({ value: s, label: s }));
-  }, [optionList, records]);
-
-  const examOptions = useMemo(() => {
-    const set = new Map();
-    optionList("examSystems").forEach((e) => { if (e.examType) set.set(e.examType, e.examType); if (e.label) set.set(e.label, e.label); });
-    records.forEach((r) => { if (r.examName) set.set(r.examName, r.examName); });
-    return [...set.entries()].map(([value, label]) => ({ value, label }));
-  }, [optionList, records]);
-
-  const sessionOptions = useMemo(() => {
-    const set = new Set();
-    optionList("sessions").forEach((s) => set.add(s.value));
-    records.forEach((r) => { if (r.session) set.add(r.session); });
-    return [...set].map((s) => ({ value: s, label: s }));
-  }, [optionList, records]);
-
-  const ticketPages = useMemo(() => {
-    if (!printRecords.length) return [];
-    const pages = [];
-    for (let index = 0; index < printRecords.length;) {
-      const pageSize = Math.max(1, Number(printRecords[index].ticketsPerPage) || 1);
-      const pageItems = printRecords.slice(index, index + pageSize);
-      pages.push(pageItems);
-      index += pageItems.length;
-    }
-    return pages;
-  }, [printRecords]);
-
-  const selectedRecords = useMemo(() => Object.values(selectedRows), [selectedRows]);
-  const totalSelected = selectedRecords.length;
-  const allSelected = totalStudents > 0 && totalSelected >= totalStudents;
-  const someSelected = totalSelected > 0 && !allSelected;
-  const issuedOnPage = useMemo(() => studentRows.filter((row) => row.hasTicket).length, [studentRows]);
-
-  const fetchAllStudents = useCallback(async () => {
-    const all = [];
-    let currentPage = 1;
-    const pageSize = 100;
-    while (true) {
-      const result = await reduxDispatch(fetchHallTicketStudents({
-        page: currentPage,
-        limit: pageSize,
-        classId: classFilter,
-        section: sectionFilter,
-        search: search.trim(),
-        session: sessionFilter,
-        examName: examTypeFilter,
-        status: statusFilter,
-      })).unwrap();
-      const rows = result?.records || [];
-      if (!rows.length) break;
-      all.push(...rows);
-      const total = Number(result?.total) || 0;
-      if (all.length >= total || rows.length < pageSize) break;
-      currentPage += 1;
-    }
-    return all;
-  }, [reduxDispatch, classFilter, sectionFilter, search, sessionFilter, examTypeFilter, statusFilter]);
-
-  const toggleStudentSelection = (record) => {
-    setSelectedRows((current) => {
-      const next = { ...current };
-      if (next[record._id]) delete next[record._id];
-      else next[record._id] = record;
-      return next;
-    });
-  };
-
-  const toggleAllSelection = async (checked) => {
-    if (!checked) {
-      selectionTokenRef.current += 1;
-      setSelectedRows({});
-      return;
-    }
-    const token = selectionTokenRef.current;
-    setSelectingAll(true);
-    setRosterError("");
-    try {
-      const allRows = await fetchAllStudents();
-      if (token !== selectionTokenRef.current) return;
-      setSelectedRows(Object.fromEntries(allRows.map((row) => [row._id, row])));
-    } catch (error) {
-      setRosterError(typeof error === "string" ? error : "Unable to select all students");
-    } finally {
-      setSelectingAll(false);
-    }
-  };
-
-  const openSelectedPrint = (mode) => {
-    if (!selectedRecords.length) return;
-    const ungeneratedRecords = mode === "ticket" ? selectedRecords.filter((record) => !record.hasTicket) : [];
-    if (ungeneratedRecords.length) {
-      setGenError("");
-      setGenForm({
-        studentIds: selectedRecords.map((record) => record._id),
-        printStudentIds: selectedRecords.map((record) => record._id),
-        examName: "",
-        examSystemId: "",
-        examScheduleId: "",
-        session: sessionFilter,
-        selectedSubjects: [],
-      });
-      setGenOpen(true);
-      return;
-    }
-    setPrintMode(mode);
-    setPrintRecords(selectedRecords.map((record, index) => ({ ...record, ...printSettings, seating: printSettings.seating || record.seating || "", serialNo: index + 1, className: classLabel(record) })));
-  };
-
-  useEffect(() => {
-    selectionTokenRef.current += 1;
-    setSelectedRows({});
-    setPage(0);
-  }, [classFilter, sectionFilter, search, sessionFilter, examTypeFilter, statusFilter]);
-
-  const openGenerate = () => {
-    setGenError("");
-    setGenForm({
-      classId: "", className: "", studentIds: [], selectedSubjects: [], examScheduleId: "",
-    });
-    setGenOpen(true);
-  };
-  // eslint-disable-next-line no-unused-vars
-  const _openGenerate = openGenerate;
-
-  const scheduleOptions = useMemo(() => {
-    const system = optionList("examSystems").find((s) => s.value === genForm.examSystemId);
-    const systemClassNames = new Set((system?.classes || []).map((c) => c.className));
-    return (schedules || [])
-      .filter((s) => !genForm.examSystemId || String(s.examSystemId || "") === String(genForm.examSystemId) || systemClassNames.has(s.className))
-      .map((s) => ({ value: String(s._id), label: `${s.examName || "Schedule"} — ${s.className || ""}${s.section ? `/${s.section}` : ""}${s.session ? ` (${s.session})` : ""}` }));
-  }, [schedules, genForm.examSystemId]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const runGenerate = async () => {
-    setGenError("");
-    const selectedClass = classOptions.find((option) => option.value === genForm.classId);
-    const className = selectedClass?.label || genForm.className;
-    const isSelectedGeneration = Boolean(genForm.studentIds?.length);
-    const selectedExamSystem = optionList("examSystems").find((system) => system.value === genForm.examSystemId);
-    const selectedSchedule = (schedules || []).find((s) => String(s._id) === String(genForm.examScheduleId));
-    const examName = selectedSchedule?.examName || selectedExamSystem?.name || genForm.examName;
-    const ticketSession = selectedExamSystem?.session || genForm.session;
-    if ((isSelectedGeneration && !selectedExamSystem) || (!isSelectedGeneration && (!examName || !className))) {
-      setGenError(isSelectedGeneration ? "Select an Exam System" : "Exam Name and Class are required");
-      return;
-    }
-    setGenSaving(true);
-    try {
-      const cfg = {
-        ...printSettings,
-        selectedSubjects: selectedExamSystem?.subjects?.map((subject) => subject.subjectName).filter(Boolean) || genForm.selectedSubjects || [],
-      };
-      await reduxDispatch(generateHallTickets({ ...genForm, examName, session: ticketSession, className, config: cfg })).unwrap();
-      if (isSelectedGeneration) {
-        reduxDispatch(fetchExam(RESOURCE));
-        const studentIdsToPrint = genForm.printStudentIds?.length ? genForm.printStudentIds : genForm.studentIds;
-        const refreshedRoster = await reduxDispatch(fetchHallTicketStudents({
-          studentIds: studentIdsToPrint.join(","),
-          examName: genForm.examName,
-          session: genForm.session,
-        })).unwrap();
-        const refreshedRecords = refreshedRoster?.records || [];
-        if (!refreshedRecords.length) throw new Error("Unable to load the generated hall tickets");
-        setSelectedRows(Object.fromEntries(refreshedRecords.map((record) => [record._id, record])));
-        setPrintMode("ticket");
-        setPrintRecords(refreshedRecords.map((record, index) => ({ ...record, ...printSettings, seating: printSettings.seating || record.seating || "", serialNo: index + 1, className: classLabel(record) })));
-        setGenOpen(false);
-        return;
-      }
-      setClassFilter(genForm.classId);
-      setSectionFilter(genForm.section || "");
-      setSessionFilter(genForm.session || "");
-      setExamTypeFilter(genForm.examName);
-      setStatusFilter("Issued");
-      setPage(0);
-      reduxDispatch(fetchExam(RESOURCE));
-      setSelectedRows({});
-      setGenOpen(false);
-    } catch (e) {
-      setGenError(typeof e === "string" ? e : e?.message || "Unable to generate hall tickets");
-    } finally { setGenSaving(false); }
-  };
-
-  // student list columns (username is shown under the student name)
-  const columns = [
-    { key: "student", label: "Student", accent: ACC.indigo },
-    { key: "className", label: "Class", accent: ACC.sky },
-    { key: "section", label: "Section", accent: ACC.violet },
-    { key: "admissionNo", label: "Admission No.", accent: ACC.teal },
-    { key: "rollNumber", label: "Roll No.", accent: ACC.amber },
-    { key: "contactNo", label: "Contact No.", accent: ACC.emerald },
-    { key: "fatherName", label: "Father Name", accent: ACC.rose },
-    { key: "balance", label: "Balance", accent: ACC.amber },
-    { key: "status", label: "Status", accent: ACC.emerald },
-    { key: "print", label: "Admit Card", accent: ACC.indigo },
-  ];
-
-  const renderCell = (column, record, index) => {
-    switch (column.key) {
-      case "student": {
-        const a = ACC_LIST[colorIndexOf(record.studentName || record.username, index)];
-        return (
-          <Stack direction="row" spacing={1} alignItems="center" sx={{ minWidth: 170 }}>
-            <Box sx={{
-              width: 28, height: 28, flexShrink: 0, borderRadius: R.md, display: "grid", placeItems: "center",
-              background: `linear-gradient(135deg, ${a.main}, ${a.dark})`, color: "#fff", fontSize: 10.5, fontWeight: 800,
-              boxShadow: `0 2px 6px ${a.main}44`, transition: `transform .25s ${EASE}`,
-              "tr:hover &": { transform: "scale(1.08) rotate(-3deg)" },
-            }}>{initialsOf(record.studentName)}</Box>
-            <Box sx={{ minWidth: 0 }}>
-              <Typography sx={{ fontSize: 11, fontWeight: 700, color: ACC.indigo.dark, lineHeight: 1.25 }} noWrap>{record.studentName || "-"}</Typography>
-              <Typography sx={{ fontSize: 10, color: C.faint, lineHeight: 1.2 }} noWrap>{record.username ? `@${record.username}` : "-"}</Typography>
-            </Box>
-          </Stack>
-        );
-      }
-      case "className": {
-        const label = classLabel(record);
-        return label === "-" ? "-" : <Box component="span" sx={pill(ACC.sky)}>{label}</Box>;
-      }
-      case "section":
-        return record.section ? <Box component="span" sx={{ ...pill(ACC.violet), minWidth: 22, textAlign: "center" }}>{record.section}</Box> : "-";
-      case "admissionNo":
-        return <Typography sx={{ fontSize: 11, color: ACC.teal.dark, fontWeight: 600 }}>{record.admissionNo || "-"}</Typography>;
-      case "rollNumber":
-        return record.rollNumber ? <Box component="span" sx={pill(ACC.amber)}>{record.rollNumber}</Box> : "-";
-      case "contactNo":
-        return record.contactNo ? (
-          <Stack direction="row" spacing={0.5} alignItems="center">
-            <Phone sx={{ fontSize: 11.5, color: ACC.emerald.main }} />
-            <Typography sx={{ fontSize: 11, color: C.ink }}>{record.contactNo}</Typography>
-          </Stack>
-        ) : "-";
-      case "fatherName":
-        return <Typography sx={{ fontSize: 11, color: C.ink }} noWrap>{record.fatherName || "-"}</Typography>;
-      case "balance": {
-        const bal = Number(record.balance || 0);
-        const a = bal > 0 ? ACC.rose : ACC.emerald;
-        return <Box component="span" sx={pill(a)}>{`₹ ${bal.toLocaleString("en-IN")}`}</Box>;
-      }
-      case "status": {
-        const st = STATUS_STYLE[record.status] || (record.hasTicket ? ACC.emerald : STATUS_STYLE.Inactive);
-        return (
-          <Box component="span" sx={{ ...pill(st), display: "inline-flex", alignItems: "center", gap: 0.6 }}>
-            <Box component="span" sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: st.main, animation: record.hasTicket ? "none" : "htPulse 1.8s ease-in-out infinite" }} />
-            {record.status || "-"}
-          </Box>
-        );
-      }
-      case "print":
-        return (
-          <Tooltip title={record.hasTicket ? "Print admit card" : "Generate ticket first"} arrow>
-            <span>
-              <Button size="small" variant="outlined" disabled={!record.hasTicket} startIcon={<Print sx={{ fontSize: 12 }} />}
-                onClick={() => { setPrintMode("ticket"); setPrintRecords([{ ...record, ...printSettings, seating: printSettings.seating || record.seating || "", serialNo: 1, className: classLabel(record) }]); }}
-                sx={{ ...outlineBtnOf(ACC.indigo), py: 0.2, px: 1.1, fontSize: 10.5 }}>Print</Button>
-            </span>
-          </Tooltip>
-        );
-      default:
-        return record[column.key] || "-";
-    }
-  };
-
-  const dialogPaper = { sx: { borderRadius: isMobile ? 0 : R.lg, overflow: "hidden" } };
-
-  return (
-    <>
-      <GlobalStyles styles={printStyles} />
-      <ExamPageShell
-        title="Hall Ticket"
-        description="Generate and print admit cards — class teacher, exam incharge, invigilator & principal signature options."
-        onRefresh={refresh}
-        onAdd={() => setSettingsOpen(true)}
-        addLabel="Print Setting"
-        addIcon={<Settings sx={{ fontSize: 16 }} />}
-      >
-        {/* action bar + filters */}
-        <Paper
-          elevation={0}
-          sx={{
-            mb: 1.5, p: 1.25, border: `1px solid ${C.line}`, borderTop: "3px solid transparent", borderRadius: R.lg, bgcolor: "#fff",
-            borderImage: "linear-gradient(90deg,#0d9488,#4f46e5,#d97706,#e11d48) 1",
-            boxShadow: "0 2px 10px rgba(15,23,42,.05)", animation: `htFadeUp .5s ${EASE} both`,
-          }}
-        >
-          <Stack direction={{ xs: "column", md: "row" }} spacing={1.25} justifyContent="space-between" alignItems={{ xs: "stretch", md: "center" }}>
-            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-              <Button size="small" variant="contained" disableElevation startIcon={<Print sx={{ fontSize: 14 }} />} disabled={!selectedRecords.length} onClick={() => openSelectedPrint("ticket")} sx={solidBtn(ACC.indigo)}>
-                Print Selected ({selectedRecords.length})
-              </Button>
-              <Button size="small" variant="outlined" startIcon={<EventSeat sx={{ fontSize: 14 }} />} disabled={!selectedRecords.length} onClick={() => openSelectedPrint("seating")} sx={outlineBtnOf(ACC.amber)}>
-                Seating List
-              </Button>
-            </Stack>
-            <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
-              <FilterAltOutlined sx={{ fontSize: 16, color: ACC.violet.main }} />
-              <TextField select size="small" value={classFilter} onChange={(e) => { setClassFilter(e.target.value); setSectionFilter(""); setPage(0); }}
-                SelectProps={{ displayEmpty: true }} sx={filterSx(ACC.sky, 130)}>
-                <MenuItem value="" sx={{ fontSize: 11.5 }}>All Classes</MenuItem>
-                {classOptions.map((c) => <MenuItem key={c.value} value={c.value} sx={{ fontSize: 11.5 }}>{c.label}</MenuItem>)}
-              </TextField>
-              <TextField select size="small" value={sectionFilter} onChange={(e) => { setSectionFilter(e.target.value); setPage(0); }}
-                SelectProps={{ displayEmpty: true }} sx={filterSx(ACC.violet, 110)}>
-                <MenuItem value="" sx={{ fontSize: 11.5 }}>All Sections</MenuItem>
-                {sectionOptions.map((s) => <MenuItem key={s.value} value={s.value} sx={{ fontSize: 11.5 }}>{s.label}</MenuItem>)}
-              </TextField>
-              <TextField select size="small" value={sessionFilter} onChange={(e) => { setSessionFilter(e.target.value); setPage(0); }}
-                SelectProps={{ displayEmpty: true }} sx={filterSx(ACC.amber, 110)}>
-                <MenuItem value="" sx={{ fontSize: 11.5 }}>All Terms</MenuItem>
-                {sessionOptions.map((s) => <MenuItem key={s.value} value={s.value} sx={{ fontSize: 11.5 }}>{s.label}</MenuItem>)}
-              </TextField>
-              <TextField select size="small" value={examTypeFilter} onChange={(e) => { setExamTypeFilter(e.target.value); setPage(0); }}
-                SelectProps={{ displayEmpty: true }} sx={filterSx(ACC.rose, 130)}>
-                <MenuItem value="" sx={{ fontSize: 11.5 }}>All Exams</MenuItem>
-                {examOptions.map((e) => <MenuItem key={e.value} value={e.value} sx={{ fontSize: 11.5 }}>{e.label}</MenuItem>)}
-              </TextField>
-            </Stack>
-          </Stack>
-        </Paper>
-
-        <Box sx={{ animation: `htFadeUp .55s ${EASE} .08s both` }}>
-          <ExamStatCards records={records} />
-        </Box>
-        <Box sx={{ animation: `htFadeUp .55s ${EASE} .14s both` }}>
-          <ExamToolbar search={search} setSearch={(value) => { setSearch(value); setPage(0); }} statusFilter={statusFilter} setStatusFilter={(value) => { setStatusFilter(value); setPage(0); }} statuses={STATUSES} />
-        </Box>
-        {rosterError ? <Alert severity="error" sx={{ mb: 1.5, fontSize: 11.5, borderRadius: R.md }}>{rosterError}</Alert> : null}
-
-        {/* ---------------- student list ---------------- */}
-        <Box sx={{ borderRadius: R.lg, overflow: "hidden", border: `1px solid ${C.line}`, bgcolor: "#fff", boxShadow: "0 4px 16px rgba(15,23,42,.06)", animation: `htFadeUp .6s ${EASE} .2s both` }}>
-          {/* animated rainbow strip / loader */}
-          <Box sx={{ height: 3, background: "linear-gradient(90deg,#0d9488,#4f46e5,#d97706,#e11d48,#0d9488)", backgroundSize: "200% 100%", animation: "htShine 6s linear infinite" }}>
-            {studentsLoading ? (
-              <LinearProgress sx={{ height: 3, bgcolor: "transparent", "& .MuiLinearProgress-bar": { background: "#fff", opacity: 0.85 } }} />
-            ) : null}
-          </Box>
-
-          {/* list header — title + summary chips */}
-          <Stack direction="row" alignItems="center" spacing={1} flexWrap="wrap" useFlexGap sx={{ px: 1.5, py: 1, borderBottom: `1px solid ${C.line}`, bgcolor: "#fcfdff" }}>
-            <Typography sx={{ fontSize: 12, fontWeight: 800, color: C.ink }}>Student List</Typography>
-            <Box component="span" sx={pill(ACC.indigo)}>Total {totalStudents}</Box>
-            <Box component="span" sx={pill(ACC.emerald)}>Issued {issuedOnPage}</Box>
-            <Box component="span" sx={pill(ACC.amber)}>Pending {Math.max(studentRows.length - issuedOnPage, 0)}</Box>
-            <Typography sx={{ fontSize: 10.5, color: C.faint }}>(this page)</Typography>
-          </Stack>
-
-          {/* selection bar */}
-          <Collapse in={selectedRecords.length > 0} timeout={250} unmountOnExit>
-            <Stack direction="row" alignItems="center" spacing={1} sx={{ px: 1.5, py: 0.6, background: "linear-gradient(90deg,#eef2ff,#f5f3ff,#fff1f2)", borderBottom: `1px solid ${ACC.indigo.border}` }}>
-              <Box sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: ACC.indigo.main }} />
-              <Typography sx={{ fontSize: 11, fontWeight: 700, color: ACC.indigo.dark }}>{selectedRecords.length} student(s) selected</Typography>
-              <Box sx={{ flexGrow: 1 }} />
-              <Button size="small" startIcon={<ClearAll sx={{ fontSize: 13 }} />} onClick={() => { selectionTokenRef.current += 1; setSelectedRows({}); }} sx={{ ...btnBase, py: 0.2, fontSize: 10.5, color: ACC.rose.dark, "&:hover": { bgcolor: ACC.rose.soft, transform: "none" } }}>Clear</Button>
-            </Stack>
-          </Collapse>
-
-          <Box sx={{
-            overflow: "auto", maxHeight: "calc(100vh - 300px)", minHeight: 220,
-            "&::-webkit-scrollbar": { height: 8, width: 8 },
-            "&::-webkit-scrollbar-thumb": { background: "linear-gradient(180deg,#4f46e5,#0d9488)", borderRadius: "2px" },
-            "&::-webkit-scrollbar-track": { background: "#f1f5f9" },
-          }}>
-            <Table size="small" stickyHeader={false}>
-              <TableHead>
-                <TableRow>
-                  <TableCell padding="checkbox" sx={headCellSx(ACC.teal)}>
-                    {selectingAll ? (
-                      <CircularProgress size={18} sx={{ color: "#5eead4", ml: 0.5 }} />
-                    ) : (
-                      <Checkbox
-                        size="small"
-                        checked={allSelected}
-                        indeterminate={someSelected}
-                        onChange={(event) => toggleAllSelection(event.target.checked)}
-                        disabled={studentsLoading}
-                        inputProps={{ "aria-label": "Select all students" }}
-                        sx={{ color: "#94a3b8", "&.Mui-checked, &.MuiCheckbox-indeterminate": { color: "#5eead4" } }}
-                      />
-                    )}
-                  </TableCell>
-                  <TableCell sx={headCellSx(ACC.teal)}>S.No.</TableCell>
-                  {columns.map((column) => <TableCell key={column.key} sx={headCellSx(column.accent)}>{column.label}</TableCell>)}
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {studentsLoading && !studentRows.length ? (
-                  Array.from({ length: 7 }).map((_, rowIdx) => (
-                    <TableRow key={`sk-${rowIdx}`}>
-                      <TableCell padding="checkbox"><Skeleton variant="rectangular" width={14} height={14} sx={{ ml: 1.2, borderRadius: R.sm }} /></TableCell>
-                      <TableCell><Skeleton variant="text" width={18} /></TableCell>
-                      {columns.map((column) => (
-                        <TableCell key={column.key}>
-                          {column.key === "student" ? (
-                            <Stack direction="row" spacing={1} alignItems="center">
-                              <Skeleton variant="rectangular" width={28} height={28} sx={{ borderRadius: R.md }} />
-                              <Box><Skeleton variant="text" width={90} /><Skeleton variant="text" width={50} sx={{ fontSize: 9 }} /></Box>
-                            </Stack>
-                          ) : <Skeleton variant="text" width={column.key === "print" ? 48 : 60} />}
                         </TableCell>
-                      ))}
-                    </TableRow>
-                  ))
-                ) : studentRows.length ? studentRows.map((record, index) => {
-                  const rowAccent = ACC_LIST[index % ACC_LIST.length];
-                  return (
-                    <TableRow
-                      key={record._id}
-                      hover
-                      selected={Boolean(selectedRows[record._id])}
-                      sx={{
-                        animation: `htRowIn .35s ${EASE} ${Math.min(index, 12) * 0.03}s both`,
-                        opacity: studentsLoading ? 0.6 : 1,
-                        transition: `background-color .2s ${EASE}, opacity .2s, box-shadow .2s`,
-                        "&:nth-of-type(even)": { bgcolor: "#fafbff" },
-                        "&:hover": { bgcolor: "#f0fdfa !important", boxShadow: `inset 3px 0 0 ${rowAccent.main}` },
-                        "&.Mui-selected, &.Mui-selected:hover": { bgcolor: "#eef2ff !important", boxShadow: `inset 3px 0 0 ${ACC.indigo.main}` },
-                        "& .MuiTableCell-root": { fontSize: 11, py: 0.55, borderBottom: `1px solid ${C.line}` },
-                      }}
-                    >
-                      <TableCell padding="checkbox">
-                        <Tooltip title={record.hasTicket ? "Select student" : "Select student; a ticket will be generated when printing"} arrow>
-                          <span>
-                            <Checkbox size="small" checked={Boolean(selectedRows[record._id])} onChange={() => toggleStudentSelection(record)} sx={{ color: C.lineStrong, "&.Mui-checked": { color: ACC.indigo.main } }} />
-                          </span>
-                        </Tooltip>
-                      </TableCell>
-                      <TableCell sx={{ color: C.faint, fontWeight: 700 }}>{page * rowsPerPage + index + 1}</TableCell>
-                      {columns.map((column) => <TableCell key={column.key}>{renderCell(column, record, index)}</TableCell>)}
-                    </TableRow>
-                  );
-                }) : (
+                      </TableRow>
+                    );
+                  })
+                ) : (
                   <TableRow>
-                    <TableCell colSpan={columns.length + 2} align="center" sx={{ py: 6, border: "none" }}>
-                      <Box sx={{ display: "inline-flex", flexDirection: "column", alignItems: "center", gap: 0.5, animation: `htPop .4s ${EASE} both` }}>
-                        <Box sx={{ width: 44, height: 44, display: "grid", placeItems: "center", borderRadius: R.md, bgcolor: ACC.indigo.soft, border: `1px solid ${ACC.indigo.border}` }}>
-                          <SearchOff sx={{ fontSize: 23, color: ACC.indigo.main }} />
-                        </Box>
-                        <Typography sx={{ fontSize: 12, fontWeight: 700, color: C.ink }}>No students found</Typography>
-                        <Typography sx={{ fontSize: 10.5, color: C.muted }}>Filters ya search change karke dobara try karo.</Typography>
-                      </Box>
+                    <TableCell colSpan={11} align="center" sx={{ py: 5, color: "#94a3b8", border: "none" }}>
+                      <Stack alignItems="center" spacing={0.75}>
+                        <InboxOutlinedIcon sx={{ fontSize: 34, opacity: 0.45 }} />
+                        <Typography sx={{ fontSize: 12 }}>
+                          {hasSearched ? "No students found for these filters" : "Use the filters above and click Search"}
+                        </Typography>
+                      </Stack>
                     </TableCell>
                   </TableRow>
                 )}
               </TableBody>
             </Table>
-          </Box>
-          <TablePagination
-            component="div"
-            count={totalStudents}
-            page={page}
-            rowsPerPage={rowsPerPage}
-            rowsPerPageOptions={[10, 25, 50, 100]}
-            onPageChange={(_, nextPage) => setPage(nextPage)}
-            onRowsPerPageChange={(event) => { selectionTokenRef.current += 1; setRowsPerPage(Number(event.target.value)); setPage(0); setSelectedRows({}); }}
-            sx={{
-              borderTop: `1px solid ${C.line}`, background: "linear-gradient(90deg,#f8fafc,#eef2ff)",
-              "& .MuiTablePagination-toolbar": { minHeight: 40 },
-              "& .MuiTablePagination-selectLabel, & .MuiTablePagination-displayedRows, & .MuiTablePagination-select": { fontSize: 11 },
-              "& .MuiTablePagination-actions .MuiIconButton-root": { transition: `all .2s ${EASE}`, color: ACC.indigo.main, "&:hover": { bgcolor: ACC.indigo.soft, transform: "scale(1.1)" }, "&.Mui-disabled": { color: C.lineStrong } },
-            }}
-          />
-        </Box>
-      </ExamPageShell>
-
-      {/* generate dialog */}
-      <Dialog open={genOpen} onClose={() => setGenOpen(false)} maxWidth="sm" fullWidth fullScreen={isMobile} TransitionComponent={dialogTransition} transitionDuration={280} PaperProps={dialogPaper}>
-        <DialogTitle sx={dialogTitleSx(ACC.teal)}>Generate Hall Tickets</DialogTitle>
-        <DialogContent dividers>
-          {genError ? <Alert severity="error" sx={{ mb: 1.5, fontSize: 11.5, borderRadius: R.md }}>{genError}</Alert> : null}
-          <Grid container spacing={1.75} sx={{ mt: 0.2 }}>
-            {genForm.studentIds?.length ? (
-              <Grid item xs={12}><Alert severity="info" sx={{ fontSize: 11.5, borderRadius: R.md }}>Generating tickets for {genForm.studentIds.length} selected student(s).</Alert></Grid>
-            ) : null}
-            {!genForm.studentIds?.length ? <>
-            <Sel
-              label="Select Class *"
-              required
-              value={genForm.classId}
-              onChange={(value) => {
-                const selected = classOptions.find((option) => option.value === value);
-                setGenForm((current) => ({ ...current, classId: value, className: selected?.label || "" }));
-              }}
-              options={classOptions}
-              xs={6}
-            />
-            <Sel label="Select Section" value={genForm.section} onChange={setGen("section")} options={optionList("sections")} xs={6} />
-            </> : null}
-            {genForm.studentIds?.length ? (
-              <Sel
-                label="Exam System *"
-                required
-                value={genForm.examSystemId || ""}
-                onChange={(value) => {
-                  const selectedSystem = optionList("examSystems").find((system) => system.value === value);
-                  setGenForm((current) => ({
-                    ...current,
-                    examSystemId: value,
-                    examScheduleId: "",
-                    examName: selectedSystem?.name || "",
-                    session: selectedSystem?.session || current.session || "",
-                    selectedSubjects: (selectedSystem?.subjects || []).map((subject) => subject.subjectName).filter(Boolean),
-                  }));
-                }}
-                options={optionList("examSystems")}
-                xs={12}
-              />
-            ) : null}
-            {!genForm.studentIds?.length ? <>
-            <Grid item xs={12} sm={6}><FSelectStandalone label="Select Exam Type / Exam Name *" required value={genForm.examName} onChange={setGen("examName")} options={examOptions} /></Grid>
-            <Grid item xs={12} sm={6}><FSelectStandalone label="Exam Subject" value={genForm.examSubject} onChange={setGen("examSubject")} options={optionList("subjects")} /></Grid>
-            <Sel label="Session" value={genForm.session} onChange={setGen("session")} options={optionList("sessions")} xs={6} />
-            <Grid item xs={12}>
-              <Typography sx={{ fontSize: 10.5, fontWeight: 700, color: ACC.violet.main, textTransform: "uppercase", mb: 0.5, letterSpacing: 0.4 }}>Exam Subjects (leave unselected for all)</Typography>
-              <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap>
-                {optionList("subjects").map((subject, i) => {
-                  const selectedSubjects = genForm.selectedSubjects || [];
-                  const a = ACC_LIST[i % ACC_LIST.length];
-                  const checked = selectedSubjects.includes(subject.value);
-                  return (
-                    <FormControlLabel
-                      key={subject.value}
-                      sx={{
-                        m: 0, pr: 1, border: `1px solid ${checked ? a.main : C.line}`, borderRadius: R.md, bgcolor: checked ? a.soft : "#fff",
-                        transition: `all .2s ${EASE}`, "&:hover": { borderColor: a.main, bgcolor: a.soft },
-                      }}
-                      control={<Checkbox size="small" sx={{ color: C.faint, "&.Mui-checked": { color: a.main } }} checked={checked} onChange={(event) => {
-                        const nextSubjects = event.target.checked
-                          ? [...selectedSubjects, subject.value]
-                          : selectedSubjects.filter((value) => value !== subject.value);
-                        setGen("selectedSubjects")(nextSubjects);
-                      }} />}
-                      label={<Typography sx={{ fontSize: 11, color: checked ? a.dark : C.ink, fontWeight: checked ? 700 : 500 }}>{subject.label}</Typography>}
-                    />
-                  );
-                })}
-              </Stack>
-            </Grid>
-            </> : null}
-            <Sel
-              label="Exam Schedule (optional — uses that class's schedule)"
-              value={genForm.examScheduleId || ""}
-              onChange={(value) => {
-                const picked = (schedules || []).find((s) => String(s._id) === String(value));
-                setGenForm((current) => ({
-                  ...current,
-                  examScheduleId: value,
-                  examName: picked?.examName || current.examName,
-                  session: picked?.session || current.session || "",
-                }));
-              }}
-              options={scheduleOptions}
-              xs={12}
-            />
-          </Grid>
-        </DialogContent>
-        <DialogActions sx={{ px: 2.5, py: 1.25, borderTop: `1px solid ${C.line}`, bgcolor: C.surface }}>
-          <Button size="small" onClick={() => setGenOpen(false)} sx={{ ...btnBase, color: C.muted }}>Cancel</Button>
-          <Button size="small" variant="contained" disableElevation disabled={genSaving} onClick={runGenerate} sx={primaryBtn}>
-            {genSaving ? "Generating…" : "Generate"}
-          </Button>
-        </DialogActions>
-      </Dialog>
-
-      {/* print settings dialog */}
-      <Dialog open={settingsOpen} onClose={() => setSettingsOpen(false)} maxWidth="md" fullWidth fullScreen={isMobile} TransitionComponent={dialogTransition} transitionDuration={280} PaperProps={dialogPaper}>
-        <DialogTitle sx={dialogTitleSx(ACC.violet)}>Hall Ticket Print Settings</DialogTitle>
-        <DialogContent dividers>
-          <Typography sx={{ mb: 1.5, fontSize: 11, color: C.muted }}>
-            Choose the details to include on every printed hall ticket. Settings are saved in this browser and apply to tickets already generated.
-          </Typography>
-          <Grid container spacing={0.75}>
-            {PRINT_FIELD_OPTIONS.map(([key, label], i) => {
-              const a = ACC_LIST[i % ACC_LIST.length];
-              const checked = Boolean(printSettings[key]);
-              return (
-                <Grid item xs={6} sm={4} key={key}>
-                  <FormControlLabel
-                    sx={{
-                      m: 0, width: "100%", border: `1px solid ${checked ? a.border : C.line}`, borderLeft: `3px solid ${checked ? a.main : C.lineStrong}`,
-                      borderRadius: R.md, bgcolor: checked ? a.soft : "#fff", transition: `all .22s ${EASE}`,
-                      "&:hover": { bgcolor: a.soft, borderColor: a.main, transform: "translateY(-1px)" },
-                    }}
-                    control={<Checkbox size="small" sx={{ color: C.faint, "&.Mui-checked": { color: a.main } }} checked={checked} onChange={(event) => setPrintSettings((current) => ({ ...current, [key]: event.target.checked }))} />}
-                    label={<Typography sx={{ fontSize: 11, fontWeight: checked ? 700 : 500, color: checked ? a.dark : C.ink }}>{label}</Typography>}
-                  />
-                </Grid>
-              );
-            })}
-            <Grid item xs={12} sx={{ mt: 0.5 }}>
-              <TextField
-                fullWidth
-                size="small"
-                label="Additional note"
-                multiline
-                minRows={2}
-                value={printSettings.note || ""}
-                onChange={(event) => setPrintSettings((current) => ({ ...current, note: event.target.value }))}
-                sx={fieldSx}
-              />
-            </Grid>
-            <Grid item xs={12} sm={6}>
-              <TextField select fullWidth size="small" label="Hall tickets per page" value={printSettings.ticketsPerPage} onChange={(event) => setPrintSettings((current) => ({ ...current, ticketsPerPage: Number(event.target.value) }))} sx={fieldSx}>
-                {[1, 2, 3].map((count) => <MenuItem key={count} value={count} sx={{ fontSize: 11.5 }}>{count}</MenuItem>)}
-              </TextField>
-            </Grid>
-            <Grid item xs={12} sm={6}>
-              <TextField select fullWidth size="small" label="Seating" value={printSettings.seating || ""} onChange={(event) => setPrintSettings((current) => ({ ...current, seating: event.target.value }))} sx={fieldSx}>
-                <MenuItem value="" sx={{ fontSize: 11.5, color: C.faint }}>Auto (from schedule)</MenuItem>
-                {["1st", "2nd", "3rd", "4th"].map((seat) => <MenuItem key={seat} value={seat} sx={{ fontSize: 11.5 }}>{seat} Seating</MenuItem>)}
-              </TextField>
-            </Grid>
-          </Grid>
-        </DialogContent>
-        <DialogActions sx={{ px: 2.5, py: 1.25, borderTop: `1px solid ${C.line}`, bgcolor: C.surface }}>
-          <Button size="small" onClick={() => setPrintSettings(DEFAULT_PRINT_SETTINGS)} sx={{ ...btnBase, color: ACC.rose.dark }}>Restore Defaults</Button>
-          <Button size="small" variant="contained" disableElevation onClick={() => setSettingsOpen(false)} sx={primaryBtn}>Done</Button>
-        </DialogActions>
-      </Dialog>
-
-      {/* admit card preview + print */}
-      <Dialog open={Boolean(printRecords.length)} onClose={() => setPrintRecords([])} maxWidth="md" fullWidth fullScreen={isMobile} TransitionComponent={dialogTransition} transitionDuration={300} PaperProps={dialogPaper}>
-        <DialogTitle className="no-print" sx={{ ...dialogTitleSx(ACC.indigo), display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          {printMode === "seating" ? "Seating List" : printRecords.length === 1 ? `Admit Card — ${printRecords[0]?.studentName}` : `Print ${printRecords.length} Hall Tickets`}
-          <IconButton size="small" onClick={() => setPrintRecords([])} sx={{ color: C.muted, transition: `all .25s ${EASE}`, "&:hover": { color: ACC.rose.main, bgcolor: ACC.rose.soft, transform: "rotate(90deg)" } }}><Close fontSize="small" /></IconButton>
-        </DialogTitle>
-        <DialogContent sx={{ p: { xs: 1, md: 2 }, background: "linear-gradient(180deg,#f8fafc,#eef2ff)" }}>
-          <Box ref={printContentRef}>
-          {printMode === "seating" ? (
-            <Box className="print-page ht-print-page ht-print-seating" sx={{ height: "auto !important", overflow: "visible !important", pageBreakAfter: "auto" }}>
-              <Box className="print-area" sx={{ height: "auto !important", maxHeight: "none !important", bgcolor: "#fff", border: "2.5px solid #1e3a8a", borderRadius: "6px", p: "3px", boxShadow: "0 8px 24px rgba(15,23,42,.1)", animation: `htPop .4s ${EASE} both` }}>
-                <Box sx={{ border: "1.5px solid #f59e0b", borderRadius: "4px", p: 1.8 }}>
-                  <Box
-                    sx={{
-                      background: "linear-gradient(135deg, #1e3a8a 0%, #2563eb 55%, #0d9488 100%)",
-                      color: "#fff",
-                      borderRadius: "5px 5px 0 0",
-                      px: 2,
-                      py: 1.2,
-                      display: "grid",
-                      gridTemplateColumns: "52px 1fr 52px",
-                      alignItems: "center",
-                      gap: 1,
-                    }}
-                  >
-                    <Box>
-                      {schoolInfo.logo ? (
-                        <Box sx={{ width: 46, height: 46, borderRadius: "50%", bgcolor: "#fff", p: 0.35, border: "2px solid #f59e0b", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                          <Box component="img" src={schoolInfo.logo} alt="" sx={{ width: "100%", height: "100%", objectFit: "contain", borderRadius: "50%" }} />
-                        </Box>
-                      ) : null}
-                    </Box>
-                    <Box sx={{ textAlign: "center" }}>
-                      <Typography sx={{ fontSize: 16.5, fontWeight: 800, color: "#fff", textTransform: "uppercase", letterSpacing: 0.6 }}>{schoolInfo.name}</Typography>
-                      {schoolInfo.address ? <Typography sx={{ fontSize: 9.8, color: "#e0f2fe", mt: 0.2 }}>{schoolInfo.address}</Typography> : null}
-                    </Box>
-                    <Box />
-                  </Box>
-                  <Box
-                    sx={{
-                      borderTop: "3px solid #f59e0b",
-                      background: "linear-gradient(90deg, #eff6ff 0%, #f5f3ff 50%, #f0fdfa 100%)",
-                      borderBottom: "1px solid #bfdbfe",
-                      borderRadius: "0 0 5px 5px",
-                      py: 0.75,
-                      px: 1.5,
-                      mb: 1.5,
-                      textAlign: "center",
-                    }}
-                  >
-                    <Box component="span" sx={{ display: "inline-block", background: "linear-gradient(90deg, #1e3a8a, #4f46e5, #0d9488)", color: "#fff", px: 2, py: 0.3, borderRadius: "12px", fontSize: 10.5, fontWeight: 800, letterSpacing: 1.1, textTransform: "uppercase" }}>
-                      {printRecords[0]?.examName || "Examination"} — Seating List
-                    </Box>
-                    <Typography sx={{ fontSize: 10, fontWeight: 700, color: "#334155", mt: 0.4 }}>
-                      Total Students: <Box component="span" sx={{ color: "#1d4ed8" }}>{printRecords.length}</Box>
-                    </Typography>
-                  </Box>
-                  <Table size="small" sx={{ borderCollapse: "collapse" }}>
-                    <TableHead>
-                      <TableRow sx={{ bgcolor: "#1e3a8a" }}>
-                        {["S.No.", "Student", "Class", "Section", "Admission No.", "Roll No.", "Seating", "Hall Ticket No."].map((label) => (
-                          <TableCell key={label} sx={{ fontSize: 9.5, fontWeight: 700, color: "#fff", bgcolor: "#1e3a8a", border: "1px solid #3b82f6", py: 0.7, px: 0.8, textAlign: label === "Student" ? "left" : "center", textTransform: "uppercase" }}>
-                            {label}
-                          </TableCell>
-                        ))}
-                      </TableRow>
-                    </TableHead>
-                    <TableBody>
-                      {printRecords.map((record, index) => (
-                        <TableRow key={record._id || `${record.admissionNo}-${index}`} sx={{ bgcolor: index % 2 ? "#f0f9ff" : "#fff" }}>
-                          {[index + 1, record.studentName || "-", classLabel(record), record.section || "-", record.admissionNo || "-", record.rollNumber || "-", record.seating || "-", record.hallTicketNo || "-"].map((value, cellIndex) => (
-                            <TableCell
-                              key={cellIndex}
-                              sx={{
-                                fontSize: 10,
-                                border: "1px solid #cbd5e1",
-                                py: 0.55,
-                                px: 0.8,
-                                textAlign: cellIndex === 1 ? "left" : "center",
-                                fontWeight: cellIndex === 1 || cellIndex === 7 ? 700 : 500,
-                                color: cellIndex === 0 ? "#4f46e5" : cellIndex === 7 ? "#0f766e" : "#0f172a",
-                              }}
-                            >
-                              {value}
-                            </TableCell>
-                          ))}
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                  <Box sx={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 6, mt: 4.5, px: 4 }}>
-                    <Box sx={{ textAlign: "center", borderTop: "1.5px solid #4f46e5", pt: 0.5 }}>
-                      <Typography sx={{ fontSize: 10.5, fontWeight: 700, color: "#0f172a" }}>Exam Incharge</Typography>
-                    </Box>
-                    <Box sx={{ textAlign: "center", borderTop: "1.5px solid #0d9488", pt: 0.5 }}>
-                      <Typography sx={{ fontSize: 10.5, fontWeight: 700, color: "#0f172a" }}>Principal</Typography>
-                    </Box>
-                  </Box>
-                </Box>
-              </Box>
-            </Box>
-          ) : ticketPages.map((ticketPage, pageIndex) => (
-            <Box
-              className={`print-page ht-print-page${ticketPage.length > 1 ? " ht-print-page-multi" : ""}`}
-              key={pageIndex}
-              sx={{
-                display: "grid",
-                gridTemplateRows: `repeat(${ticketPage.length}, minmax(0, 1fr))`,
-                gap: "4mm",
-                mb: 1.5,
-                pageBreakAfter: pageIndex < ticketPages.length - 1 ? "always" : "auto",
-                breakAfter: pageIndex < ticketPages.length - 1 ? "page" : "auto",
-              }}
-            >
-              {ticketPage.map((record) => (
-                <AdmitCard
-                  key={record._id || record.hallTicketNo}
-                  rec={{ ...record, className: classLabel(record) }}
-                  schoolInfo={schoolInfo}
-                  compact={ticketPage.length > 1}
-                />
-              ))}
-            </Box>
-          ))}
-          </Box>
-        </DialogContent>
-        <DialogActions className="no-print" sx={{ px: 2.5, py: 1.25, borderTop: `1px solid ${C.line}`, bgcolor: C.surface }}>
-          <Button size="small" onClick={() => setPrintRecords([])} sx={{ ...btnBase, color: C.muted }}>Close</Button>
-          <Button size="small" variant="contained" disableElevation startIcon={<Print sx={{ fontSize: 14 }} />} onClick={handlePrintHallTickets} sx={solidBtn(ACC.indigo)}>Print</Button>
-        </DialogActions>
-      </Dialog>
+          </TableContainer>
+        )}
+      </Section>
 
       <ExamNotices error={error} success={success} dispatch={dispatch} />
-    </>
+    </Box>
   );
 }

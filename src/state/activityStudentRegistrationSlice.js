@@ -1,3 +1,5 @@
+import { createAsyncThunk } from "@reduxjs/toolkit";
+import axios from "axios";
 import { createActivitySlice } from "./activitySliceFactory";
 
 const { reducer, actions, thunks, stateKey, itemKey } = createActivitySlice({
@@ -6,6 +8,18 @@ const { reducer, actions, thunks, stateKey, itemKey } = createActivitySlice({
   itemKey: "studentRegistrations",
   withBulkDelete: false,
 });
+
+export const sendRegistrationMessage = createAsyncThunk(
+  "activityStudentRegistration/sendMessage",
+  async (payload, { rejectWithValue }) => {
+    try {
+      const res = await axios.post("/api/school-activity/student-registration/send-message", payload);
+      return res.data;
+    } catch (err) {
+      return rejectWithValue(err.response?.data?.message || err.message);
+    }
+  }
+);
 
 // NOTE: create/update accept either a plain JSON object or FormData
 // (photo file + parentsInfo/guardianInfo as JSON strings). Pass through as-is.

@@ -16,7 +16,7 @@ function AnimatedBar({ value, color }) {
     <LinearProgress
       variant="determinate"
       value={shown}
-      sx={{ mt: 1.75, height: 6, borderRadius: "2px", bgcolor: alpha(color, 0.12), "& .MuiLinearProgress-bar": { borderRadius: "2px", background: `linear-gradient(90deg,${color},${lighten(color, 0.3)})`, transition: "transform 1.1s cubic-bezier(.2,.8,.2,1)" } }}
+      sx={{ mt: 1.75, height: 6, borderRadius: "3px", bgcolor: alpha(color, 0.12), "& .MuiLinearProgress-bar": { borderRadius: "3px", background: `linear-gradient(90deg,${color},${lighten(color, 0.3)})`, transition: "transform 1.1s cubic-bezier(.2,.8,.2,1)" } }}
     />
   );
 }
@@ -79,7 +79,7 @@ export default function AnnualProfile() {
     >
       {!selected ? (
         <Stack alignItems="center" gap={1.25} sx={{ py: 8, color: "text.secondary", ...fadeUp() }}>
-          <Box sx={{ width: 54, height: 54, display: "grid", placeItems: "center", borderRadius: 1.5, bgcolor: "#f1f3fa", border: `1px dashed ${alpha("#8b95b3", 0.5)}` }}><TrendingUp sx={{ fontSize: 28, color: "#8b95b3" }} /></Box>
+          <Box sx={{ width: 54, height: 54, display: "grid", placeItems: "center", borderRadius: "5px", bgcolor: "#f1f3fa", border: `1px dashed ${alpha("#8b95b3", 0.5)}` }}><TrendingUp sx={{ fontSize: 28, color: "#8b95b3" }} /></Box>
           <Typography variant="body1" color="text.secondary" align="center">No profile entries yet. Students build their annual profile by participating in events.</Typography>
         </Stack>
       ) : (
@@ -111,7 +111,7 @@ export default function AnnualProfile() {
                       <Stack direction="row" justifyContent="space-between" alignItems="center">
                         <Stack direction="row" alignItems="center" gap={1}>
                           <Box sx={{ width: 8, height: 8, borderRadius: "2px", bgcolor: color }} />
-                          <Typography sx={{ fontWeight: 700, fontSize: "0.85rem" }}>{p.pillar}</Typography>
+                          <Typography sx={{ fontWeight: 700, fontSize: "0.78rem" }}>{p.pillar}</Typography>
                         </Stack>
                         <TagChip label={`${p.verified}/${p.total}`} color={p.progress === 100 ? "#16a34a" : color} />
                       </Stack>

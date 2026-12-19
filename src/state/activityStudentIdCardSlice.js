@@ -39,7 +39,7 @@ export const fetchIdCardStudents = createAsyncThunk(
         Object.entries(params).filter(([, v]) => v !== "" && v !== null && v !== undefined)
       );
       const res = await axios.get(`${BASE}/students`, { params: clean });
-      return res.data?.data ?? [];
+      return { data: res.data?.data ?? [], meta: res.data?.meta ?? {} };
     } catch (err) {
       return rejectWithValue(reject(err));
     }
@@ -63,6 +63,7 @@ export const fetchIdCardData = createAsyncThunk(
 const initialState = {
   settings: null,
   students: [],
+  meta: {},
   cardData: null,
   loading: false,
   submitLoading: false,
@@ -97,7 +98,11 @@ const activityStudentIdCardSlice = createSlice({
       .addCase(saveIdCardSettings.rejected, (s, { payload }) => { s.submitLoading = false; s.error = payload || "Failed to save settings"; })
 
       .addCase(fetchIdCardStudents.pending, (s) => { s.loading = true; s.error = null; })
-      .addCase(fetchIdCardStudents.fulfilled, (s, { payload }) => { s.loading = false; s.students = payload || []; })
+      .addCase(fetchIdCardStudents.fulfilled, (s, { payload }) => {
+        s.loading = false;
+        s.students = payload?.data ?? [];
+        if (payload?.meta) s.meta = payload.meta;
+      })
       .addCase(fetchIdCardStudents.rejected, (s, { payload }) => { s.loading = false; s.error = payload || "Failed to load students"; })
 
       .addCase(fetchIdCardData.pending, (s) => { s.loading = true; s.error = null; s.cardData = null; })

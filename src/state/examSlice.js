@@ -4,8 +4,14 @@ import { baseUrl } from "../environment";
 
 const config = () => { const token = localStorage.getItem("token"); return { headers: { Authorization: token?.startsWith("Bearer ") ? token : `Bearer ${token || ""}` } }; };
 
-export const fetchExam = createAsyncThunk("exam/fetch", async (resource, { rejectWithValue }) => {
-  try { return { resource, records: (await axios.get(`${baseUrl}/exam/${resource}`, config())).data.data || [] }; }
+export const fetchExam = createAsyncThunk("exam/fetch", async (arg, { rejectWithValue }) => {
+  const isObj = arg && typeof arg === "object";
+  const resource = isObj ? arg.resource : arg;
+  const params = isObj ? arg.params : undefined;
+  try {
+    const res = await axios.get(`${baseUrl}/exam/${resource}`, { ...config(), params });
+    return { resource, records: res.data.data || [], pagination: res.data.pagination || null };
+  }
   catch (error) { return rejectWithValue(error.response?.data?.message || "Unable to load exam records"); }
 });
 export const createExam = createAsyncThunk("exam/create", async ({ resource, data }, { rejectWithValue }) => {
@@ -57,6 +63,10 @@ export const autoScheduleExam = createAsyncThunk("exam/autoSchedule", async (dat
 export const importExamMarks = createAsyncThunk("exam/importMarks", async (data, { rejectWithValue }) => {
   try { return (await axios.post(`${baseUrl}/exam/import-marks`, data, config())).data; }
   catch (error) { return rejectWithValue(error.response?.data?.message || "Unable to import marks"); }
+});
+export const purgeExamMarks = createAsyncThunk("exam/purgeMarks", async (data, { rejectWithValue }) => {
+  try { return (await axios.post(`${baseUrl}/exam/purge-marks`, data, config())).data; }
+  catch (error) { return rejectWithValue(error.response?.data?.message || "Unable to purge marks"); }
 });
 export const importExamRemarks = createAsyncThunk("exam/importRemarks", async (data, { rejectWithValue }) => {
   try { return (await axios.post(`${baseUrl}/exam/import-remarks`, data, config())).data; }
@@ -114,13 +124,27 @@ const upsert = (list, record) => {
 
 const slice = createSlice({
   name: "exam",
-  initialState: { byResource: {}, loading: {}, saving: false, error: null, success: null, summary: {}, options: null, optionsLoading: false, reportCardConfig: null },
+  initialState: { byResource: {}, loading: {}, paginationByResource: {}, saving: false, error: null, success: null, summary: {}, options: null, optionsLoading: false, reportCardConfig: null },
   reducers: { clearExamNotice: (state) => { state.error = null; state.success = null; } },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchExam.pending, (state, action) => { state.loading[action.meta.arg] = true; state.error = null; })
-      .addCase(fetchExam.fulfilled, (state, action) => { state.loading[action.payload.resource] = false; state.byResource[action.payload.resource] = action.payload.records; })
-      .addCase(fetchExam.rejected, (state, action) => { state.loading[action.meta.arg] = false; state.error = action.payload; })
+      .addCase(fetchExam.pending, (state, action) => {
+        const resource = typeof action.meta.arg === "object" ? action.meta.arg.resource : action.meta.arg;
+        state.loading[resource] = true;
+        state.error = null;
+      })
+      .addCase(fetchExam.fulfilled, (state, action) => {
+        state.loading[action.payload.resource] = false;
+        state.byResource[action.payload.resource] = action.payload.records;
+        if (action.payload.pagination) {
+          state.paginationByResource[action.payload.resource] = action.payload.pagination;
+        }
+      })
+      .addCase(fetchExam.rejected, (state, action) => {
+        const resource = typeof action.meta.arg === "object" ? action.meta.arg.resource : action.meta.arg;
+        state.loading[resource] = false;
+        state.error = action.payload;
+      })
       .addCase(createExam.pending, (state) => { state.saving = true; })
       .addCase(createExam.fulfilled, (state, action) => { state.saving = false; state.byResource[action.payload.resource] = upsert(state.byResource[action.payload.resource] || [], action.payload.record); state.success = "Saved successfully"; })
       .addCase(createExam.rejected, (state, action) => { state.saving = false; state.error = action.payload; })
@@ -139,6 +163,9 @@ const slice = createSlice({
       .addCase(generateHallTickets.rejected, (state, action) => { state.error = action.payload; })
       .addCase(importExamMarks.fulfilled, (state, action) => { state.success = action.payload?.message || "Marks imported"; })
       .addCase(importExamMarks.rejected, (state, action) => { state.error = action.payload; })
+      .addCase(purgeExamMarks.pending, (state) => { state.saving = true; })
+      .addCase(purgeExamMarks.fulfilled, (state, action) => { state.saving = false; state.success = action.payload?.message || "Marks purged"; })
+      .addCase(purgeExamMarks.rejected, (state, action) => { state.saving = false; state.error = action.payload; })
       .addCase(importExamRemarks.fulfilled, (state, action) => { state.success = action.payload?.message || "Remarks imported"; })
       .addCase(importExamRemarks.rejected, (state, action) => { state.error = action.payload; })
       .addCase(saveCoScholasticMarksBulk.fulfilled, (state, action) => { state.success = action.payload?.message || "Co-scholastic marks saved"; })

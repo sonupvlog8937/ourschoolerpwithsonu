@@ -1,455 +1,687 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
-  Box, Button, Chip, Dialog, DialogActions,
-  DialogContent, DialogTitle, FormControl, Grid, IconButton,
-  InputAdornment, InputLabel, MenuItem, Select, Snackbar, Stack,
-  Table, TableBody, TableCell, TableHead, TableRow, TextField,
-  Tooltip, Typography,
+  Alert,
+  Box,
+  Button,
+  Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  FormControl,
+  IconButton,
+  MenuItem,
+  Paper,
+  Select,
+  Snackbar,
+  Stack,
+  Switch,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TextField,
+  Typography,
 } from "@mui/material";
-import { Add, Delete, Edit, Search } from "@mui/icons-material";
+import SearchIcon from "@mui/icons-material/Search";
+import CloseIcon from "@mui/icons-material/Close";
+import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
+import ChevronRightIcon from "@mui/icons-material/ChevronRight";
+import InboxIcon from "@mui/icons-material/Inbox";
 import {
-  fetchComplaintBooks, createComplaintBook, updateComplaintBook,
-  updateComplaintBookStatus, deleteComplaintBook, deleteComplaintBooksBulk,
-  clearMessages, selectComplaintBookState,
+  fetchComplaintBooks,
+  updateComplaintBookStatus,
+  deleteComplaintBook,
+  clearMessages,
+  selectComplaintBookState,
 } from "../../../state/activityComplaintBookSlice";
-import {
-  fetchComplaintTypes, selectComplaintTypes,
-} from "../../../state/activityComplaintTypeSlice";
-import {
-  fetchDropdownOptions, selectDropdownOptions,
-} from "../../../state/studentAdmissionSlice";
-import {
-  ActivityPage, AddButton, FilterBar, PriorityChip, StatusChip,
-  TableMessageRow, fmtDate, fmtDateTime, useActivitySnackbar,
-} from "./activityUi";
 
-const EMPTY_FORM = {
-  name: "", phone: "", grade: "", section: "", complaintType: "",
-  priority: "Medium", message: "", actionStatus: "Pending",
-  assignedTo: "", note: "", date: "", image: "",
+import { ThemeProvider } from "@mui/material/styles";
+import { activityTheme } from "./activityUi";
+const PRIORITY_STYLE = {
+  Low: { bg: "#dcfce7", color: "#15803d", border: "#86efac" },
+  Medium: { bg: "#dbeafe", color: "#1d4ed8", border: "#93c5fd" },
+  High: { bg: "#fef3c7", color: "#b45309", border: "#fcd34d" },
+  Critical: { bg: "#fee2e2", color: "#b91c1c", border: "#fca5a5" },
 };
 
-/** Build payload — FormData when an image file is attached, plain object otherwise. */
-const buildPayload = (form, imageFile) => {
-  if (!imageFile) return { ...form };
-  const fd = new FormData();
-  Object.entries(form).forEach(([k, v]) => {
-    if (v !== undefined && v !== null) fd.append(k, String(v));
-  });
-  fd.append("image", imageFile);
-  return fd;
+const ACTION_STYLE = {
+  "Not Set": { bg: "#f1f5f9", color: "#475569", border: "#cbd5e1" },
+  Pending: { bg: "#f1f5f9", color: "#475569", border: "#cbd5e1" },
+  Seen: { bg: "#e0f2fe", color: "#0369a1", border: "#7dd3fc" },
+  Initiated: { bg: "#fef3c7", color: "#b45309", border: "#fcd34d" },
+  Progressed: { bg: "#ede9fe", color: "#6d28d9", border: "#c4b5fd" },
+  "In Progress": { bg: "#ede9fe", color: "#6d28d9", border: "#c4b5fd" },
+  Resolved: { bg: "#dcfce7", color: "#15803d", border: "#86efac" },
 };
 
-const PRIORITIES = ["Low", "Medium", "High", "Critical"];
-const ACTION_STATUSES = ["Pending", "In Progress", "Resolved"];
+const fmtDate = (d) => {
+  if (!d) return "-";
+  const dt = new Date(d);
+  if (Number.isNaN(dt.getTime())) return "-";
+  const dd = String(dt.getDate()).padStart(2, "0");
+  const mm = String(dt.getMonth() + 1).padStart(2, "0");
+  return `${dd}-${mm}-${dt.getFullYear()}`;
+};
 
-const optLabel = (o) =>
-  typeof o === "string" ? o : o?.name || o?.className || o?.label || o?._id || "";
-
-export default function ComplaintBooks() {
+function ComplaintBooks() {
   const dispatch = useDispatch();
-  const { complaintBooks, stats, loading, submitLoading, error, successMsg, pagination } =
+  const { complaintBooks = [], stats, pagination, loading, submitLoading, error, successMsg } =
     useSelector(selectComplaintBookState);
-  const complaintTypes = useSelector(selectComplaintTypes);
-  const dropdownOptions = useSelector(selectDropdownOptions);
 
-  const [filters, setFilters] = useState({
-    grade: "", section: "", complaintType: "", priority: "",
-    actionStatus: "", status: "", from: "", to: "",
-    search: "", page: 1, limit: 10,
-  });
-  const [searchInput, setSearchInput] = useState("");
-  const debounceRef = useRef(null);
+  const priorities = Array.isArray(stats?.priorities) ? stats.priorities : [];
+  const actionStatuses = Array.isArray(stats?.actionStatuses) ? stats.actionStatuses : [];
 
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [imageFile, setImageFile] = useState(null);
-  const [imagePreview, setImagePreview] = useState("");
-  const [selectedIds, setSelectedIds] = useState([]);
+  const [showInactive, setShowInactive] = useState(false);
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [searchName, setSearchName] = useState("");
+  const [actionStatusFilter, setActionStatusFilter] = useState("");
+  const [priorityFilter, setPriorityFilter] = useState("");
+  const [page, setPage] = useState(1);
+  const [limit] = useState(10);
 
-  const { snackProps } = useActivitySnackbar(error, successMsg, () =>
-    dispatch(clearMessages())
+  // Take Action modal
+  const [actionModal, setActionModal] = useState({ open: false, row: null });
+  const [modalActionStatus, setModalActionStatus] = useState("");
+  const [modalPriority, setModalPriority] = useState("");
+  const [modalNote, setModalNote] = useState("");
+  const [toast, setToast] = useState({ open: false, severity: "success", text: "" });
+
+  const load = useCallback(
+    (overridePage) => {
+      dispatch(
+        fetchComplaintBooks({
+          status: showInactive ? "Inactive" : "Active",
+          from,
+          to,
+          search: searchName,
+          actionStatus: actionStatusFilter,
+          priority: priorityFilter,
+          page: overridePage ?? page,
+          limit,
+        })
+      );
+    },
+    [dispatch, showInactive, from, to, searchName, actionStatusFilter, priorityFilter, page, limit]
   );
 
-  const load = useCallback(() => {
-    dispatch(fetchComplaintBooks(filters));
-  }, [dispatch, filters]);
-
-  useEffect(() => { load(); }, [load]);
   useEffect(() => {
-    dispatch(fetchComplaintTypes());
-    dispatch(fetchDropdownOptions());
-  }, [dispatch]);
-
-  const setFilter = (key, value) =>
-    setFilters((f) => ({ ...f, [key]: value, page: key === "page" || key === "limit" ? value : 1 }));
-
-  const handleSearch = (value) => {
-    setSearchInput(value);
-    clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => setFilter("search", value), 400);
-  };
-
-  const handleImage = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setImageFile(file);
-    const reader = new FileReader();
-    reader.onload = () => setImagePreview(reader.result);
-    reader.readAsDataURL(file);
-  };
-
-  const openAdd = () => {
-    setEditing(null); setForm(EMPTY_FORM);
-    setImageFile(null); setImagePreview(""); setDialogOpen(true);
-  };
-  const openEdit = (row) => {
-    setEditing(row);
-    setForm({
-      name: row.name || "", phone: row.phone || "", grade: row.grade || "",
-      section: row.section || "", complaintType: row.complaintType || "",
-      priority: row.priority || "Medium", message: row.message || "",
-      actionStatus: row.actionStatus || "Pending", assignedTo: row.assignedTo || "",
-      note: row.note || "", date: row.date ? String(row.date).slice(0, 10) : "",
-      image: row.image || "",
-    });
-    setImageFile(null);
-    setImagePreview(row.image || "");
-    setDialogOpen(true);
-  };
-
-  const handleSave = async () => {
-    if (!form.name.trim() || !form.message.trim()) return;
-    const payload = buildPayload(form, imageFile);
-    const result = editing
-      ? await dispatch(updateComplaintBook({ id: editing._id, data: payload }))
-      : await dispatch(createComplaintBook(payload));
-    if (!result.error) { setDialogOpen(false); load(); }
-  };
-
-  const setActionStatus = async (row, actionStatus) => {
-    await dispatch(updateComplaintBookStatus({ id: row._id, action: "status", data: { actionStatus } }));
     load();
+  }, [load]);
+
+  useEffect(() => {
+    if (successMsg) {
+      setToast({ open: true, severity: "success", text: successMsg });
+      setActionModal({ open: false, row: null });
+      dispatch(clearMessages());
+      load();
+    }
+  }, [successMsg, dispatch, load]);
+
+  useEffect(() => {
+    if (error) {
+      setToast({ open: true, severity: "error", text: error });
+      dispatch(clearMessages());
+    }
+  }, [error, dispatch]);
+
+  const handleSearch = (e) => {
+    if (e) e.preventDefault();
+    setPage(1);
+    load(1);
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm("Delete this complaint record?")) return;
-    await dispatch(deleteComplaintBook(id));
-    load();
+  const handleToggleRowStatus = (row) => {
+    const isCurrentlyActive = row.status === "Active" || row.status === "Open";
+    dispatch(
+      updateComplaintBookStatus({
+        id: row._id,
+        action: "status",
+        data: { status: isCurrentlyActive ? "Inactive" : "Active" },
+      })
+    );
   };
 
-  const handleBulkDelete = async () => {
-    if (!selectedIds.length) return;
-    if (!window.confirm(`Delete ${selectedIds.length} selected record(s)?`)) return;
-    await dispatch(deleteComplaintBooksBulk(selectedIds));
-    setSelectedIds([]);
-    load();
+  const openTakeAction = (row) => {
+    setActionModal({ open: true, row });
+    setModalActionStatus(row.actionStatus && row.actionStatus !== "Not Set" ? row.actionStatus : "");
+    setModalPriority(row.priority || "");
+    setModalNote(row.note || "");
   };
 
-  const toggleSelect = (id) =>
-    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  const handleSaveAction = (e) => {
+    e.preventDefault();
+    if (!actionModal.row) return;
+    dispatch(
+      updateComplaintBookStatus({
+        id: actionModal.row._id,
+        action: "status",
+        data: {
+          ...(modalActionStatus ? { actionStatus: modalActionStatus } : {}),
+          ...(modalPriority ? { priority: modalPriority } : {}),
+          note: modalNote,
+        },
+      })
+    );
+  };
 
-  const statChips = stats
-    ? [
-        ["Total", stats.total, "default"],
-        ["Open", stats.open, "warning"],
-        ["In Progress", stats.inProgress, "info"],
-        ["Resolved", stats.resolved, "success"],
-        ["Critical", stats.critical, "error"],
-      ]
-    : [];
+  const handleRemove = (row) => {
+    dispatch(deleteComplaintBook(row._id));
+  };
+
+  const totalPages = Math.max(1, pagination?.pages || 1);
+  const currentPage = pagination?.page || page;
 
   return (
-    <ActivityPage
-      title="Complaint Books"
-      subtitle="Student / public complaint register"
-      action={<AddButton label="Add Complaint" onClick={openAdd} />}
+    <Box
+      sx={{
+        p: { xs: 1.5, md: 3 },
+        minHeight: "100%",
+        background: "linear-gradient(135deg, #f8fafc 0%, #eef2ff 50%, #fdf2f8 100%)",
+      }}
     >
-      {statChips.length > 0 && (
-        <Stack direction="row" spacing={1} sx={{ mb: 2 }} flexWrap="wrap" useFlexGap>
-          {statChips.map(([label, value, color]) => (
-            <Chip key={label} size="small" variant="outlined" color={color}
-              label={`${label}: ${value ?? 0}`} sx={{ fontWeight: 600 }} />
-          ))}
-          {selectedIds.length > 0 && (
-            <Button size="small" color="error" variant="outlined"
-              startIcon={<Delete />} onClick={handleBulkDelete}>
-              Delete Selected ({selectedIds.length})
-            </Button>
-          )}
-        </Stack>
-      )}
-
-      <FilterBar>
-        <TextField size="small" sx={{ minWidth: 200 }} placeholder="Search name, phone, message…"
-          value={searchInput} onChange={(e) => handleSearch(e.target.value)}
-          InputProps={{ startAdornment: (<InputAdornment position="start"><Search fontSize="small" /></InputAdornment>) }} />
-        <FormControl size="small" sx={{ minWidth: 110 }}>
-          <InputLabel>Grade</InputLabel>
-          <Select label="Grade" value={filters.grade} onChange={(e) => setFilter("grade", e.target.value)}>
-            <MenuItem value="">All</MenuItem>
-            {(dropdownOptions.classes || []).map((c) => (
-              <MenuItem key={optLabel(c)} value={optLabel(c)}>{optLabel(c)}</MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-        <FormControl size="small" sx={{ minWidth: 110 }}>
-          <InputLabel>Section</InputLabel>
-          <Select label="Section" value={filters.section} onChange={(e) => setFilter("section", e.target.value)}>
-            <MenuItem value="">All</MenuItem>
-            {(dropdownOptions.sections || []).map((s) => (
-              <MenuItem key={optLabel(s)} value={optLabel(s)}>{optLabel(s)}</MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-        <FormControl size="small" sx={{ minWidth: 150 }}>
-          <InputLabel>Complaint Type</InputLabel>
-          <Select label="Complaint Type" value={filters.complaintType} onChange={(e) => setFilter("complaintType", e.target.value)}>
-            <MenuItem value="">All</MenuItem>
-            {complaintTypes.map((t) => (
-              <MenuItem key={t._id} value={t.name}>{t.name}</MenuItem>
-            ))}
-          </Select>
-        </FormControl>
-        <FormControl size="small" sx={{ minWidth: 120 }}>
-          <InputLabel>Priority</InputLabel>
-          <Select label="Priority" value={filters.priority} onChange={(e) => setFilter("priority", e.target.value)}>
-            <MenuItem value="">All</MenuItem>
-            {PRIORITIES.map((p) => <MenuItem key={p} value={p}>{p}</MenuItem>)}
-          </Select>
-        </FormControl>
-        <FormControl size="small" sx={{ minWidth: 130 }}>
-          <InputLabel>Action Status</InputLabel>
-          <Select label="Action Status" value={filters.actionStatus} onChange={(e) => setFilter("actionStatus", e.target.value)}>
-            <MenuItem value="">All</MenuItem>
-            {ACTION_STATUSES.map((s) => <MenuItem key={s} value={s}>{s}</MenuItem>)}
-          </Select>
-        </FormControl>
-        <TextField size="small" label="From" type="date"
-          slotProps={{ inputLabel: { shrink: true } }}
-          value={filters.from} onChange={(e) => setFilter("from", e.target.value)} />
-        <TextField size="small" label="To" type="date"
-          slotProps={{ inputLabel: { shrink: true } }}
-          value={filters.to} onChange={(e) => setFilter("to", e.target.value)} />
-        <FormControl size="small" sx={{ minWidth: 120 }}>
-          <InputLabel>Status</InputLabel>
-          <Select label="Status" value={filters.status} onChange={(e) => setFilter("status", e.target.value)}>
-            <MenuItem value="">All</MenuItem>
-            <MenuItem value="Active">Active</MenuItem>
-            <MenuItem value="Inactive">Inactive</MenuItem>
-          </Select>
-        </FormControl>
-      </FilterBar>
-
-      <Table size="small">
-        <TableHead>
-          <TableRow>
-            <TableCell padding="checkbox">
-              <input
-                type="checkbox"
-                checked={complaintBooks.length > 0 && selectedIds.length === complaintBooks.length}
-                onChange={(e) =>
-                  setSelectedIds(e.target.checked ? complaintBooks.map((r) => r._id) : [])
-                }
-              />
-            </TableCell>
-            <TableCell>S.No</TableCell>
-            <TableCell>Name</TableCell>
-            <TableCell>Phone</TableCell>
-            <TableCell>Grade</TableCell>
-            <TableCell>Section</TableCell>
-            <TableCell>Type</TableCell>
-            <TableCell>Priority</TableCell>
-            <TableCell>Message</TableCell>
-            <TableCell>Image</TableCell>
-            <TableCell>Action Status</TableCell>
-            <TableCell>Status</TableCell>
-            <TableCell align="right">Action</TableCell>
-          </TableRow>
-        </TableHead>
-        <TableBody>
-          <TableMessageRow
-            colSpan={13}
-            loading={loading && complaintBooks.length === 0}
-            empty={!loading && complaintBooks.length === 0}
-          />
-          {complaintBooks.map((row, i) => (
-            <TableRow key={row._id} hover>
-              <TableCell padding="checkbox">
-                <input type="checkbox" checked={selectedIds.includes(row._id)} onChange={() => toggleSelect(row._id)} />
-              </TableCell>
-              <TableCell>{(pagination.page - 1) * pagination.limit + i + 1}</TableCell>
-              <TableCell sx={{ fontWeight: 600 }}>{row.name || "—"}</TableCell>
-              <TableCell>{row.phone || "—"}</TableCell>
-              <TableCell>{row.grade || "—"}</TableCell>
-              <TableCell>{row.section || "—"}</TableCell>
-              <TableCell>{row.complaintType || "—"}</TableCell>
-              <TableCell><PriorityChip priority={row.priority} /></TableCell>
-              <TableCell sx={{ maxWidth: 220 }}>{row.message || "—"}</TableCell>
-              <TableCell>
-                {row.image ? (
-                  <Box component="a" href={row.image} target="_blank" rel="noreferrer">
-                    <Box component="img" src={row.image} alt="complaint"
-                      sx={{ width: 40, height: 40, objectFit: "cover", borderRadius: 1, border: "1px solid #ddd" }} />
-                  </Box>
-                ) : "—"}
-              </TableCell>
-              <TableCell>
-                <FormControl size="small" sx={{ minWidth: 110 }}>
-                  <Select
-                    value={row.actionStatus || "Pending"}
-                    onChange={(e) => setActionStatus(row, e.target.value)}
-                    sx={{ fontSize: "0.75rem" }}
-                  >
-                    {ACTION_STATUSES.map((s) => <MenuItem key={s} value={s}>{s}</MenuItem>)}
-                  </Select>
-                </FormControl>
-              </TableCell>
-              <TableCell><StatusChip status={row.status} /></TableCell>
-              <TableCell align="right">
-                <Tooltip title="Edit">
-                  <IconButton size="small" color="primary" onClick={() => openEdit(row)}>
-                    <Edit fontSize="small" />
-                  </IconButton>
-                </Tooltip>
-                <Tooltip title="Delete">
-                  <IconButton size="small" color="error" onClick={() => handleDelete(row._id)}>
-                    <Delete fontSize="small" />
-                  </IconButton>
-                </Tooltip>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-
-      {pagination.pages > 1 && (
-        <Stack direction="row" justifyContent="flex-end" spacing={1} sx={{ mt: 2 }}>
-          <Button size="small" disabled={pagination.page <= 1}
-            onClick={() => setFilter("page", pagination.page - 1)}>Previous</Button>
-          <Typography variant="body2" sx={{ alignSelf: "center" }}>
-            Page {pagination.page} of {pagination.pages} ({pagination.total} records)
+      <Paper
+        elevation={0}
+        sx={{
+          p: { xs: 2, md: 3 },
+          borderRadius: "4px",
+          border: "1px solid #e2e8f0",
+          boxShadow: "0 10px 30px rgba(15, 23, 42, 0.06)",
+          background: "#ffffff",
+        }}
+      >
+        {/* Header */}
+        <Box
+          sx={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 1.5,
+            mb: 2.5,
+            pb: 1.5,
+            borderBottom: "2px solid #f1f5f9",
+          }}
+        >
+          <Typography
+            variant="h6"
+            sx={{
+              fontWeight: 800,
+              letterSpacing: 0.4,
+              background: "linear-gradient(90deg, #ea580c, #db2777, #4f46e5)",
+              WebkitBackgroundClip: "text",
+              WebkitTextFillColor: "transparent",
+              fontSize: { xs: "1rem", md: "1.12rem" },
+            }}
+          >
+            COMPLAINT BOOK
           </Typography>
-          <Button size="small" disabled={pagination.page >= pagination.pages}
-            onClick={() => setFilter("page", pagination.page + 1)}>Next</Button>
-        </Stack>
-      )}
 
-      <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} fullWidth maxWidth="sm">
-        <DialogTitle>{editing ? "Edit Complaint" : "Add Complaint"}</DialogTitle>
-        <DialogContent>
-          <Grid container spacing={1.5} sx={{ mt: 0.5 }}>
-            <Grid item xs={12} sm={6}>
-              <TextField fullWidth size="small" label="Name" required value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })} />
-            </Grid>
-            <Grid item xs={12} sm={6}>
-              <TextField fullWidth size="small" label="Phone" value={form.phone}
-                onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-            </Grid>
-            <Grid item xs={6} sm={3}>
-              <FormControl fullWidth size="small">
-                <InputLabel>Grade</InputLabel>
-                <Select label="Grade" value={form.grade}
-                  onChange={(e) => setForm({ ...form, grade: e.target.value })}>
-                  <MenuItem value="">—</MenuItem>
-                  {(dropdownOptions.classes || []).map((c) => (
-                    <MenuItem key={optLabel(c)} value={optLabel(c)}>{optLabel(c)}</MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-            </Grid>
-            <Grid item xs={6} sm={3}>
-              <FormControl fullWidth size="small">
-                <InputLabel>Section</InputLabel>
-                <Select label="Section" value={form.section}
-                  onChange={(e) => setForm({ ...form, section: e.target.value })}>
-                  <MenuItem value="">—</MenuItem>
-                  {(dropdownOptions.sections || []).map((s) => (
-                    <MenuItem key={optLabel(s)} value={optLabel(s)}>{optLabel(s)}</MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-            </Grid>
-            <Grid item xs={6} sm={3}>
-              <FormControl fullWidth size="small">
-                <InputLabel>Complaint Type</InputLabel>
-                <Select label="Complaint Type" value={form.complaintType}
-                  onChange={(e) => setForm({ ...form, complaintType: e.target.value })}>
-                  <MenuItem value="">—</MenuItem>
-                  {complaintTypes.map((t) => (
-                    <MenuItem key={t._id} value={t.name}>{t.name}</MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-            </Grid>
-            <Grid item xs={6} sm={3}>
-              <FormControl fullWidth size="small">
-                <InputLabel>Priority</InputLabel>
-                <Select label="Priority" value={form.priority}
-                  onChange={(e) => setForm({ ...form, priority: e.target.value })}>
-                  {PRIORITIES.map((p) => <MenuItem key={p} value={p}>{p}</MenuItem>)}
-                </Select>
-              </FormControl>
-            </Grid>
-            <Grid item xs={12}>
-              <TextField fullWidth size="small" label="Message" required multiline minRows={3}
-                value={form.message}
-                onChange={(e) => setForm({ ...form, message: e.target.value })} />
-            </Grid>
-            <Grid item xs={6} sm={3}>
-              <FormControl fullWidth size="small">
-                <InputLabel>Action Status</InputLabel>
-                <Select label="Action Status" value={form.actionStatus}
-                  onChange={(e) => setForm({ ...form, actionStatus: e.target.value })}>
-                  {ACTION_STATUSES.map((s) => <MenuItem key={s} value={s}>{s}</MenuItem>)}
-                </Select>
-              </FormControl>
-            </Grid>
-            <Grid item xs={6} sm={3}>
-              <TextField fullWidth size="small" label="Assigned To" value={form.assignedTo}
-                onChange={(e) => setForm({ ...form, assignedTo: e.target.value })} />
-            </Grid>
-            <Grid item xs={6} sm={3}>
-              <TextField fullWidth size="small" label="Date" type="date"
-                slotProps={{ inputLabel: { shrink: true } }}
-                value={form.date}
-                onChange={(e) => setForm({ ...form, date: e.target.value })} />
-            </Grid>
-            <Grid item xs={12}>
-              <TextField fullWidth size="small" label="Note" multiline minRows={2}
-                value={form.note}
-                onChange={(e) => setForm({ ...form, note: e.target.value })} />
-            </Grid>
-            <Grid item xs={12}>
-              <Typography variant="caption" color="text.secondary" sx={{ mb: 0.5, display: "block" }}>
-                Complaint Image (max 5MB)
-              </Typography>
-              <Stack direction="row" spacing={1.5} alignItems="center">
-                {imagePreview && (
-                  <Box component="img" src={imagePreview} alt="complaint"
-                    sx={{ width: 64, height: 64, objectFit: "cover", borderRadius: 1, border: "1px solid #ddd" }} />
-                )}
-                <Button variant="outlined" component="label" size="small">
-                  {imageFile ? imageFile.name : "Upload Image"}
-                  <input hidden type="file" accept="image/*" onChange={handleImage} />
-                </Button>
-              </Stack>
-            </Grid>
-          </Grid>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setDialogOpen(false)}>Cancel</Button>
-          <Button variant="contained" color="error" onClick={handleSave}
-            disabled={submitLoading || !form.name.trim() || !form.message.trim()}>
-            {editing ? "Update" : "Save"}
+          <Button
+            variant="contained"
+            onClick={() => {
+              setShowInactive((prev) => !prev);
+              setPage(1);
+            }}
+            sx={{
+              borderRadius: "4px",
+              px: 2.5,
+              textTransform: "uppercase",
+              fontWeight: 700,
+              background: showInactive
+                ? "linear-gradient(135deg, #10b981, #059669)"
+                : "linear-gradient(135deg, #f59e0b, #f97316 50%, #ec4899)",
+              boxShadow: "0 4px 12px rgba(234, 88, 12, 0.25)",
+            }}
+          >
+            {showInactive ? "ACTIVE" : "INACTIVE"}
           </Button>
-        </DialogActions>
+        </Box>
+
+        {/* Filter Row */}
+        <Box
+          component="form"
+          onSubmit={handleSearch}
+          sx={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: 1.5,
+            alignItems: "center",
+            mb: 2.25,
+          }}
+        >
+          <Box
+            sx={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: 1,
+              px: 1.25,
+              py: 0.5,
+              borderRadius: "4px",
+              border: "1px solid #cbd5e1",
+              bgcolor: "#f8fafc",
+            }}
+          >
+            <TextField
+              type="date"
+              size="small"
+              variant="standard"
+              value={from}
+              onChange={(e) => setFrom(e.target.value)}
+              InputProps={{ disableUnderline: true }}
+              sx={{ width: 130 }}
+            />
+            <Typography sx={{ color: "#94a3b8", fontWeight: 700 }}>~</Typography>
+            <TextField
+              type="date"
+              size="small"
+              variant="standard"
+              value={to}
+              onChange={(e) => setTo(e.target.value)}
+              InputProps={{ disableUnderline: true }}
+              sx={{ width: 130 }}
+            />
+          </Box>
+
+          <TextField
+            size="small"
+            placeholder="Name"
+            value={searchName}
+            onChange={(e) => setSearchName(e.target.value)}
+            sx={{
+              minWidth: { xs: "100%", sm: 170 },
+              "& .MuiOutlinedInput-root": { borderRadius: "4px", bgcolor: "#f8fafc" },
+            }}
+          />
+
+          <FormControl size="small" sx={{ minWidth: { xs: "100%", sm: 170 } }}>
+            <Select
+              displayEmpty
+              value={actionStatusFilter}
+              onChange={(e) => setActionStatusFilter(e.target.value)}
+              sx={{ borderRadius: "4px", bgcolor: "#f8fafc" }}
+              renderValue={(selected) =>
+                selected ? selected : <Typography sx={{ color: "#94a3b8", fontSize: "0.88rem" }}>Action Status</Typography>
+              }
+            >
+              <MenuItem value="">All Action Statuses</MenuItem>
+              {actionStatuses.map((st) => (
+                <MenuItem key={st} value={st}>
+                  {st}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+
+          <FormControl size="small" sx={{ minWidth: { xs: "100%", sm: 150 } }}>
+            <Select
+              displayEmpty
+              value={priorityFilter}
+              onChange={(e) => setPriorityFilter(e.target.value)}
+              sx={{ borderRadius: "4px", bgcolor: "#f8fafc" }}
+              renderValue={(selected) =>
+                selected ? selected : <Typography sx={{ color: "#94a3b8", fontSize: "0.88rem" }}>Priority</Typography>
+              }
+            >
+              <MenuItem value="">All Priorities</MenuItem>
+              {priorities.map((p) => (
+                <MenuItem key={p} value={p}>
+                  {p}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+
+          <Button
+            type="submit"
+            variant="contained"
+            startIcon={<SearchIcon />}
+            disabled={loading}
+            sx={{
+              height: 40,
+              px: 2.5,
+              borderRadius: "4px",
+              textTransform: "none",
+              fontWeight: 700,
+              background: "linear-gradient(135deg, #f59e0b, #f97316 50%, #ec4899)",
+              boxShadow: "0 4px 12px rgba(234, 88, 12, 0.28)",
+              "&:hover": { background: "linear-gradient(135deg, #f97316, #ea580c 50%, #db2777)" },
+            }}
+          >
+            Search
+          </Button>
+        </Box>
+
+        {/* Table */}
+        <TableContainer
+          sx={{
+            borderRadius: "4px",
+            border: "1px solid #e2e8f0",
+            overflowX: "auto",
+          }}
+        >
+          <Table size="small" sx={{ minWidth: 1120 }}>
+            <TableHead>
+              <TableRow
+                sx={{
+                  background: "linear-gradient(90deg, #4f46e5, #7c3aed, #db2777)",
+                  "& th": {
+                    color: "#ffffff",
+                    fontWeight: 700,
+                    fontSize: "0.8rem",
+                    py: 1.35,
+                    borderBottom: "none",
+                    whiteSpace: "nowrap",
+                  },
+                }}
+              >
+                <TableCell>S.no</TableCell>
+                <TableCell>User</TableCell>
+                <TableCell>Name</TableCell>
+                <TableCell>Grade</TableCell>
+                <TableCell>Section</TableCell>
+                <TableCell>Complain Type</TableCell>
+                <TableCell>Phone</TableCell>
+                <TableCell>Date</TableCell>
+                <TableCell>Complain</TableCell>
+                <TableCell>Priority</TableCell>
+                <TableCell>Action Status</TableCell>
+                <TableCell>Status</TableCell>
+                <TableCell>Action</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {complaintBooks.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={13} align="center" sx={{ py: 7, color: "#94a3b8" }}>
+                    <InboxIcon sx={{ fontSize: 42, color: "#cbd5e1", mb: 1 }} />
+                    <Typography variant="body2" fontWeight={600} color="#94a3b8">
+                      {loading ? "Loading complaints..." : "No Data"}
+                    </Typography>
+                  </TableCell>
+                </TableRow>
+              ) : (
+                complaintBooks.map((row, idx) => {
+                  const pStyle = PRIORITY_STYLE[row.priority] || PRIORITY_STYLE.Medium;
+                  const aStatus = row.actionStatus || "Not Set";
+                  const aStyle = ACTION_STYLE[aStatus] || ACTION_STYLE["Not Set"];
+                  const isActive = row.status === "Active" || row.status === "Open";
+
+                  return (
+                    <TableRow
+                      key={row._id || idx}
+                      hover
+                      sx={{
+                        bgcolor: idx % 2 === 0 ? "#ffffff" : "#f8fafc",
+                        "&:hover": { bgcolor: "#eef2ff" },
+                      }}
+                    >
+                      <TableCell sx={{ fontWeight: 700, color: "#64748b" }}>
+                        {(currentPage - 1) * limit + idx + 1}
+                      </TableCell>
+                      <TableCell sx={{ fontWeight: 600, color: "#4f46e5", whiteSpace: "nowrap" }}>
+                        {row.userLabel || row.name || "-"}
+                      </TableCell>
+                      <TableCell sx={{ fontWeight: 700, color: "#0f172a", whiteSpace: "nowrap" }}>
+                        {row.name || "-"}
+                      </TableCell>
+                      <TableCell>
+                        {row.grade ? (
+                          <Chip
+                            label={row.grade}
+                            size="small"
+                            sx={{
+                              fontWeight: 700,
+                              fontSize: "0.7rem",
+                              bgcolor: "#eef2ff",
+                              color: "#4338ca",
+                              border: "1px solid #c7d2fe",
+                              borderRadius: "2px",
+                            }}
+                          />
+                        ) : (
+                          "-"
+                        )}
+                      </TableCell>
+                      <TableCell>{row.section || "-"}</TableCell>
+                      <TableCell>{row.complaintType || "-"}</TableCell>
+                      <TableCell sx={{ whiteSpace: "nowrap" }}>{row.phone || "-"}</TableCell>
+                      <TableCell sx={{ whiteSpace: "nowrap" }}>{fmtDate(row.date)}</TableCell>
+                      <TableCell sx={{ maxWidth: 240, color: "#334155" }}>{row.message || "-"}</TableCell>
+                      <TableCell>
+                        <Chip
+                          label={String(row.priority || "Medium").toUpperCase()}
+                          size="small"
+                          sx={{
+                            fontWeight: 700,
+                            fontSize: "0.7rem",
+                            bgcolor: pStyle.bg,
+                            color: pStyle.color,
+                            border: `1px solid ${pStyle.border}`,
+                            borderRadius: "2px",
+                          }}
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <Chip
+                          label={String(aStatus).toUpperCase()}
+                          size="small"
+                          sx={{
+                            fontWeight: 700,
+                            fontSize: "0.7rem",
+                            bgcolor: aStyle.bg,
+                            color: aStyle.color,
+                            border: `1px solid ${aStyle.border}`,
+                            borderRadius: "2px",
+                          }}
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <Switch
+                          size="small"
+                          checked={isActive}
+                          onChange={() => handleToggleRowStatus(row)}
+                          color="warning"
+                        />
+                      </TableCell>
+                      <TableCell>
+                        <Stack direction="row" spacing={1}>
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            onClick={() => openTakeAction(row)}
+                            sx={{
+                              textTransform: "none",
+                              fontWeight: 700,
+                              fontSize: "0.74rem",
+                              borderRadius: "3px",
+                              whiteSpace: "nowrap",
+                              borderColor: "#93c5fd",
+                              color: "#ea580c",
+                              bgcolor: "#fff7ed",
+                            }}
+                          >
+                            Take Action
+                          </Button>
+                          <Button
+                            size="small"
+                            variant="outlined"
+                            onClick={() => handleRemove(row)}
+                            sx={{
+                              textTransform: "none",
+                              fontWeight: 700,
+                              fontSize: "0.74rem",
+                              borderRadius: "3px",
+                              whiteSpace: "nowrap",
+                              borderColor: "#fca5a5",
+                              color: "#e11d48",
+                              bgcolor: "#fff1f2",
+                            }}
+                          >
+                            ✕ Remove
+                          </Button>
+                        </Stack>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              )}
+            </TableBody>
+          </Table>
+        </TableContainer>
+
+        {/* Dynamic Pagination */}
+        <Box sx={{ mt: 2, display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 0.75 }}>
+          <IconButton
+            size="small"
+            disabled={currentPage <= 1}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            sx={{ border: "1px solid #e2e8f0", borderRadius: "3px" }}
+          >
+            <ChevronLeftIcon fontSize="small" />
+          </IconButton>
+          <Box
+            sx={{
+              minWidth: 30,
+              height: 30,
+              px: 1,
+              borderRadius: "3px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontWeight: 700,
+              fontSize: "0.82rem",
+              color: "#ffffff",
+              background: "linear-gradient(135deg, #f59e0b, #f97316 50%, #ec4899)",
+            }}
+          >
+            {currentPage}
+          </Box>
+          <IconButton
+            size="small"
+            disabled={currentPage >= totalPages}
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            sx={{ border: "1px solid #e2e8f0", borderRadius: "3px" }}
+          >
+            <ChevronRightIcon fontSize="small" />
+          </IconButton>
+        </Box>
+      </Paper>
+
+      {/* Take Action Modal */}
+      <Dialog open={actionModal.open} onClose={() => setActionModal({ open: false, row: null })} maxWidth="xs" fullWidth>
+        <Box component="form" onSubmit={handleSaveAction}>
+          <DialogTitle sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontWeight: 800 }}>
+            <span>Take Action — {actionModal.row?.name}</span>
+            <IconButton size="small" onClick={() => setActionModal({ open: false, row: null })}>
+              <CloseIcon fontSize="small" />
+            </IconButton>
+          </DialogTitle>
+          <DialogContent dividers>
+            <Box sx={{ mb: 2 }}>
+              <Typography variant="body2" sx={{ fontWeight: 700, color: "#334155", mb: 0.75 }}>
+                Action Status
+              </Typography>
+              <FormControl fullWidth size="small">
+                <Select
+                  displayEmpty
+                  value={modalActionStatus}
+                  onChange={(e) => setModalActionStatus(e.target.value)}
+                  sx={{ borderRadius: "4px", bgcolor: "#f8fafc" }}
+                >
+                  <MenuItem value="" disabled>
+                    Select Action Status
+                  </MenuItem>
+                  {actionStatuses.map((st) => (
+                    <MenuItem key={st} value={st}>
+                      {st}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            </Box>
+
+            <Box sx={{ mb: 2 }}>
+              <Typography variant="body2" sx={{ fontWeight: 700, color: "#334155", mb: 0.75 }}>
+                Priority
+              </Typography>
+              <FormControl fullWidth size="small">
+                <Select
+                  displayEmpty
+                  value={modalPriority}
+                  onChange={(e) => setModalPriority(e.target.value)}
+                  sx={{ borderRadius: "4px", bgcolor: "#f8fafc" }}
+                >
+                  <MenuItem value="" disabled>
+                    Select Priority
+                  </MenuItem>
+                  {priorities.map((p) => (
+                    <MenuItem key={p} value={p}>
+                      {p}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            </Box>
+
+            <Box>
+              <Typography variant="body2" sx={{ fontWeight: 700, color: "#334155", mb: 0.75 }}>
+                Action Note / Remarks
+              </Typography>
+              <TextField
+                multiline
+                rows={3}
+                fullWidth
+                value={modalNote}
+                onChange={(e) => setModalNote(e.target.value)}
+                placeholder="Write action taken..."
+                sx={{ "& .MuiOutlinedInput-root": { borderRadius: "4px", bgcolor: "#f8fafc" } }}
+              />
+            </Box>
+          </DialogContent>
+          <DialogActions sx={{ px: 3, py: 2 }}>
+            <Button onClick={() => setActionModal({ open: false, row: null })} variant="outlined" color="inherit">
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="contained"
+              disabled={submitLoading}
+              sx={{
+                fontWeight: 700,
+                background: "linear-gradient(135deg, #f59e0b, #f97316 50%, #ec4899)",
+              }}
+            >
+              {submitLoading ? "Saving..." : "Save Action"}
+            </Button>
+          </DialogActions>
+        </Box>
       </Dialog>
 
-      <Snackbar {...snackProps} />
-    </ActivityPage>
+      <Snackbar
+        open={toast.open}
+        autoHideDuration={4000}
+        onClose={() => setToast((prev) => ({ ...prev, open: false }))}
+        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+      >
+        <Alert severity={toast.severity} variant="filled" onClose={() => setToast((prev) => ({ ...prev, open: false }))}>
+          {toast.text}
+        </Alert>
+      </Snackbar>
+    </Box>
+  );
+}
+
+// Wrap page in the shared School Activity theme: small fonts, tight corners, colourful + smooth.
+export default function ComplaintBooksPage(props) {
+  return (
+    <ThemeProvider theme={activityTheme}>
+      <ComplaintBooks {...props} />
+    </ThemeProvider>
   );
 }

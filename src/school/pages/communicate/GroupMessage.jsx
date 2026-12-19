@@ -7,6 +7,7 @@ import {
   TableRow, TextField, Typography, Grow,
 } from "@mui/material";
 import { keyframes } from "@mui/material/styles";
+import { CommunicateShell, PageHeader } from "./communicateTheme";
 import {
   CheckCircle, Close, Delete, ErrorOutline, Message, PendingActions, Refresh, Search, Send,
   Visibility, Email, Sms, GroupAdd, EventAvailable,
@@ -27,8 +28,8 @@ const ease = "cubic-bezier(.22,1,.36,1)";
 const delay = (i, base = 0.06) => `${i * base}s`;
 
 /* ---------- border radius tokens (kam rounded) ---------- */
-const R_CARD = "6px";   // cards, dialogs
-const R_SM = "4px";     // buttons, inputs, chips, icon buttons, menus
+const R_CARD = "5px";   // cards, dialogs
+const R_SM = "3px";     // buttons, inputs, chips, icon buttons, menus
 const R_XS = "2px";     // progress bars, small rows
 
 /* ---------- design tokens ---------- */
@@ -57,11 +58,11 @@ const cardSx = {
   "&:hover": { boxShadow: "0 1px 2px rgba(16,24,40,.04), 0 14px 32px -14px rgba(30,41,110,.22)" },
 };
 const th = { fontWeight: 700, fontSize: 10.5, color: "#56617f", py: 1.3, textTransform: "uppercase", letterSpacing: ".07em", whiteSpace: "nowrap" };
-const td = { fontSize: 12, color: "#334155", py: 1.1 };
-const MP = { PaperProps: { sx: { borderRadius: R_SM, "& .MuiMenuItem-root": { fontSize: 12.5 } } } };
+const td = { fontSize: 11.5, color: "#334155", py: 1.1 };
+const MP = { PaperProps: { sx: { borderRadius: R_SM, "& .MuiMenuItem-root": { fontSize: 12 } } } };
 const fieldSx = {
-  "& .MuiInputBase-root": { fontSize: 12.5, borderRadius: R_SM, transition: "box-shadow .25s", "&.Mui-focused": { boxShadow: "0 0 0 3px rgba(99,102,241,.15)" } },
-  "& .MuiInputLabel-root": { fontSize: 12.5 },
+  "& .MuiInputBase-root": { fontSize: 12, borderRadius: R_SM, transition: "box-shadow .25s", "&.Mui-focused": { boxShadow: "0 0 0 3px rgba(99,102,241,.15)" } },
+  "& .MuiInputLabel-root": { fontSize: 12 },
 };
 
 /* ---------- helpers ---------- */
@@ -110,7 +111,7 @@ const StatCard = ({ item, index }) => {
       <CardContent sx={{ p: 2, display: "flex", alignItems: "center", justifyContent: "space-between", position: "relative", "&:last-child": { pb: 2 } }}>
         <Box>
           <Typography sx={{ fontWeight: 800, lineHeight: 1, fontSize: { xs: 24, md: 28 } }}>{n}</Typography>
-          <Typography sx={{ mt: 0.8, opacity: 0.95, fontSize: 12 }}>{item.label}</Typography>
+          <Typography sx={{ mt: 0.8, opacity: 0.95, fontSize: 11.5 }}>{item.label}</Typography>
         </Box>
         <Box sx={{ width: 38, height: 38, borderRadius: R_SM, bgcolor: "rgba(255,255,255,.22)", display: "grid", placeItems: "center", animation: `${float} 3s ease-in-out infinite`, animationDelay: delay(index, 0.3) }}>
           {item.icon}
@@ -218,11 +219,11 @@ export default function GroupMessage() {
   const statusStyle = (s) => STATUS[s?.toLowerCase()] || { bg: "#f1f5f9", fg: "#475569" };
   const statusIcon = (s) => {
     switch (s?.toLowerCase()) {
-      case "sent": return <CheckCircle sx={{ fontSize: 13 }} />;
-      case "pending": return <PendingActions sx={{ fontSize: 13 }} />;
-      case "failed": return <ErrorOutline sx={{ fontSize: 13 }} />;
-      case "scheduled": return <EventAvailable sx={{ fontSize: 13 }} />;
-      default: return <Message sx={{ fontSize: 13 }} />;
+      case "sent": return <CheckCircle sx={{ fontSize: 12.5 }} />;
+      case "pending": return <PendingActions sx={{ fontSize: 12.5 }} />;
+      case "failed": return <ErrorOutline sx={{ fontSize: 12.5 }} />;
+      case "scheduled": return <EventAvailable sx={{ fontSize: 12.5 }} />;
+      default: return <Message sx={{ fontSize: 12.5 }} />;
     }
   };
 
@@ -254,83 +255,55 @@ export default function GroupMessage() {
   }));
 
   const statCards = [
-    { label: "Total Messages", value: stats.total, gradient: GRADIENTS[0], icon: <Message sx={{ fontSize: 20 }} /> },
-    { label: "Sent", value: stats.sent, gradient: GRADIENTS[1], icon: <CheckCircle sx={{ fontSize: 20 }} /> },
-    { label: "Pending", value: stats.pending, gradient: GRADIENTS[2], icon: <PendingActions sx={{ fontSize: 20 }} /> },
-    { label: "Scheduled", value: stats.scheduled, gradient: GRADIENTS[3], icon: <EventAvailable sx={{ fontSize: 20 }} /> },
+    { label: "Total Messages", value: stats.total, gradient: GRADIENTS[0], icon: <Message sx={{ fontSize: 18 }} /> },
+    { label: "Sent", value: stats.sent, gradient: GRADIENTS[1], icon: <CheckCircle sx={{ fontSize: 18 }} /> },
+    { label: "Pending", value: stats.pending, gradient: GRADIENTS[2], icon: <PendingActions sx={{ fontSize: 18 }} /> },
+    { label: "Scheduled", value: stats.scheduled, gradient: GRADIENTS[3], icon: <EventAvailable sx={{ fontSize: 18 }} /> },
   ];
 
   const quickActions = [
-    { label: "Send Message", bg: "linear-gradient(135deg,#d1fae5,#a7f3d0)", fg: "#047857", icon: <Send sx={{ fontSize: 18 }} />, preset: { channel: "both" } },
-    { label: "Send Email", bg: "linear-gradient(135deg,#dbeafe,#bfdbfe)", fg: "#1d4ed8", icon: <Email sx={{ fontSize: 18 }} />, preset: { channel: "email" } },
-    { label: "Send SMS", bg: "linear-gradient(135deg,#fef3c7,#fde68a)", fg: "#b45309", icon: <Sms sx={{ fontSize: 18 }} />, preset: { channel: "sms" } },
-    { label: "Add Group", bg: "linear-gradient(135deg,#ede9fe,#fbcfe8)", fg: "#7e22ce", icon: <GroupAdd sx={{ fontSize: 18 }} />, preset: { messageType: "class" } },
+    { label: "Send Message", bg: "linear-gradient(135deg,#d1fae5,#a7f3d0)", fg: "#047857", icon: <Send sx={{ fontSize: 16 }} />, preset: { channel: "both" } },
+    { label: "Send Email", bg: "linear-gradient(135deg,#dbeafe,#bfdbfe)", fg: "#1d4ed8", icon: <Email sx={{ fontSize: 16 }} />, preset: { channel: "email" } },
+    { label: "Send SMS", bg: "linear-gradient(135deg,#fef3c7,#fde68a)", fg: "#b45309", icon: <Sms sx={{ fontSize: 16 }} />, preset: { channel: "sms" } },
+    { label: "Add Group", bg: "linear-gradient(135deg,#ede9fe,#fbcfe8)", fg: "#7e22ce", icon: <GroupAdd sx={{ fontSize: 16 }} />, preset: { messageType: "class" } },
   ];
 
   const setRecipients = (key, value) => setFormData({ ...formData, recipients: { ...formData.recipients, [key]: value } });
   const updateForm = (key) => (e) => setFormData({ ...formData, [key]: e.target.value });
 
   return (
-    <Box sx={{
-      minHeight: "100vh", p: { xs: 2, md: 3 }, fontSize: 13, fontFamily: '"Inter","Segoe UI",Roboto,Arial,sans-serif',WebkitFontSmoothing: "antialiased",
-      background: "linear-gradient(135deg,#f3f0ff 0%,#f8f9ff 38%,#fff5f7 100%)",
-      "@media (prefers-reduced-motion: reduce)": { "*": { animation: "none !important", transition: "none !important" } },
-    }}>
-      {/* top bar */}
-      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2.5, animation: `${slideIn} .5s ${ease} both` }}>
-        <Typography sx={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.3, background: "linear-gradient(90deg,#6366f1,#ec4899,#06b6d4,#6366f1)", backgroundSize: "200% auto", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", animation: `${shimmer} 6s linear infinite` }}>
-          / School / Communicate / Group-message
-        </Typography>
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1, px: 1.6, py: 0.7, borderRadius: R_SM, bgcolor: "#fff", boxShadow: "0 4px 14px rgba(99,102,241,.12)" }}>
-          <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: "#10b981", animation: `${pulse} 2s infinite` }} />
-          <Typography sx={{ color: "#475569", fontWeight: 600, fontSize: 11.5 }}>{nowLabel}</Typography>
-        </Box>
-      </Box>
+    <CommunicateShell accent="#7c3aed">
+      <Card>
+        <CardContent sx={{ p: { xs: 1.5, md: 2 }, "&:last-child": { pb: { xs: 1.5, md: 2 } } }}>
+      {/* header (same style as Particular Student page) */}
+      <PageHeader title="Group Message" subtitle="Manage school communication records" accent="#7c3aed" icon={Send}
+        actions={<>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 0.8, px: 1.2, py: 0.5, borderRadius: R_SM, bgcolor: "#fff", border: "1px solid #e8ebf4" }}>
+            <Box sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: "#10b981", animation: `${pulse} 2s infinite` }} />
+            <Typography sx={{ color: "#475569", fontWeight: 600, fontSize: 10.5 }}>{nowLabel}</Typography>
+          </Box>
+          <Button variant="outlined" color="secondary" startIcon={<Refresh />} onClick={() => { setPage(1); dispatch(fetchCommunication({ resource: "group-message", page: 1, limit: PAGE_SIZE })); }}>Refresh</Button>
+          <Button variant="contained" color="success" startIcon={<Send />} onClick={() => handleOpenDialog()}>Add Message</Button>
+        </>} />
 
       {/* stats */}
-      <Grid container spacing={2} sx={{ mb: 3 }}>
+      <Grid container spacing={1.5} sx={{ mb: 2 }}>
         {statCards.map((item, i) => (
           <Grid item xs={6} md={3} key={item.label}><StatCard item={item} index={i} /></Grid>
         ))}
       </Grid>
 
-      <Grid container spacing={3}>
+      <Grid container spacing={2}>
         <Grid item xs={12} lg={8}>
-          <Card sx={{ ...cardSx, mb: 3, animation: `${rise} .6s ${ease} .25s both` }}>
-            <CardContent sx={{ p: 2.2, "&:last-child": { pb: 2.2 } }}>
-              <Stack direction={{ xs: "column", md: "row" }} justifyContent="space-between" alignItems={{ xs: "flex-start", md: "center" }} spacing={2}>
-                <Box>
-                  <Typography sx={{ fontSize: 10, fontWeight: 700, letterSpacing: ".14em", textTransform: "uppercase", color: "#7c3aed", mb: 0.5 }}>Communicate</Typography>
-                  <Typography sx={{ fontSize: 19, fontWeight: 800, lineHeight: 1.2, letterSpacing: "-0.02em", background: "linear-gradient(90deg,#7c3aed,#db2777 60%,#f97316)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent", display: "inline-block" }}>Group Message</Typography>
-                  <Typography sx={{ color: "#64748b", fontSize: 12 }}>Manage school communication records</Typography>
-                </Box>
-                <Stack direction="row" spacing={1}>
-                  <Button
-                    startIcon={<Refresh sx={{ fontSize: 16, transition: "transform .5s", ".MuiButton-root:hover &": { transform: "rotate(180deg)" } }} />}
-                    onClick={() => {
-                      setPage(1);
-                      dispatch(fetchCommunication({ resource: "group-message", page: 1, limit: PAGE_SIZE }));
-                    }}
-                    sx={{ textTransform: "none", borderRadius: R_SM, px: 1.8, fontSize: 12, color: "#e11d48", bgcolor: "#fff", border: "1px solid #fb7185", transition: `all .25s ${ease}`, "&:hover": { bgcolor: "#fff1f2", transform: "translateY(-1px)" } }}
-                  >Refresh</Button>
-                  <Button
-                    variant="contained" startIcon={<Send sx={{ fontSize: 16 }} />} onClick={() => handleOpenDialog()}
-                    sx={{ textTransform: "none", borderRadius: R_SM, px: 2.2, fontSize: 12, fontWeight: 700, boxShadow: "0 6px 16px rgba(99,102,241,.35)", background: "linear-gradient(135deg,#10b981,#059669)", transition: `all .25s ${ease}`, "&:hover": { transform: "translateY(-2px)", boxShadow: "0 10px 22px rgba(236,72,153,.35)", background: "linear-gradient(135deg,#4f46e5,#db2777)" }, "&:active": { transform: "scale(.97)" } }}
-                  >Add Message</Button>
-                </Stack>
-              </Stack>
-            </CardContent>
-          </Card>
-
           <Card sx={{ ...cardSx, animation: `${rise} .6s ${ease} .35s both` }}>
             <CardContent sx={{ p: 0, "&:last-child": { pb: 0 } }}>
               <Box sx={{ px: 2.2, py: 1.8, display: "flex", flexDirection: { xs: "column", md: "row" }, justifyContent: "space-between", gap: 2, alignItems: { xs: "stretch", md: "center" } }}>
                 <TextField
                   size="small" fullWidth value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search message..."
-                  InputProps={{ startAdornment: <Search sx={{ color: "#8b5cf6", mr: 1, fontSize: 18 }} /> }}
+                  InputProps={{ startAdornment: <Search sx={{ color: "#8b5cf6", mr: 1, fontSize: 16 }} /> }}
                   sx={{ maxWidth: { md: 380 }, ...fieldSx }}
                 />
-                <Select size="small" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} MenuProps={MP} sx={{ minWidth: 140, borderRadius: R_SM, fontSize: 12.5, bgcolor: "#f5f3ff" }}>
+                <Select size="small" value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)} MenuProps={MP} sx={{ minWidth: 140, borderRadius: R_SM, fontSize: 12, bgcolor: "#f5f3ff" }}>
                   <MenuItem value="all">All Status</MenuItem>
                   <MenuItem value="sent">Sent</MenuItem>
                   <MenuItem value="pending">Pending</MenuItem>
@@ -355,26 +328,26 @@ export default function GroupMessage() {
                           const ch = CHANNEL[record.channel?.toLowerCase()] || CHANNEL.sms;
                           const st = statusStyle(record.status);
                           return (
-                            <TableRow key={record._id} hover sx={{ animation: `${slideIn} .45s ${ease} both`, animationDelay: `${Math.min(i, 10) * 0.04}s`, transition: "background .2s, transform .2s", "&:hover": { bgcolor: "#f5f3ff !important", transform: "translateX(3px)" } }}>
+                            <TableRow key={record._id} hover sx={{ animation: `${slideIn} .45s ${ease} both`, animationDelay: `${Math.min(i, 10) * 0.04}s`, transition: "background .2s", "&:hover": { bgcolor: "#f5f3ff !important" } }}>
                               <TableCell sx={td}><Chip label={String(record.channel || "sms").toUpperCase()} size="small" sx={{ borderRadius: R_SM, bgcolor: ch.bg, color: ch.fg, fontWeight: 700, fontSize: 10.5, height: 22 }} /></TableCell>
                               <TableCell sx={td}>
-                                <Box sx={{ display: "inline-grid", placeItems: "center", minWidth: 26, height: 22, px: 1, borderRadius: R_SM, bgcolor: "#e0f2fe", color: "#0369a1", fontWeight: 700, fontSize: 11 }}>{record.recipientCount || 0}</Box>
+                                <Box sx={{ display: "inline-grid", placeItems: "center", minWidth: 26, height: 22, px: 1, borderRadius: R_SM, bgcolor: "#e0f2fe", color: "#0369a1", fontWeight: 700, fontSize: 10.5 }}>{record.recipientCount || 0}</Box>
                               </TableCell>
                               <TableCell sx={{ ...td, fontWeight: 600, color: "#1e1b4b" }}>{record.title || "-"}</TableCell>
                               <TableCell sx={{ ...td, maxWidth: 220 }}>
-                                <Typography sx={{ fontSize: 12, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: 200 }}>{record.message || "-"}</Typography>
+                                <Typography sx={{ fontSize: 11.5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: 200 }}>{record.message || "-"}</Typography>
                               </TableCell>
                               <TableCell sx={td}>
                                 <Select size="small" value={record.status || "Sent"} onChange={(e) => updateStatus(record, e.target.value)} MenuProps={MP}
-                                  sx={{ minWidth: 110, height: 26, fontSize: 11, fontWeight: 700, borderRadius: R_SM, bgcolor: st.bg, color: st.fg, "& .MuiSelect-select": { py: 0.3, px: 1 }, "& .MuiOutlinedInput-notchedOutline": { border: "none" } }}>
-                                  {["Sent", "Delivered", "Failed", "Scheduled"].map((s) => <MenuItem key={s} value={s} sx={{ fontSize: 12 }}>{s}</MenuItem>)}
+                                  sx={{ minWidth: 110, height: 26, fontSize: 10.5, fontWeight: 700, borderRadius: R_SM, bgcolor: st.bg, color: st.fg, "& .MuiSelect-select": { py: 0.3, px: 1 }, "& .MuiOutlinedInput-notchedOutline": { border: "none" } }}>
+                                  {["Sent", "Delivered", "Failed", "Scheduled"].map((s) => <MenuItem key={s} value={s} sx={{ fontSize: 11.5 }}>{s}</MenuItem>)}
                                 </Select>
                               </TableCell>
                               <TableCell sx={{ ...td, whiteSpace: "nowrap", color: "#64748b" }}>{record.createdAt ? new Date(record.createdAt).toLocaleString() : "-"}</TableCell>
                               <TableCell sx={td}>
                                 <Stack direction="row" spacing={0.8}>
-                                  <IconButton size="small" onClick={() => setViewDialog({ open: true, message: record })} sx={{ borderRadius: R_SM, bgcolor: "#e0e7ff", color: "#4f46e5", transition: "all .2s", "&:hover": { bgcolor: "#c7d2fe", transform: "scale(1.12)" } }}><Visibility sx={{ fontSize: 16 }} /></IconButton>
-                                  <IconButton size="small" onClick={() => handleDelete(record._id)} sx={{ borderRadius: R_SM, bgcolor: "#ffe4e6", color: "#e11d48", transition: "all .2s", "&:hover": { bgcolor: "#fecdd3", transform: "scale(1.12)" } }}><Delete sx={{ fontSize: 16 }} /></IconButton>
+                                  <IconButton size="small" onClick={() => setViewDialog({ open: true, message: record })} sx={{ borderRadius: R_SM, bgcolor: "#e0e7ff", color: "#4f46e5", transition: "all .2s", "&:hover": { bgcolor: "#c7d2fe", transform: "scale(1.12)" } }}><Visibility sx={{ fontSize: 15 }} /></IconButton>
+                                  <IconButton size="small" onClick={() => handleDelete(record._id)} sx={{ borderRadius: R_SM, bgcolor: "#ffe4e6", color: "#e11d48", transition: "all .2s", "&:hover": { bgcolor: "#fecdd3", transform: "scale(1.12)" } }}><Delete sx={{ fontSize: 15 }} /></IconButton>
                                 </Stack>
                               </TableCell>
                             </TableRow>
@@ -383,7 +356,7 @@ export default function GroupMessage() {
                           <TableRow>
                             <TableCell colSpan={7} align="center" sx={{ py: 6, color: "#64748b" }}>
                               <Message sx={{ fontSize: 34, color: "#a78bfa", opacity: 0.6, mb: 1, animation: `${float} 3s ease-in-out infinite` }} />
-                              <Typography sx={{ fontSize: 12.5 }}>No messages found</Typography>
+                              <Typography sx={{ fontSize: 12 }}>No messages found</Typography>
                             </TableCell>
                           </TableRow>
                         )}
@@ -392,10 +365,10 @@ export default function GroupMessage() {
                   </TableContainer>
                   {totalPages > 1 && (
                     <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", px: 2.2, py: 1.5, borderTop: "1px solid #e2e8f0", bgcolor: "#faf5ff" }}>
-                      <Typography sx={{ fontSize: 12, color: "#475569" }}>Showing {normalizedRecords.length} of {totalRecords} messages</Typography>
+                      <Typography sx={{ fontSize: 11.5, color: "#475569" }}>Showing {normalizedRecords.length} of {totalRecords} messages</Typography>
                       <Stack direction="row" spacing={1}>
-                        <Button variant="outlined" size="small" disabled={page === 1 || loading} onClick={() => setPage((current) => Math.max(1, current - 1))} sx={{ textTransform: "none", fontSize: 11.5, borderRadius: R_SM }}>Previous</Button>
-                        <Button variant="contained" size="small" disabled={page >= totalPages || loading} onClick={() => setPage((current) => Math.min(totalPages, current + 1))} sx={{ textTransform: "none", fontSize: 11.5, borderRadius: R_SM, background: "linear-gradient(135deg,#6366f1,#ec4899)" }}>Next</Button>
+                        <Button variant="outlined" size="small" disabled={page === 1 || loading} onClick={() => setPage((current) => Math.max(1, current - 1))} sx={{ textTransform: "none", fontSize: 11, borderRadius: R_SM }}>Previous</Button>
+                        <Button variant="contained" size="small" disabled={page >= totalPages || loading} onClick={() => setPage((current) => Math.min(totalPages, current + 1))} sx={{ textTransform: "none", fontSize: 11, borderRadius: R_SM, background: "linear-gradient(135deg,#6366f1,#ec4899)" }}>Next</Button>
                       </Stack>
                     </Box>
                   )}
@@ -406,9 +379,9 @@ export default function GroupMessage() {
         </Grid>
 
         <Grid item xs={12} lg={4}>
-          <Card sx={{ ...cardSx, mb: 3, animation: `${rise} .6s ${ease} .3s both` }}>
+          <Card sx={{ ...cardSx, mb: 2, animation: `${rise} .6s ${ease} .3s both` }}>
             <CardContent>
-              <Typography sx={{ fontSize: 14, fontWeight: 700, mb: 1.5, color: "#1e1b4b" }}>Message Statistics</Typography>
+              <Typography sx={{ fontSize: 13, fontWeight: 700, mb: 1.5, color: "#1e1b4b" }}>Message Statistics</Typography>
               <Box sx={{ display: "flex", justifyContent: "center", my: 1 }}>
                 <Box sx={{ width: 150, height: 150, borderRadius: "50%", display: "grid", placeItems: "center", animation: `${pop} .8s ${ease} .5s both`, background: stats.total ? `conic-gradient(#10b981 0 ${deliveryPercent}%, #f59e0b ${deliveryPercent}% ${deliveryPercent + pendingPercent}%, #ef4444 ${deliveryPercent + pendingPercent}% ${deliveryPercent + pendingPercent + failedPercent}%, #8b5cf6 ${deliveryPercent + pendingPercent + failedPercent}% 100%)` : "#e2e8f0", boxShadow: "0 8px 24px rgba(139,92,246,.25)" }}>
                   <Box sx={{ width: 98, height: 98, borderRadius: "50%", bgcolor: "#fff", display: "grid", placeItems: "center" }}>
@@ -425,9 +398,9 @@ export default function GroupMessage() {
                     <Box sx={{ display: "flex", justifyContent: "space-between", mb: 0.5 }}>
                       <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                         <Box sx={{ width: 9, height: 9, borderRadius: "50%", bgcolor: color }} />
-                        <Typography sx={{ fontSize: 12 }}>{label}</Typography>
+                        <Typography sx={{ fontSize: 11.5 }}>{label}</Typography>
                       </Box>
-                      <Typography sx={{ fontWeight: 700, fontSize: 12 }}>{value}%</Typography>
+                      <Typography sx={{ fontWeight: 700, fontSize: 11.5 }}>{value}%</Typography>
                     </Box>
                     <Box sx={{ height: 5, borderRadius: R_XS, bgcolor: "#f1f5f9", overflow: "hidden" }}>
                       <Box sx={{ height: "100%", width: `${value}%`, bgcolor: color, borderRadius: R_XS, transition: `width 1s ${ease}` }} />
@@ -438,16 +411,16 @@ export default function GroupMessage() {
             </CardContent>
           </Card>
 
-          <Card sx={{ ...cardSx, mb: 3, animation: `${rise} .6s ${ease} .4s both` }}>
+          <Card sx={{ ...cardSx, mb: 2, animation: `${rise} .6s ${ease} .4s both` }}>
             <CardContent>
-              <Typography sx={{ fontSize: 14, fontWeight: 700, mb: 1.5, color: "#1e1b4b" }}>Quick Actions</Typography>
+              <Typography sx={{ fontSize: 13, fontWeight: 700, mb: 1.5, color: "#1e1b4b" }}>Quick Actions</Typography>
               <Grid container spacing={1.2}>
                 {quickActions.map((a) => (
                   <Grid item xs={6} key={a.label}>
                     <Box role="button" tabIndex={0} onClick={() => handleOpenDialog(a.preset)} onKeyDown={(e) => e.key === "Enter" && handleOpenDialog(a.preset)}
                       sx={{ cursor: "pointer", display: "flex", alignItems: "center", flexDirection: "column", gap: 0.8, background: a.bg, color: a.fg, borderRadius: R_SM, py: 1.8, textAlign: "center", transition: `all .3s ${ease}`, "&:hover": { transform: "translateY(-4px)", boxShadow: `0 10px 20px ${a.fg}33` }, "&:active": { transform: "scale(.96)" }, "&:focus-visible": { outline: `2px solid ${a.fg}` } }}>
                       {a.icon}
-                      <Typography sx={{ fontWeight: 600, fontSize: 11.5 }}>{a.label}</Typography>
+                      <Typography sx={{ fontWeight: 600, fontSize: 11 }}>{a.label}</Typography>
                     </Box>
                   </Grid>
                 ))}
@@ -458,33 +431,35 @@ export default function GroupMessage() {
           <Card sx={{ ...cardSx, animation: `${rise} .6s ${ease} .5s both` }}>
             <CardContent>
               <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 1.2 }}>
-                <Typography sx={{ fontSize: 14, fontWeight: 700, color: "#1e1b4b" }}>Recent Activities</Typography>
-                <Typography sx={{ color: "#6366f1", fontWeight: 700, fontSize: 11, cursor: "pointer", "&:hover": { textDecoration: "underline" } }}>View All →</Typography>
+                <Typography sx={{ fontSize: 13, fontWeight: 700, color: "#1e1b4b" }}>Recent Activities</Typography>
+                <Typography sx={{ color: "#6366f1", fontWeight: 700, fontSize: 10.5, cursor: "pointer", "&:hover": { textDecoration: "underline" } }}>View All →</Typography>
               </Box>
               <Stack spacing={1}>
                 {recentActivities.length ? recentActivities.map((item, i) => (
                   <Box key={`${item.title}-${i}`} sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 2, py: 0.8, px: 1, borderRadius: R_XS, animation: `${slideIn} .5s ${ease} both`, animationDelay: `${0.6 + i * 0.08}s`, transition: "background .2s", "&:hover": { bgcolor: "#f5f3ff" } }}>
                     <Box sx={{ display: "flex", gap: 1 }}>
                       <Box sx={{ width: 28, height: 28, flexShrink: 0, borderRadius: "50%", display: "grid", placeItems: "center", bgcolor: item.tone === "email" ? "#fce7f3" : "#e0f2fe", color: item.tone === "email" ? "#be185d" : "#0369a1" }}>
-                        <Message sx={{ fontSize: 14 }} />
+                        <Message sx={{ fontSize: 13 }} />
                       </Box>
-                      <Typography sx={{ color: "#334155", maxWidth: 190, fontSize: 12 }}>{item.title}</Typography>
+                      <Typography sx={{ color: "#334155", maxWidth: 190, fontSize: 11.5 }}>{item.title}</Typography>
                     </Box>
                     <Typography sx={{ color: "#94a3b8", whiteSpace: "nowrap", fontSize: 10.5 }}>{item.time}</Typography>
                   </Box>
                 )) : (
-                  <Typography sx={{ color: "#64748b", py: 1.5, fontSize: 12 }}>No communication activity yet.</Typography>
+                  <Typography sx={{ color: "#64748b", py: 1.5, fontSize: 11.5 }}>No communication activity yet.</Typography>
                 )}
               </Stack>
             </CardContent>
           </Card>
         </Grid>
       </Grid>
+        </CardContent>
+      </Card>
 
       {/* compose dialog */}
       <Dialog open={openDialog} onClose={handleCloseDialog} maxWidth="md" fullWidth TransitionComponent={Grow} transitionDuration={350} PaperProps={{ sx: { borderRadius: R_CARD, overflow: "hidden" } }}>
-        <DialogTitle sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#fff", py: 1.5, background: "linear-gradient(135deg,#6366f1,#ec4899,#f59e0b)", backgroundSize: "200% auto", animation: `${shimmer} 8s linear infinite` }}>
-          <Typography sx={{ fontSize: 15, fontWeight: 700 }}>Compose Group Message</Typography>
+        <DialogTitle sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#fff", py: 1.5, background: "linear-gradient(110deg,#4f46e5,#7c3aed 28%,#db2777 62%,#f59e0b)" }}>
+          <Typography sx={{ fontSize: 14, fontWeight: 700 }}>Compose Group Message</Typography>
           <IconButton onClick={handleCloseDialog} size="small" sx={{ borderRadius: R_SM, color: "#fff", transition: "transform .3s", "&:hover": { transform: "rotate(90deg)" } }}><Close fontSize="small" /></IconButton>
         </DialogTitle>
         <DialogContent sx={{ pt: 3, "& .MuiGrid-item": { animation: `${rise} .4s ${ease} both` } }}>
@@ -564,14 +539,14 @@ export default function GroupMessage() {
             )}
 
             <Grid item xs={12}>
-              <FormControlLabel control={<Checkbox size="small" checked={formData.includeAbsentees} onChange={(e) => setFormData({ ...formData, includeAbsentees: e.target.checked })} sx={{ color: "#a78bfa", "&.Mui-checked": { color: "#8b5cf6" } }} />} label={<Typography sx={{ fontSize: 12.5 }}>Include absent students</Typography>} />
+              <FormControlLabel control={<Checkbox size="small" checked={formData.includeAbsentees} onChange={(e) => setFormData({ ...formData, includeAbsentees: e.target.checked })} sx={{ color: "#a78bfa", "&.Mui-checked": { color: "#8b5cf6" } }} />} label={<Typography sx={{ fontSize: 12 }}>Include absent students</Typography>} />
             </Grid>
           </Grid>
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 1.8, bgcolor: "#faf5ff" }}>
-          <Button onClick={handleCloseDialog} sx={{ textTransform: "none", fontSize: 12.5, color: "#64748b", borderRadius: R_SM }}>Cancel</Button>
-          <Button variant="contained" onClick={handleSubmit} disabled={saving || !formData.message.trim()} startIcon={saving ? <CircularProgress size={14} color="inherit" /> : <Send sx={{ fontSize: 15 }} />}
-            sx={{ textTransform: "none", fontSize: 12.5, borderRadius: R_SM, px: 2.4, background: "linear-gradient(135deg,#6366f1,#ec4899)", transition: `all .25s ${ease}`, "&:hover": { transform: "translateY(-1px)", boxShadow: "0 8px 18px rgba(236,72,153,.3)" } }}>
+          <Button onClick={handleCloseDialog} sx={{ textTransform: "none", fontSize: 12, color: "#64748b", borderRadius: R_SM }}>Cancel</Button>
+          <Button variant="contained" onClick={handleSubmit} disabled={saving || !formData.message.trim()} startIcon={saving ? <CircularProgress size={14} color="inherit" /> : <Send sx={{ fontSize: 14 }} />}
+            sx={{ textTransform: "none", fontSize: 12, borderRadius: R_SM, px: 2.4, background: "linear-gradient(135deg,#6366f1,#ec4899)", transition: `all .25s ${ease}`, "&:hover": { transform: "translateY(-1px)", boxShadow: "0 8px 18px rgba(236,72,153,.3)" } }}>
             {saving ? "Sending..." : "Send Message"}
           </Button>
         </DialogActions>
@@ -579,33 +554,33 @@ export default function GroupMessage() {
 
       {/* view dialog */}
       <Dialog open={viewDialog.open} onClose={() => setViewDialog({ ...viewDialog, open: false })} maxWidth="sm" fullWidth TransitionComponent={Grow} transitionDuration={300} PaperProps={{ sx: { borderRadius: R_CARD } }}>
-        <DialogTitle sx={{ fontSize: 15, fontWeight: 700, color: "#fff", py: 1.5, background: "linear-gradient(135deg,#06b6d4,#6366f1)" }}>Message Details</DialogTitle>
+        <DialogTitle sx={{ fontSize: 14, fontWeight: 700, color: "#fff", py: 1.5, background: "linear-gradient(135deg,#06b6d4,#6366f1)" }}>Message Details</DialogTitle>
         <DialogContent dividers>
           {viewDialog.message && (
             <Stack spacing={2}>
-              <Box><Typography sx={{ color: "#8b5cf6", fontSize: 11, fontWeight: 700 }}>Title</Typography><Typography sx={{ fontWeight: 600, fontSize: 13.5 }}>{viewDialog.message.title || "-"}</Typography></Box>
+              <Box><Typography sx={{ color: "#8b5cf6", fontSize: 10.5, fontWeight: 700 }}>Title</Typography><Typography sx={{ fontWeight: 600, fontSize: 13.5 }}>{viewDialog.message.title || "-"}</Typography></Box>
               <Divider />
-              <Box><Typography sx={{ color: "#8b5cf6", fontSize: 11, fontWeight: 700 }}>Message</Typography><Typography sx={{ fontSize: 13 }}>{viewDialog.message.message || "-"}</Typography></Box>
+              <Box><Typography sx={{ color: "#8b5cf6", fontSize: 10.5, fontWeight: 700 }}>Message</Typography><Typography sx={{ fontSize: 12.5 }}>{viewDialog.message.message || "-"}</Typography></Box>
               <Box sx={{ display: "flex", gap: 3 }}>
                 <Box>
-                  <Typography sx={{ color: "#8b5cf6", fontSize: 11, fontWeight: 700 }}>Channel</Typography>
+                  <Typography sx={{ color: "#8b5cf6", fontSize: 10.5, fontWeight: 700 }}>Channel</Typography>
                   <Chip label={String(viewDialog.message.channel || "sms").toUpperCase()} size="small" sx={{ borderRadius: R_SM, mt: 0.5, fontSize: 10.5, fontWeight: 700, bgcolor: (CHANNEL[viewDialog.message.channel?.toLowerCase()] || CHANNEL.sms).bg, color: (CHANNEL[viewDialog.message.channel?.toLowerCase()] || CHANNEL.sms).fg }} />
                 </Box>
                 <Box>
-                  <Typography sx={{ color: "#8b5cf6", fontSize: 11, fontWeight: 700 }}>Status</Typography>
+                  <Typography sx={{ color: "#8b5cf6", fontSize: 10.5, fontWeight: 700 }}>Status</Typography>
                   <Chip label={viewDialog.message.status || "Sent"} color={getStatusColor(viewDialog.message.status)} size="small" sx={{ borderRadius: R_SM, mt: 0.5, fontSize: 10.5, fontWeight: 700 }} />
                 </Box>
               </Box>
-              <Box><Typography sx={{ color: "#8b5cf6", fontSize: 11, fontWeight: 700 }}>Date</Typography><Typography sx={{ fontSize: 13 }}>{viewDialog.message.createdAt ? new Date(viewDialog.message.createdAt).toLocaleString() : "-"}</Typography></Box>
+              <Box><Typography sx={{ color: "#8b5cf6", fontSize: 10.5, fontWeight: 700 }}>Date</Typography><Typography sx={{ fontSize: 12.5 }}>{viewDialog.message.createdAt ? new Date(viewDialog.message.createdAt).toLocaleString() : "-"}</Typography></Box>
             </Stack>
           )}
         </DialogContent>
-        <DialogActions><Button onClick={() => setViewDialog({ ...viewDialog, open: false })} sx={{ textTransform: "none", fontSize: 12.5, borderRadius: R_SM }}>Close</Button></DialogActions>
+        <DialogActions><Button onClick={() => setViewDialog({ ...viewDialog, open: false })} sx={{ textTransform: "none", fontSize: 12, borderRadius: R_SM }}>Close</Button></DialogActions>
       </Dialog>
 
       <Snackbar open={Boolean(error || success)} autoHideDuration={4000} onClose={() => dispatch(clearCommunicationNotice())}>
-        <Alert severity={error ? "error" : "success"} variant="filled" sx={{ fontSize: 12.5, borderRadius: R_SM }} onClose={() => dispatch(clearCommunicationNotice())}>{error || success}</Alert>
+        <Alert severity={error ? "error" : "success"} variant="filled" sx={{ fontSize: 12, borderRadius: R_SM }} onClose={() => dispatch(clearCommunicationNotice())}>{error || success}</Alert>
       </Snackbar>
-    </Box>
+    </CommunicateShell>
   );
 }

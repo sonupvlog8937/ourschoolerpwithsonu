@@ -14,6 +14,7 @@ import { Link } from "react-router-dom";
 import { addCampusComment, clearCampusFeedNotice, deleteCampusComment, fetchCampusFeed, publishCampusPost, removeCampusPost, toggleCampusLike, toggleCampusPin, updateCampusPost } from "../../../state/campusFeedSlice";
 import { AuthContext } from "../../../context/AuthContext";
 import { fetchUpcomingEvents } from "../../../state/eventSlice";
+import { baseUrl } from "../../../environment";
 import {
   avatarBg, avatarColor, CampusShell, ConfirmDialog, EmptyState, FilterPills, ink, lineColor, muted, PageHeader,
   enter, relativeTime, SectionCard, StatTile, tileGradients,
@@ -205,12 +206,11 @@ export default function CampusFeed() {
   const dispatch = useDispatch();
   const { posts = [], trending = [], contributors = [], upcomingEvents = [], loading, saving, error, success } = useSelector((state) => state.campusFeed);
   const composerRef = useRef(null);
+  const photoInputRef = useRef(null);
   const [content, setContent] = useState("");
   const [postType, setPostType] = useState("general");
   const [imageUrl, setImageUrl] = useState("");
-  const [imageDraft, setImageDraft] = useState("");
-  const [imageDialog, setImageDialog] = useState(false);
-  const [imageBroken, setImageBroken] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [filterType, setFilterType] = useState("all");
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [dragOver, setDragOver] = useState(false);
@@ -247,8 +247,32 @@ export default function CampusFeed() {
     dispatch(updateCampusPost({ id: editingPost._id, data: { content: editContent.trim() } }));
     setEditingPost(null);
   };
-  const openImageDialog = () => { setImageDraft(imageUrl); setImageBroken(false); setImageDialog(true); };
-  const applyImage = () => { setImageUrl(imageDraft.trim()); setImageDialog(false); };
+  const openImageDialog = () => photoInputRef.current?.click();
+  const uploadPhoto = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) return;
+    if (file.size > 10 * 1024 * 1024) return;
+    setUploadingPhoto(true);
+    try {
+      const formData = new FormData();
+      formData.append("image", file);
+      const token = localStorage.getItem("token");
+      const response = await fetch(`${baseUrl}/campus-feed/upload`, {
+        method: "POST",
+        headers: { Authorization: token?.startsWith("Bearer ") ? token : `Bearer ${token || ""}` },
+        body: formData,
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result?.message || "Unable to upload photo");
+      setImageUrl(result?.data?.url || "");
+    } catch (uploadError) {
+      console.error(uploadError);
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
   const confirmDelete = () => { if (deleteTarget) dispatch(removeCampusPost(deleteTarget._id)); setDeleteTarget(null); };
 
   const handleDrop = (e) => {
@@ -336,7 +360,8 @@ export default function CampusFeed() {
 
                     <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1} sx={{ mt: 1.25 }}>
                       <Stack direction="row" gap={0.75} alignItems="center" flexWrap="wrap">
-                        <Button size="small" variant="outlined" startIcon={<ImageIcon sx={{ fontSize: 16 }} />} onClick={openImageDialog}>{imageUrl ? "Change photo" : "Photo"}</Button>
+                        <input ref={photoInputRef} type="file" accept="image/*" onChange={uploadPhoto} style={{ display: "none" }} />
+                        <Button size="small" variant="outlined" startIcon={<ImageIcon sx={{ fontSize: 16 }} />} onClick={openImageDialog} disabled={uploadingPhoto}>{uploadingPhoto ? "Uploading..." : imageUrl ? "Change photo" : "Photo"}</Button>
                         <FilterPills ariaLabel="Post type" options={typeOptions} value={postType} onChange={setPostType} />
                       </Stack>
                       <Stack direction="row" gap={1.25} alignItems="center">
@@ -407,7 +432,6 @@ export default function CampusFeed() {
                       </Box>
                     </Stack>
                   ); }) : <EmptyPanel>No upcoming events right now.</EmptyPanel>}
-                  <Box sx={{ p: 1.5 }}><Button component={Link} to="/school/events" size="small" fullWidth variant="outlined">View all events</Button></Box>
                 </SectionCard>
 
                 <SectionCard title="Top contributors" color="#059669" icon={<PeopleOutline sx={{ fontSize: 16 }} />} bodySx={{ py: 0.5 }}>
@@ -426,19 +450,6 @@ export default function CampusFeed() {
         </Box>
       </Box>
 
-      {/* Add photo */}
-      <Dialog open={imageDialog} onClose={() => setImageDialog(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Add a photo</DialogTitle>
-        <DialogContent>
-          <TextField autoFocus fullWidth label="Image URL" type="url" value={imageDraft} sx={{ mt: 1 }} onChange={(e) => { setImageDraft(e.target.value); setImageBroken(false); }} onKeyDown={(e) => { if (e.key === "Enter" && imageDraft.trim()) applyImage(); }} placeholder="https://example.com/photo.jpg" helperText="Paste a link to an image. You'll see a preview below." />
-          {imageDraft.trim() && !imageBroken && (<Box component="img" src={imageDraft.trim()} alt="Preview" onError={() => setImageBroken(true)} sx={{ mt: 1.5, width: "100%", maxHeight: 200, objectFit: "cover", borderRadius: "6px", border: `1px solid ${lineColor}` }} />)}
-          {imageDraft.trim() && imageBroken && <Typography sx={{ mt: 1.5, fontSize: 12.5, color: "#dc2626" }}>This image couldn't be loaded. Check the URL.</Typography>}
-        </DialogContent>
-        <DialogActions>
-          <Button variant="outlined" onClick={() => setImageDialog(false)}>Cancel</Button>
-          <Button variant="contained" onClick={applyImage} disabled={!imageDraft.trim() || imageBroken}>Add photo</Button>
-        </DialogActions>
-      </Dialog>
 
       {/* Edit post */}
       <Dialog open={Boolean(editingPost)} onClose={() => setEditingPost(null)} fullWidth maxWidth="sm">

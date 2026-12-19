@@ -6,7 +6,7 @@ const config = {
   defaultKey: "isDefault",
   fields: [
     field("name", "Template Name", { required: true }),
-    field("className", "Select Class", { required: true }),
+    field("className", "Select Class", { required: true, type: "select", dynamicSource: "classes" }),
     field("effectiveFrom", "Effective From", { type: "date" }),
     field("effectiveTo", "Effective To", { type: "date" }),
     field("monday", "Monday", { boolean: true }),

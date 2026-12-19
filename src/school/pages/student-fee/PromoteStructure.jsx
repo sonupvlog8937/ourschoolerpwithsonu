@@ -1,14 +1,15 @@
 import React, { useEffect, useMemo, useState } from "react";
+import PropTypes from "prop-types";
 import {
   Alert, Box, Button, Card, Checkbox, Chip, CircularProgress, Dialog,
   DialogActions, DialogContent, DialogTitle, FormControlLabel, Grid, IconButton,
-  MenuItem, Snackbar, Stack, Switch, Table, TableBody, TableCell, TableContainer,
-  TableHead, TableRow, TextField, Typography,
+  LinearProgress, MenuItem, Snackbar, Stack, Switch, Table, TableBody, TableCell,
+  TableContainer, TableHead, TableRow, TextField, Tooltip, Typography,
 } from "@mui/material";
 import {
   ArrowForward, AutoAwesome, CalendarMonth, CheckCircleOutline, Close,
   DateRange, History, Inbox, KeyboardArrowDown, Layers, Percent, Refresh,
-  RocketLaunch, TableChart, WarningAmber,
+  RocketLaunch, SwapHoriz, TableChart, WarningAmber,
 } from "@mui/icons-material";
 import { useDispatch, useSelector } from "react-redux";
 import {
@@ -18,6 +19,17 @@ import {
   fetchStudentFeeOptions,
   previewPromoteFeeStructureThunk,
 } from "../../../state/studentFeeSlice";
+
+/* ───────────── Constants ───────────── */
+
+// Less-rounded, rectangular look everywhere
+const RAD = "4px"; // cards, dialogs
+const RAD_SM = "3px"; // buttons, inputs, chips
+const SMOOTH = "all 0.18s ease";
+
+const HIKE_PRESETS = [0, 5, 10, 15];
+
+/* ───────────── Helpers ───────────── */
 
 const fmtDate = (d) => {
   if (!d) return "-";
@@ -30,18 +42,113 @@ const fmtDate = (d) => {
 
 const compactSelectSx = (focusColor = "#4f46e5") => ({
   "& .MuiOutlinedInput-root": {
-    borderRadius: "6px",
-    fontSize: "11.5px",
+    borderRadius: RAD_SM,
+    fontSize: "11.2px",
     bgcolor: "#fff",
-    height: 36,
-    "& .MuiSelect-select": { py: "6px", px: "11px", fontSize: "11.5px" },
-    "& input": { py: "6px", px: "10px", fontSize: "11.5px" },
+    height: 34,
+    transition: SMOOTH,
+    "& .MuiSelect-select": { py: "6px", px: "11px", fontSize: "11.2px" },
+    "& input": { py: "6px", px: "10px", fontSize: "11.2px" },
     "& fieldset": { borderColor: "#cbd5e1" },
     "&:hover fieldset": { borderColor: focusColor },
     "&.Mui-focused fieldset": { borderColor: focusColor, borderWidth: "1.5px" },
-    "&.Mui-focused": { boxShadow: `0 0 0 3px ${focusColor}18` },
+    "&.Mui-focused": { boxShadow: `0 0 0 3px ${focusColor}1f` },
   },
 });
+
+const scrollbarSx = {
+  "&::-webkit-scrollbar": { height: 8, width: 8 },
+  "&::-webkit-scrollbar-track": { background: "#f1f5f9" },
+  "&::-webkit-scrollbar-thumb": {
+    background: "linear-gradient(180deg, #818cf8, #ec4899)",
+    borderRadius: "2px",
+  },
+};
+
+/* ───────────── Small components ───────────── */
+
+function StepBadge({ n, color }) {
+  return (
+    <Box
+      sx={{
+        width: 18,
+        height: 18,
+        borderRadius: "3px",
+        bgcolor: color,
+        color: "#fff",
+        fontSize: "10px",
+        fontWeight: 800,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        flexShrink: 0,
+      }}
+    >
+      {n}
+    </Box>
+  );
+}
+
+StepBadge.propTypes = {
+  n: PropTypes.number.isRequired,
+  color: PropTypes.string.isRequired,
+};
+
+function PreviewTile({ icon, title, included, count, targetCount, fromSession, toSession, color, tint, border, chipBg, chipColor }) {
+  return (
+    <Box
+      sx={{
+        p: 1.2,
+        borderRadius: RAD,
+        bgcolor: "#fff",
+        border: `1px solid ${border}`,
+        borderTop: `3px solid ${color}`,
+        opacity: included ? 1 : 0.65,
+        background: `linear-gradient(135deg, #ffffff 0%, ${tint} 100%)`,
+        transition: SMOOTH,
+        "&:hover": { transform: "translateY(-2px)", boxShadow: "0 8px 18px rgba(15,23,42,0.08)" },
+      }}
+    >
+      <Stack direction="row" justifyContent="space-between" alignItems="center">
+        <Stack direction="row" spacing={0.6} alignItems="center">
+          <Box sx={{ color, display: "flex" }}>{icon}</Box>
+          <Typography sx={{ fontSize: "10.8px", fontWeight: 800, color: "#1e293b" }}>{title}</Typography>
+        </Stack>
+        <Chip
+          size="small"
+          label={included ? "Included" : "Skipped"}
+          sx={{ height: 18, fontSize: "9.4px", fontWeight: 700, borderRadius: "2px", bgcolor: included ? chipBg : "#f1f5f9", color: included ? chipColor : "#64748b" }}
+        />
+      </Stack>
+      <Typography sx={{ fontSize: "15px", fontWeight: 800, color, mt: 0.5 }}>
+        {count}{" "}
+        <Box component="span" sx={{ fontSize: "10.2px", fontWeight: 600, color: "#64748b" }}>
+          in {fromSession}
+        </Box>
+      </Typography>
+      <Typography sx={{ fontSize: "9.8px", color: "#64748b" }}>
+        Target ({toSession}) currently has: <b>{targetCount}</b>
+      </Typography>
+    </Box>
+  );
+}
+
+PreviewTile.propTypes = {
+  icon: PropTypes.node,
+  title: PropTypes.string.isRequired,
+  included: PropTypes.bool,
+  count: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+  targetCount: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+  fromSession: PropTypes.string,
+  toSession: PropTypes.string,
+  color: PropTypes.string,
+  tint: PropTypes.string,
+  border: PropTypes.string,
+  chipBg: PropTypes.string,
+  chipColor: PropTypes.string,
+};
+
+/* ───────────── Main page ───────────── */
 
 export default function PromoteStructure() {
   const dispatch = useDispatch();
@@ -57,6 +164,7 @@ export default function PromoteStructure() {
   } = useSelector((state) => state.studentFee);
 
   const sessionOptions = useMemo(() => options?.sessions || [], [options]);
+  const historyRows = useMemo(() => promoteStructureHistory || [], [promoteStructureHistory]);
 
   const [fromSession, setFromSession] = useState("");
   const [toSession, setToSession] = useState("");
@@ -82,6 +190,7 @@ export default function PromoteStructure() {
   const sameSession = Boolean(fromSession && toSession && fromSession.toLowerCase() === toSession.toLowerCase());
   const preview = fromSession && toSession ? promoteStructurePreview : null;
   const sourceTotal = preview?.source?.totalItems || 0;
+  const hikeNum = Number(percentageHike) || 0;
 
   const canSubmit =
     Boolean(fromSession && toSession) &&
@@ -89,10 +198,26 @@ export default function PromoteStructure() {
     (includeTerms || includeGroups || includeSchedules) &&
     !promoteStructureRunning;
 
+  const includedCount = [includeTerms, includeGroups, includeSchedules].filter(Boolean).length;
+
   const handleOpenConfirm = (e) => {
     if (e) e.preventDefault();
     if (!canSubmit) return;
     setConfirmOpen(true);
+  };
+
+  const handleSwap = () => {
+    setFromSession(toSession);
+    setToSession(fromSession);
+  };
+
+  const handleHikeChange = (val) => {
+    if (val === "") {
+      setPercentageHike("");
+      return;
+    }
+    const n = Math.min(200, Math.max(-50, Number(val)));
+    setPercentageHike(Number.isNaN(n) ? "0" : String(n));
   };
 
   const handleExecutePromote = async () => {
@@ -104,7 +229,7 @@ export default function PromoteStructure() {
         includeGroups,
         includeSchedules,
         overwriteExisting,
-        percentageHike: Number(percentageHike) || 0,
+        percentageHike: hikeNum,
       })
     );
     setConfirmOpen(false);
@@ -114,40 +239,50 @@ export default function PromoteStructure() {
     }
   };
 
+  const handleRefresh = () => {
+    dispatch(fetchStudentFeeOptions());
+    dispatch(fetchPromoteFeeStructureHistoryThunk());
+    if (fromSession && toSession) {
+      dispatch(previewPromoteFeeStructureThunk({ fromSession, toSession }));
+    }
+  };
+
   return (
     <Box
       sx={{
         minHeight: "100%",
         pb: 3,
+        px: { xs: 1.25, sm: 1.5, md: 2 }, // left-right gap
         background:
           "radial-gradient(circle at 8% 5%, rgba(99,102,241,0.10), transparent 36%), radial-gradient(circle at 92% 6%, rgba(249,115,22,0.10), transparent 34%), radial-gradient(circle at 50% 95%, rgba(16,185,129,0.08), transparent 40%), #f5f7fc",
+        "& .MuiButton-root, & .MuiChip-root, & .MuiTableRow-root": { transition: SMOOTH },
       }}
     >
-      {/* ═══ 1. VIBRANT MULTI-COLORFUL HERO HEADER ═══ */}
+      {/* ═══ 1. HERO HEADER ═══ */}
       <Card
         elevation={0}
         sx={{
-          mb: 1.6,
-          borderRadius: "10px",
+          mb: 1.4,
+          borderRadius: RAD,
           overflow: "hidden",
           background: "linear-gradient(120deg, #4f46e5 0%, #7c3aed 38%, #ec4899 74%, #f97316 100%)",
           color: "#fff",
-          boxShadow: "0 8px 24px rgba(79,70,229,0.20)",
+          boxShadow: "0 6px 20px rgba(79,70,229,0.22)",
         }}
       >
-        <Box sx={{ px: 2, py: 1.35 }}>
+        <Box sx={{ px: 1.8, py: 1.15 }}>
           <Stack
             direction={{ xs: "column", sm: "row" }}
             justifyContent="space-between"
             alignItems={{ xs: "flex-start", sm: "center" }}
             spacing={1}
           >
-            <Stack direction="row" spacing={1.2} alignItems="center">
+            <Stack direction="row" spacing={1.1} alignItems="center">
               <Box
                 sx={{
-                  width: 38,
-                  height: 38,
-                  borderRadius: "9px",
+                  width: 34,
+                  height: 34,
+                  borderRadius: RAD_SM,
                   bgcolor: "rgba(255,255,255,0.20)",
                   border: "1px solid rgba(255,255,255,0.32)",
                   display: "flex",
@@ -155,21 +290,21 @@ export default function PromoteStructure() {
                   justifyContent: "center",
                 }}
               >
-                <RocketLaunch sx={{ fontSize: 20, color: "#fff" }} />
+                <RocketLaunch sx={{ fontSize: 18, color: "#fff" }} />
               </Box>
               <Box>
                 <Stack direction="row" spacing={0.8} alignItems="center">
-                  <Typography sx={{ fontSize: "14px", fontWeight: 800, letterSpacing: "0.03em" }}>
+                  <Typography sx={{ fontSize: "13.5px", fontWeight: 800, letterSpacing: "0.04em" }}>
                     PROMOTE FEE STRUCTURE
                   </Typography>
                   <Chip
                     size="small"
                     label={`${sessionOptions.length} DB Session(s)`}
-                    sx={{ height: 19, fontSize: "9.8px", fontWeight: 800, bgcolor: "rgba(255,255,255,0.22)", color: "#fff", border: "1px solid rgba(255,255,255,0.3)" }}
+                    sx={{ height: 18, fontSize: "9.6px", fontWeight: 800, borderRadius: "2px", bgcolor: "rgba(255,255,255,0.22)", color: "#fff", border: "1px solid rgba(255,255,255,0.3)" }}
                   />
                 </Stack>
-                <Typography sx={{ fontSize: "10.5px", color: "rgba(255,255,255,0.88)", mt: 0.15 }}>
-                  Carry forward Fee Terms, Class Fee Groups &amp; Class-wise Fee Schedules cleanly from one academic session to the next with auto-shifted dates.
+                <Typography sx={{ fontSize: "10px", color: "rgba(255,255,255,0.9)", mt: 0.1 }}>
+                  Fee Terms, Class Fee Groups aur Class-wise Fee Schedules ko ek academic session se agle session me auto-shifted dates ke saath carry forward karein.
                 </Typography>
               </Box>
             </Stack>
@@ -178,20 +313,14 @@ export default function PromoteStructure() {
               size="small"
               variant="contained"
               startIcon={<Refresh sx={{ fontSize: 14 }} />}
-              onClick={() => {
-                dispatch(fetchStudentFeeOptions());
-                dispatch(fetchPromoteFeeStructureHistoryThunk());
-                if (fromSession && toSession) {
-                  dispatch(previewPromoteFeeStructureThunk({ fromSession, toSession }));
-                }
-              }}
+              onClick={handleRefresh}
               sx={{
-                height: 30,
+                height: 29,
                 px: 1.3,
                 fontSize: "10.5px",
                 fontWeight: 700,
                 textTransform: "none",
-                borderRadius: "6px",
+                borderRadius: RAD_SM,
                 bgcolor: "rgba(255,255,255,0.20)",
                 border: "1px solid rgba(255,255,255,0.35)",
                 boxShadow: "none",
@@ -204,23 +333,31 @@ export default function PromoteStructure() {
         </Box>
       </Card>
 
-      {/* ═══ 2. PRIMARY PROMOTION CARD (Exact From Session | To Session | Submit) ═══ */}
+      {/* ═══ 2. PROMOTION FORM CARD ═══ */}
       <Card
         elevation={0}
         sx={{
-          mb: 1.6,
-          borderRadius: "8px",
+          mb: 1.4,
+          borderRadius: RAD,
           border: "1px solid #e2e8f0",
           overflow: "hidden",
           bgcolor: "#fff",
-          boxShadow: "0 4px 18px rgba(15,23,42,0.05)",
+          boxShadow: "0 4px 16px rgba(15,23,42,0.05)",
         }}
       >
         <Box sx={{ height: 3, background: "linear-gradient(90deg, #f97316, #ec4899, #7c3aed, #06b6d4)" }} />
-        <Box component="form" onSubmit={handleOpenConfirm} sx={{ p: 2 }}>
-          <Grid container spacing={1.5} alignItems="center">
-            <Grid item xs={12} md={4}>
-              <Typography sx={{ fontSize: "10.2px", fontWeight: 700, color: "#4f46e5", mb: 0.45, textTransform: "uppercase", letterSpacing: "0.03em" }}>
+        <Box component="form" onSubmit={handleOpenConfirm} sx={{ p: 1.8 }}>
+          {/* Step 1: sessions */}
+          <Stack direction="row" spacing={0.7} alignItems="center" sx={{ mb: 1 }}>
+            <StepBadge n={1} color="#4f46e5" />
+            <Typography sx={{ fontSize: "11px", fontWeight: 800, color: "#1e293b", letterSpacing: "0.03em" }}>
+              SELECT SESSIONS
+            </Typography>
+          </Stack>
+
+          <Grid container spacing={1.2} alignItems="flex-end">
+            <Grid item xs={12} md={4.5}>
+              <Typography sx={{ fontSize: "9.8px", fontWeight: 800, color: "#4f46e5", mb: 0.4, textTransform: "uppercase", letterSpacing: "0.04em" }}>
                 From Session
               </Typography>
               <TextField
@@ -232,7 +369,7 @@ export default function PromoteStructure() {
                 SelectProps={{
                   displayEmpty: true,
                   IconComponent: KeyboardArrowDown,
-                  renderValue: (val) => val || <span style={{ color: "#94a3b8" }}>From Session</span>,
+                  renderValue: (val) => val || <span style={{ color: "#94a3b8" }}>Select From Session</span>,
                 }}
                 sx={compactSelectSx("#4f46e5")}
               >
@@ -245,8 +382,32 @@ export default function PromoteStructure() {
               </TextField>
             </Grid>
 
-            <Grid item xs={12} md={4}>
-              <Typography sx={{ fontSize: "10.2px", fontWeight: 700, color: "#0d9488", mb: 0.45, textTransform: "uppercase", letterSpacing: "0.03em" }}>
+            <Grid item xs={12} md={1} sx={{ display: "flex", justifyContent: "center" }}>
+              <Tooltip title="From aur To session swap karein" arrow>
+                <span>
+                  <IconButton
+                    size="small"
+                    onClick={handleSwap}
+                    disabled={!fromSession && !toSession}
+                    sx={{
+                      width: 34,
+                      height: 34,
+                      borderRadius: RAD_SM,
+                      border: "1px solid #c7d2fe",
+                      bgcolor: "#eef2ff",
+                      color: "#4f46e5",
+                      "&:hover": { bgcolor: "#e0e7ff", transform: "rotate(180deg)" },
+                      transition: "all 0.3s ease",
+                    }}
+                  >
+                    <SwapHoriz sx={{ fontSize: 18 }} />
+                  </IconButton>
+                </span>
+              </Tooltip>
+            </Grid>
+
+            <Grid item xs={12} md={4.5}>
+              <Typography sx={{ fontSize: "9.8px", fontWeight: 800, color: "#0d9488", mb: 0.4, textTransform: "uppercase", letterSpacing: "0.04em" }}>
                 To Session
               </Typography>
               <TextField
@@ -255,10 +416,11 @@ export default function PromoteStructure() {
                 size="small"
                 value={toSession}
                 onChange={(e) => setToSession(e.target.value)}
+                error={sameSession}
                 SelectProps={{
                   displayEmpty: true,
                   IconComponent: KeyboardArrowDown,
-                  renderValue: (val) => val || <span style={{ color: "#94a3b8" }}>To Session</span>,
+                  renderValue: (val) => val || <span style={{ color: "#94a3b8" }}>Select To Session</span>,
                 }}
                 sx={compactSelectSx("#0d9488")}
               >
@@ -271,7 +433,7 @@ export default function PromoteStructure() {
               </TextField>
             </Grid>
 
-            <Grid item xs={12} md={4} sx={{ mt: { xs: 0.5, md: 2.3 } }}>
+            <Grid item xs={12} md={2}>
               <Button
                 type="submit"
                 fullWidth
@@ -280,18 +442,14 @@ export default function PromoteStructure() {
                 disabled={!canSubmit}
                 startIcon={promoteStructureRunning ? <CircularProgress size={13} color="inherit" /> : <RocketLaunch sx={{ fontSize: 15 }} />}
                 sx={{
-                  height: 36,
-                  fontSize: "12px",
+                  height: 34,
+                  fontSize: "11.5px",
                   fontWeight: 800,
                   textTransform: "none",
-                  borderRadius: "6px",
-                  background: canSubmit
-                    ? "linear-gradient(135deg, #f97316 0%, #ea580c 55%, #dc2626 100%)"
-                    : undefined,
+                  borderRadius: RAD_SM,
+                  background: canSubmit ? "linear-gradient(135deg, #f97316 0%, #ea580c 55%, #dc2626 100%)" : undefined,
                   boxShadow: canSubmit ? "0 4px 12px rgba(249,115,22,0.32)" : "none",
-                  "&:hover": {
-                    background: "linear-gradient(135deg, #ea580c 0%, #dc2626 100%)",
-                  },
+                  "&:hover": { background: "linear-gradient(135deg, #ea580c 0%, #dc2626 100%)", transform: "translateY(-1px)" },
                 }}
               >
                 Submit
@@ -299,178 +457,257 @@ export default function PromoteStructure() {
             </Grid>
           </Grid>
 
-          {/* Compact Smart Options Strip */}
-          <Stack
-            direction="row"
-            spacing={1.5}
-            alignItems="center"
-            flexWrap="wrap"
-            useFlexGap
-            sx={{
-              mt: 1.5,
-              pt: 1.2,
-              borderTop: "1px dashed #e2e8f0",
-            }}
-          >
-            <Stack direction="row" spacing={0.5} alignItems="center">
-              <AutoAwesome sx={{ fontSize: 13, color: "#7c3aed" }} />
-              <Typography sx={{ fontSize: "10.3px", fontWeight: 800, color: "#475569" }}>
-                Include:
+          {sameSession && (
+            <Alert severity="warning" sx={{ mt: 1.2, py: 0.2, fontSize: "10.8px", borderRadius: RAD_SM }}>
+              From Session aur To Session alag-alag hone chahiye.
+            </Alert>
+          )}
+
+          {/* Step 2: options */}
+          <Box sx={{ mt: 1.5, pt: 1.2, borderTop: "1px dashed #e2e8f0" }}>
+            <Stack direction="row" spacing={0.7} alignItems="center" sx={{ mb: 0.9 }}>
+              <StepBadge n={2} color="#7c3aed" />
+              <Typography sx={{ fontSize: "11px", fontWeight: 800, color: "#1e293b", letterSpacing: "0.03em" }}>
+                CHOOSE WHAT TO PROMOTE
+              </Typography>
+              <AutoAwesome sx={{ fontSize: 13, color: "#ec4899" }} />
+            </Stack>
+
+            <Stack direction="row" spacing={1.4} alignItems="center" flexWrap="wrap" useFlexGap>
+              {[
+                { label: "Fee Terms", checked: includeTerms, set: setIncludeTerms, color: "#0284c7", bg: "#e0f2fe", icon: <CalendarMonth sx={{ fontSize: 14 }} /> },
+                { label: "Fee Groups", checked: includeGroups, set: setIncludeGroups, color: "#7c3aed", bg: "#f3e8ff", icon: <Layers sx={{ fontSize: 14 }} /> },
+                { label: "Class Schedules", checked: includeSchedules, set: setIncludeSchedules, color: "#059669", bg: "#dcfce7", icon: <TableChart sx={{ fontSize: 14 }} /> },
+              ].map((opt) => (
+                <Box
+                  key={opt.label}
+                  sx={{
+                    px: 0.8,
+                    py: 0.1,
+                    borderRadius: RAD_SM,
+                    border: `1px solid ${opt.checked ? opt.color : "#e2e8f0"}`,
+                    bgcolor: opt.checked ? opt.bg : "#fff",
+                    transition: SMOOTH,
+                  }}
+                >
+                  <FormControlLabel
+                    control={
+                      <Checkbox
+                        size="small"
+                        checked={opt.checked}
+                        onChange={(e) => opt.set(e.target.checked)}
+                        sx={{ p: 0.3, color: opt.color, "&.Mui-checked": { color: opt.color } }}
+                      />
+                    }
+                    label={
+                      <Stack direction="row" spacing={0.4} alignItems="center" sx={{ color: opt.color }}>
+                        {opt.icon}
+                        <Typography sx={{ fontSize: "10.8px", fontWeight: 700, color: "#334155" }}>{opt.label}</Typography>
+                      </Stack>
+                    }
+                    sx={{ m: 0 }}
+                  />
+                </Box>
+              ))}
+              {includedCount === 0 && (
+                <Typography sx={{ fontSize: "10.2px", fontWeight: 700, color: "#dc2626" }}>
+                  Kam se kam ek option chunein
+                </Typography>
+              )}
+            </Stack>
+
+            {/* Step 3: hike + overwrite */}
+            <Stack direction="row" spacing={0.7} alignItems="center" sx={{ mt: 1.4, mb: 0.9 }}>
+              <StepBadge n={3} color="#ea580c" />
+              <Typography sx={{ fontSize: "11px", fontWeight: 800, color: "#1e293b", letterSpacing: "0.03em" }}>
+                FEE HIKE &amp; SAFETY
               </Typography>
             </Stack>
 
-            <FormControlLabel
-              control={<Checkbox size="small" checked={includeTerms} onChange={(e) => setIncludeTerms(e.target.checked)} sx={{ p: 0.3, color: "#0284c7", "&.Mui-checked": { color: "#0284c7" } }} />}
-              label={<Typography sx={{ fontSize: "10.8px", fontWeight: 700, color: "#334155" }}>Fee Terms</Typography>}
-              sx={{ m: 0 }}
-            />
-            <FormControlLabel
-              control={<Checkbox size="small" checked={includeGroups} onChange={(e) => setIncludeGroups(e.target.checked)} sx={{ p: 0.3, color: "#7c3aed", "&.Mui-checked": { color: "#7c3aed" } }} />}
-              label={<Typography sx={{ fontSize: "10.8px", fontWeight: 700, color: "#334155" }}>Fee Groups</Typography>}
-              sx={{ m: 0 }}
-            />
-            <FormControlLabel
-              control={<Checkbox size="small" checked={includeSchedules} onChange={(e) => setIncludeSchedules(e.target.checked)} sx={{ p: 0.3, color: "#059669", "&.Mui-checked": { color: "#059669" } }} />}
-              label={<Typography sx={{ fontSize: "10.8px", fontWeight: 700, color: "#334155" }}>Class Schedules</Typography>}
-              sx={{ m: 0 }}
-            />
+            <Stack direction="row" spacing={1.2} alignItems="center" flexWrap="wrap" useFlexGap>
+              <Stack direction="row" spacing={0.6} alignItems="center">
+                <Percent sx={{ fontSize: 13, color: "#ea580c" }} />
+                <Typography sx={{ fontSize: "10.5px", fontWeight: 700, color: "#475569" }}>Fee Hike %:</Typography>
+                <TextField
+                  size="small"
+                  type="number"
+                  value={percentageHike}
+                  onChange={(e) => handleHikeChange(e.target.value)}
+                  inputProps={{ min: -50, max: 200, step: 1 }}
+                  sx={{
+                    width: 70,
+                    "& .MuiOutlinedInput-root": {
+                      height: 27,
+                      fontSize: "11px",
+                      borderRadius: RAD_SM,
+                      transition: SMOOTH,
+                      "& input": { py: "3px", px: "7px", fontSize: "11px", textAlign: "center" },
+                      "&.Mui-focused fieldset": { borderColor: "#ea580c" },
+                    },
+                  }}
+                />
+              </Stack>
 
-            <Stack direction="row" spacing={0.6} alignItems="center" sx={{ ml: { sm: "auto" } }}>
-              <Percent sx={{ fontSize: 13, color: "#ea580c" }} />
-              <Typography sx={{ fontSize: "10.5px", fontWeight: 700, color: "#475569" }}>Fee Hike %:</Typography>
-              <TextField
-                size="small"
-                type="number"
-                value={percentageHike}
-                onChange={(e) => setPercentageHike(e.target.value)}
-                inputProps={{ min: -50, max: 200, step: 1 }}
-                sx={{
-                  width: 68,
-                  "& .MuiOutlinedInput-root": {
-                    height: 27,
-                    fontSize: "11px",
-                    borderRadius: "5px",
-                    "& input": { py: "3px", px: "7px", fontSize: "11px", textAlign: "center" },
-                  },
-                }}
-              />
+              <Stack direction="row" spacing={0.5}>
+                {HIKE_PRESETS.map((p) => {
+                  const active = hikeNum === p && percentageHike !== "";
+                  return (
+                    <Chip
+                      key={p}
+                      size="small"
+                      label={p === 0 ? "No hike" : `+${p}%`}
+                      onClick={() => setPercentageHike(String(p))}
+                      sx={{
+                        height: 21,
+                        fontSize: "10px",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                        borderRadius: RAD_SM,
+                        bgcolor: active ? "#ea580c" : "#fff7ed",
+                        color: active ? "#fff" : "#c2410c",
+                        border: "1px solid #fdba74",
+                      }}
+                    />
+                  );
+                })}
+              </Stack>
+
+              <Box sx={{ ml: { md: "auto" }, display: "flex", alignItems: "center", gap: 0.6 }}>
+                <FormControlLabel
+                  control={
+                    <Switch
+                      size="small"
+                      checked={overwriteExisting}
+                      onChange={(e) => setOverwriteExisting(e.target.checked)}
+                      color="warning"
+                    />
+                  }
+                  label={<Typography sx={{ fontSize: "10.5px", fontWeight: 700, color: "#475569" }}>Overwrite Existing</Typography>}
+                  sx={{ m: 0 }}
+                />
+                <Chip
+                  size="small"
+                  label={overwriteExisting ? "Existing items replace honge" : "Safe: existing skip honge"}
+                  sx={{
+                    height: 20,
+                    fontSize: "9.6px",
+                    fontWeight: 700,
+                    borderRadius: RAD_SM,
+                    bgcolor: overwriteExisting ? "#fee2e2" : "#dcfce7",
+                    color: overwriteExisting ? "#b91c1c" : "#15803d",
+                    border: `1px solid ${overwriteExisting ? "#fca5a5" : "#86efac"}`,
+                  }}
+                />
+              </Box>
             </Stack>
-
-            <FormControlLabel
-              control={<Switch size="small" checked={overwriteExisting} onChange={(e) => setOverwriteExisting(e.target.checked)} />}
-              label={<Typography sx={{ fontSize: "10.5px", fontWeight: 700, color: "#475569" }}>Overwrite Existing</Typography>}
-              sx={{ m: 0 }}
-            />
-          </Stack>
-
-          {sameSession && (
-            <Alert severity="warning" sx={{ mt: 1.3, py: 0.3, fontSize: "11px", borderRadius: "6px" }}>
-              From Session and To Session must be different.
-            </Alert>
-          )}
+          </Box>
         </Box>
       </Card>
 
-      {/* ═══ 3. LIVE DB SESSION PREVIEW CARDS ═══ */}
+      {/* ═══ 3. LIVE DB SESSION PREVIEW ═══ */}
       {fromSession && toSession && !sameSession && (
         <Card
           elevation={0}
           sx={{
-            mb: 1.6,
-            p: 1.6,
-            borderRadius: "8px",
+            mb: 1.4,
+            p: 1.5,
+            borderRadius: RAD,
             border: "1px solid #c7d2fe",
             background: "linear-gradient(135deg, #ffffff 0%, #f5f3ff 55%, #ecfeff 100%)",
-            boxShadow: "0 4px 16px rgba(79,70,229,0.06)",
+            boxShadow: "0 3px 14px rgba(79,70,229,0.06)",
           }}
         >
-          <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={0.8} sx={{ mb: 1.2 }}>
+          <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={0.8} sx={{ mb: 1.1 }}>
             <Stack direction="row" spacing={0.8} alignItems="center">
-              <Chip size="small" label={fromSession} sx={{ height: 22, fontSize: "10.5px", fontWeight: 800, bgcolor: "#eef2ff", color: "#4338ca" }} />
+              <Chip size="small" label={fromSession} sx={{ height: 21, fontSize: "10.4px", fontWeight: 800, borderRadius: "2px", bgcolor: "#eef2ff", color: "#4338ca" }} />
               <ArrowForward sx={{ fontSize: 15, color: "#ec4899" }} />
-              <Chip size="small" label={toSession} sx={{ height: 22, fontSize: "10.5px", fontWeight: 800, bgcolor: "#dcfce7", color: "#15803d" }} />
-              <Typography sx={{ fontSize: "11px", fontWeight: 800, color: "#1e293b" }}>
+              <Chip size="small" label={toSession} sx={{ height: 21, fontSize: "10.4px", fontWeight: 800, borderRadius: "2px", bgcolor: "#dcfce7", color: "#15803d" }} />
+              <Typography sx={{ fontSize: "10.8px", fontWeight: 800, color: "#1e293b" }}>
                 Live Structure Preview
               </Typography>
+              {hikeNum !== 0 && (
+                <Chip
+                  size="small"
+                  label={`${hikeNum > 0 ? "+" : ""}${hikeNum}% hike`}
+                  sx={{ height: 19, fontSize: "9.6px", fontWeight: 800, borderRadius: "2px", bgcolor: "#ffedd5", color: "#c2410c" }}
+                />
+              )}
             </Stack>
             {preview?.source?.classes?.length > 0 && (
               <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
                 {preview.source.classes.slice(0, 8).map((cls) => (
-                  <Chip key={cls} size="small" label={cls} sx={{ height: 19, fontSize: "9.8px", fontWeight: 700, bgcolor: "#f3e8ff", color: "#7e22ce" }} />
+                  <Chip key={cls} size="small" label={cls} sx={{ height: 18, fontSize: "9.6px", fontWeight: 700, borderRadius: "2px", bgcolor: "#f3e8ff", color: "#7e22ce" }} />
                 ))}
                 {preview.source.classes.length > 8 && (
-                  <Chip size="small" label={`+${preview.source.classes.length - 8} more`} sx={{ height: 19, fontSize: "9.8px", fontWeight: 700, bgcolor: "#f1f5f9", color: "#475569" }} />
+                  <Chip size="small" label={`+${preview.source.classes.length - 8} more`} sx={{ height: 18, fontSize: "9.6px", fontWeight: 700, borderRadius: "2px", bgcolor: "#f1f5f9", color: "#475569" }} />
                 )}
               </Stack>
             )}
           </Stack>
 
           {promoteStructurePreviewLoading ? (
-            <Stack direction="row" spacing={1} alignItems="center" sx={{ py: 1.5 }}>
-              <CircularProgress size={18} />
-              <Typography sx={{ fontSize: "11px", color: "#64748b" }}>Scanning source &amp; target sessions...</Typography>
-            </Stack>
+            <Box sx={{ py: 1.2 }}>
+              <Typography sx={{ fontSize: "10.8px", color: "#64748b", mb: 0.6 }}>
+                Scanning source &amp; target sessions...
+              </Typography>
+              <LinearProgress sx={{ height: 3, borderRadius: "2px" }} />
+            </Box>
           ) : preview ? (
             <>
-              <Grid container spacing={1.2}>
+              <Grid container spacing={1.1}>
                 <Grid item xs={12} sm={4}>
-                  <Box sx={{ p: 1.25, borderRadius: "7px", bgcolor: "#fff", border: "1px solid #bae6fd", borderTop: "3px solid #0284c7" }}>
-                    <Stack direction="row" justifyContent="space-between" alignItems="center">
-                      <Stack direction="row" spacing={0.6} alignItems="center">
-                        <CalendarMonth sx={{ fontSize: 16, color: "#0284c7" }} />
-                        <Typography sx={{ fontSize: "11px", fontWeight: 800, color: "#0c4a6e" }}>Fee Terms</Typography>
-                      </Stack>
-                      <Chip size="small" label={includeTerms ? "Included" : "Skipped"} sx={{ height: 18, fontSize: "9.5px", fontWeight: 700, bgcolor: includeTerms ? "#e0f2fe" : "#f1f5f9", color: includeTerms ? "#0369a1" : "#64748b" }} />
-                    </Stack>
-                    <Typography sx={{ fontSize: "15px", fontWeight: 800, color: "#0284c7", mt: 0.5 }}>
-                      {preview.source.termsCount} <Box component="span" sx={{ fontSize: "10.5px", fontWeight: 600, color: "#64748b" }}>in {fromSession}</Box>
-                    </Typography>
-                    <Typography sx={{ fontSize: "10px", color: "#64748b" }}>
-                      Target ({toSession}) currently has: <b>{preview.target.termsCount}</b>
-                    </Typography>
-                  </Box>
+                  <PreviewTile
+                    icon={<CalendarMonth sx={{ fontSize: 16 }} />}
+                    title="Fee Terms"
+                    included={includeTerms}
+                    count={preview.source.termsCount}
+                    targetCount={preview.target.termsCount}
+                    fromSession={fromSession}
+                    toSession={toSession}
+                    color="#0284c7"
+                    tint="#f0f9ff"
+                    border="#bae6fd"
+                    chipBg="#e0f2fe"
+                    chipColor="#0369a1"
+                  />
                 </Grid>
-
                 <Grid item xs={12} sm={4}>
-                  <Box sx={{ p: 1.25, borderRadius: "7px", bgcolor: "#fff", border: "1px solid #ddd6fe", borderTop: "3px solid #7c3aed" }}>
-                    <Stack direction="row" justifyContent="space-between" alignItems="center">
-                      <Stack direction="row" spacing={0.6} alignItems="center">
-                        <Layers sx={{ fontSize: 16, color: "#7c3aed" }} />
-                        <Typography sx={{ fontSize: "11px", fontWeight: 800, color: "#4c1d95" }}>Fee Groups</Typography>
-                      </Stack>
-                      <Chip size="small" label={includeGroups ? "Included" : "Skipped"} sx={{ height: 18, fontSize: "9.5px", fontWeight: 700, bgcolor: includeGroups ? "#f3e8ff" : "#f1f5f9", color: includeGroups ? "#7e22ce" : "#64748b" }} />
-                    </Stack>
-                    <Typography sx={{ fontSize: "15px", fontWeight: 800, color: "#7c3aed", mt: 0.5 }}>
-                      {preview.source.groupsCount} <Box component="span" sx={{ fontSize: "10.5px", fontWeight: 600, color: "#64748b" }}>in {fromSession}</Box>
-                    </Typography>
-                    <Typography sx={{ fontSize: "10px", color: "#64748b" }}>
-                      Target ({toSession}) currently has: <b>{preview.target.groupsCount}</b>
-                    </Typography>
-                  </Box>
+                  <PreviewTile
+                    icon={<Layers sx={{ fontSize: 16 }} />}
+                    title="Fee Groups"
+                    included={includeGroups}
+                    count={preview.source.groupsCount}
+                    targetCount={preview.target.groupsCount}
+                    fromSession={fromSession}
+                    toSession={toSession}
+                    color="#7c3aed"
+                    tint="#faf5ff"
+                    border="#ddd6fe"
+                    chipBg="#f3e8ff"
+                    chipColor="#7e22ce"
+                  />
                 </Grid>
-
                 <Grid item xs={12} sm={4}>
-                  <Box sx={{ p: 1.25, borderRadius: "7px", bgcolor: "#fff", border: "1px solid #a7f3d0", borderTop: "3px solid #059669" }}>
-                    <Stack direction="row" justifyContent="space-between" alignItems="center">
-                      <Stack direction="row" spacing={0.6} alignItems="center">
-                        <TableChart sx={{ fontSize: 16, color: "#059669" }} />
-                        <Typography sx={{ fontSize: "11px", fontWeight: 800, color: "#064e3b" }}>Class Schedules</Typography>
-                      </Stack>
-                      <Chip size="small" label={includeSchedules ? "Included" : "Skipped"} sx={{ height: 18, fontSize: "9.5px", fontWeight: 700, bgcolor: includeSchedules ? "#dcfce7" : "#f1f5f9", color: includeSchedules ? "#15803d" : "#64748b" }} />
-                    </Stack>
-                    <Typography sx={{ fontSize: "15px", fontWeight: 800, color: "#059669", mt: 0.5 }}>
-                      {preview.source.schedulesCount} <Box component="span" sx={{ fontSize: "10.5px", fontWeight: 600, color: "#64748b" }}>in {fromSession}</Box>
-                    </Typography>
-                    <Typography sx={{ fontSize: "10px", color: "#64748b" }}>
-                      Target ({toSession}) currently has: <b>{preview.target.schedulesCount}</b>
-                    </Typography>
-                  </Box>
+                  <PreviewTile
+                    icon={<TableChart sx={{ fontSize: 16 }} />}
+                    title="Class Schedules"
+                    included={includeSchedules}
+                    count={preview.source.schedulesCount}
+                    targetCount={preview.target.schedulesCount}
+                    fromSession={fromSession}
+                    toSession={toSession}
+                    color="#059669"
+                    tint="#f0fdf4"
+                    border="#a7f3d0"
+                    chipBg="#dcfce7"
+                    chipColor="#15803d"
+                  />
                 </Grid>
               </Grid>
 
               {sourceTotal === 0 && (
-                <Alert severity="info" sx={{ mt: 1.2, py: 0.3, fontSize: "10.8px", borderRadius: "6px" }}>
-                  No active Fee Terms, Fee Groups, or Class Schedules found in <b>{fromSession}</b>. Create fee setup in {fromSession} first to promote it.
+                <Alert severity="info" sx={{ mt: 1.1, py: 0.2, fontSize: "10.6px", borderRadius: RAD_SM }}>
+                  <b>{fromSession}</b> me koi active Fee Term, Fee Group ya Class Schedule nahi mila. Promote karne se pehle {fromSession} me fee setup banayein.
                 </Alert>
               )}
             </>
@@ -478,21 +715,21 @@ export default function PromoteStructure() {
         </Card>
       )}
 
-      {/* ═══ 4. PROMOTION HISTORY AUDIT TABLE ═══ */}
+      {/* ═══ 4. PROMOTION HISTORY ═══ */}
       <Card
         elevation={0}
         sx={{
-          borderRadius: "8px",
+          borderRadius: RAD,
           border: "1px solid #e2e8f0",
           overflow: "hidden",
           bgcolor: "#fff",
-          boxShadow: "0 4px 18px rgba(15,23,42,0.05)",
+          boxShadow: "0 4px 16px rgba(15,23,42,0.05)",
         }}
       >
         <Box
           sx={{
-            px: 1.8,
-            py: 0.9,
+            px: 1.6,
+            py: 0.85,
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
@@ -502,86 +739,107 @@ export default function PromoteStructure() {
         >
           <Stack direction="row" spacing={0.8} alignItems="center">
             <History sx={{ fontSize: 16 }} />
-            <Typography sx={{ fontSize: "12px", fontWeight: 800, letterSpacing: "0.02em" }}>
+            <Typography sx={{ fontSize: "11.5px", fontWeight: 800, letterSpacing: "0.03em" }}>
               Fee Structure Promotion History
             </Typography>
           </Stack>
           <Chip
             size="small"
-            label={`${promoteStructureHistory.length} record(s)`}
-            sx={{ height: 19, fontSize: "9.8px", fontWeight: 700, bgcolor: "rgba(255,255,255,0.20)", color: "#fff" }}
+            label={`${historyRows.length} record(s)`}
+            sx={{ height: 19, fontSize: "9.6px", fontWeight: 700, borderRadius: "2px", bgcolor: "rgba(255,255,255,0.20)", color: "#fff" }}
           />
         </Box>
 
-        <TableContainer sx={{ maxHeight: 380 }}>
+        {promoteStructureHistoryLoading && <LinearProgress sx={{ height: 2 }} />}
+
+        <TableContainer sx={{ maxHeight: 380, ...scrollbarSx }}>
           <Table size="small" stickyHeader>
             <TableHead>
               <TableRow
                 sx={{
                   "& th": {
-                    fontSize: "10.4px",
+                    fontSize: "10px",
                     fontWeight: 800,
-                    bgcolor: "#f8fafc",
+                    background: "linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%)",
                     color: "#334155",
                     py: 0.8,
                     whiteSpace: "nowrap",
-                    borderBottom: "1px solid #e2e8f0",
+                    borderBottom: "2px solid #c7d2fe",
                   },
                 }}
               >
                 <TableCell>S.No</TableCell>
                 <TableCell>From Session</TableCell>
                 <TableCell>To Session</TableCell>
-                <TableCell align="center">Fee Terms</TableCell>
-                <TableCell align="center">Fee Groups</TableCell>
-                <TableCell align="center">Schedules</TableCell>
-                <TableCell align="center">Hike %</TableCell>
+                <TableCell align="center" sx={{ color: "#0369a1 !important" }}>Fee Terms</TableCell>
+                <TableCell align="center" sx={{ color: "#7e22ce !important" }}>Fee Groups</TableCell>
+                <TableCell align="center" sx={{ color: "#0f766e !important" }}>Schedules</TableCell>
+                <TableCell align="center" sx={{ color: "#c2410c !important" }}>Hike %</TableCell>
                 <TableCell>Promoted By</TableCell>
                 <TableCell>Date</TableCell>
                 <TableCell align="center">Status</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
-              {promoteStructureHistoryLoading ? (
+              {promoteStructureHistoryLoading && historyRows.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={10} align="center" sx={{ py: 4 }}>
                     <CircularProgress size={20} />
                   </TableCell>
                 </TableRow>
-              ) : promoteStructureHistory.length === 0 ? (
+              ) : historyRows.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={10} align="center" sx={{ py: 4.5 }}>
-                    <Inbox sx={{ fontSize: 32, color: "#cbd5e1", mb: 0.4 }} />
-                    <Typography sx={{ fontSize: "11px", color: "#94a3b8", fontWeight: 600 }}>
-                      No fee structure promotions recorded yet
+                    <Box
+                      sx={{
+                        width: 44,
+                        height: 44,
+                        mx: "auto",
+                        mb: 0.8,
+                        borderRadius: RAD,
+                        background: "linear-gradient(135deg, #eef2ff, #fff7ed)",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                      }}
+                    >
+                      <Inbox sx={{ fontSize: 24, color: "#6366f1" }} />
+                    </Box>
+                    <Typography sx={{ fontSize: "11px", color: "#64748b", fontWeight: 700 }}>
+                      Abhi tak koi fee structure promotion record nahi hai
+                    </Typography>
+                    <Typography sx={{ fontSize: "10px", color: "#94a3b8", mt: 0.2 }}>
+                      Upar se sessions chunkar Submit karein.
                     </Typography>
                   </TableCell>
                 </TableRow>
               ) : (
-                promoteStructureHistory.map((row, idx) => (
+                historyRows.map((row, idx) => (
                   <TableRow
                     key={row._id}
                     hover
                     sx={{
                       bgcolor: idx % 2 === 1 ? "#fafbff" : "#fff",
-                      "& td": { fontSize: "10.6px", py: 0.65, whiteSpace: "nowrap", borderBottom: "1px solid #f1f5f9" },
+                      "&:hover": { bgcolor: "#f1f5ff" },
+                      "& td": { fontSize: "10.4px", py: 0.6, whiteSpace: "nowrap", borderBottom: "1px solid #f1f5f9" },
+                      "& td:first-of-type": { borderLeft: "3px solid #34d399" },
                     }}
                   >
                     <TableCell sx={{ color: "#64748b", fontWeight: 700 }}>{idx + 1}</TableCell>
                     <TableCell>
-                      <Chip size="small" icon={<DateRange sx={{ fontSize: "12px !important" }} />} label={row.fromSession} sx={{ height: 20, fontSize: "10px", fontWeight: 700, bgcolor: "#eef2ff", color: "#4338ca" }} />
+                      <Chip size="small" icon={<DateRange sx={{ fontSize: "12px !important" }} />} label={row.fromSession} sx={{ height: 19, fontSize: "9.8px", fontWeight: 700, borderRadius: "2px", bgcolor: "#eef2ff", color: "#4338ca" }} />
                     </TableCell>
                     <TableCell>
-                      <Chip size="small" icon={<DateRange sx={{ fontSize: "12px !important" }} />} label={row.toSession} sx={{ height: 20, fontSize: "10px", fontWeight: 700, bgcolor: "#dcfce7", color: "#15803d" }} />
+                      <Chip size="small" icon={<DateRange sx={{ fontSize: "12px !important" }} />} label={row.toSession} sx={{ height: 19, fontSize: "9.8px", fontWeight: 700, borderRadius: "2px", bgcolor: "#dcfce7", color: "#15803d" }} />
                     </TableCell>
                     <TableCell align="center">
-                      <Chip size="small" label={row.termsPromoted ?? 0} sx={{ height: 19, fontSize: "10px", fontWeight: 700, bgcolor: "#e0f2fe", color: "#0369a1" }} />
+                      <Chip size="small" label={row.termsPromoted ?? 0} sx={{ height: 18, fontSize: "9.8px", fontWeight: 700, borderRadius: "2px", bgcolor: "#e0f2fe", color: "#0369a1" }} />
                     </TableCell>
                     <TableCell align="center">
-                      <Chip size="small" label={row.groupsPromoted ?? 0} sx={{ height: 19, fontSize: "10px", fontWeight: 700, bgcolor: "#f3e8ff", color: "#7e22ce" }} />
+                      <Chip size="small" label={row.groupsPromoted ?? 0} sx={{ height: 18, fontSize: "9.8px", fontWeight: 700, borderRadius: "2px", bgcolor: "#f3e8ff", color: "#7e22ce" }} />
                     </TableCell>
                     <TableCell align="center">
-                      <Chip size="small" label={row.schedulesPromoted ?? 0} sx={{ height: 19, fontSize: "10px", fontWeight: 700, bgcolor: "#ccfbf1", color: "#0f766e" }} />
+                      <Chip size="small" label={row.schedulesPromoted ?? 0} sx={{ height: 18, fontSize: "9.8px", fontWeight: 700, borderRadius: "2px", bgcolor: "#ccfbf1", color: "#0f766e" }} />
                     </TableCell>
                     <TableCell align="center" sx={{ fontWeight: 700, color: Number(row.percentageHike) ? "#ea580c" : "#64748b" }}>
                       {Number(row.percentageHike || 0)}%
@@ -593,7 +851,7 @@ export default function PromoteStructure() {
                         size="small"
                         icon={<CheckCircleOutline sx={{ fontSize: "12px !important", color: "#15803d !important" }} />}
                         label={row.status || "Applied"}
-                        sx={{ height: 20, fontSize: "9.8px", fontWeight: 800, bgcolor: "#dcfce7", color: "#15803d" }}
+                        sx={{ height: 19, fontSize: "9.6px", fontWeight: 800, borderRadius: "2px", bgcolor: "#dcfce7", color: "#15803d" }}
                       />
                     </TableCell>
                   </TableRow>
@@ -605,31 +863,39 @@ export default function PromoteStructure() {
       </Card>
 
       {/* ═══ CONFIRMATION DIALOG ═══ */}
-      <Dialog open={confirmOpen} onClose={() => setConfirmOpen(false)} maxWidth="xs" fullWidth PaperProps={{ sx: { borderRadius: "10px", overflow: "hidden" } }}>
+      <Dialog open={confirmOpen} onClose={() => setConfirmOpen(false)} maxWidth="xs" fullWidth PaperProps={{ sx: { borderRadius: RAD, overflow: "hidden" } }}>
         <Box sx={{ height: 4, background: "linear-gradient(90deg, #f97316, #ec4899, #7c3aed)" }} />
-        <DialogTitle sx={{ py: 1.1, px: 2, display: "flex", alignItems: "center", justifyContent: "space-between", bgcolor: "#fafbff", borderBottom: "1px solid #e2e8f0" }}>
+        <DialogTitle sx={{ py: 1, px: 2, display: "flex", alignItems: "center", justifyContent: "space-between", bgcolor: "#fafbff", borderBottom: "1px solid #e2e8f0" }}>
           <Stack direction="row" spacing={0.8} alignItems="center">
             <WarningAmber sx={{ fontSize: 18, color: "#ea580c" }} />
-            <Typography sx={{ fontSize: "12.5px", fontWeight: 800 }}>Confirm Fee Structure Promotion</Typography>
+            <Typography sx={{ fontSize: "12.3px", fontWeight: 800 }}>Confirm Fee Structure Promotion</Typography>
           </Stack>
           <IconButton size="small" onClick={() => setConfirmOpen(false)}><Close sx={{ fontSize: 16 }} /></IconButton>
         </DialogTitle>
         <DialogContent sx={{ p: 2 }}>
-          <Stack spacing={1.1} sx={{ fontSize: "11.2px", color: "#334155" }}>
-            <Typography sx={{ fontSize: "11.5px" }}>
-              Promote active fee structure from <b>{fromSession}</b> → <b>{toSession}</b>?
-            </Typography>
-            <Box sx={{ p: 1.2, borderRadius: "6px", bgcolor: "#f8fafc", border: "1px solid #e2e8f0", fontSize: "10.8px", lineHeight: 1.7 }}>
-              <div>• <b>Fee Terms:</b> {includeTerms ? `${preview?.source?.termsCount ?? 0} term(s) (dates auto-shifted)` : "Excluded"}</div>
-              <div>• <b>Fee Groups:</b> {includeGroups ? `${preview?.source?.groupsCount ?? 0} group(s)` : "Excluded"}</div>
-              <div>• <b>Class Schedules:</b> {includeSchedules ? `${preview?.source?.schedulesCount ?? 0} schedule(s)` : "Excluded"}</div>
-              <div>• <b>Fee Hike:</b> {Number(percentageHike || 0)}%</div>
+          <Stack spacing={1.1} sx={{ pt: 1 }}>
+            <Stack direction="row" spacing={0.8} alignItems="center" flexWrap="wrap" useFlexGap>
+              <Typography sx={{ fontSize: "11.2px" }}>Active fee structure promote hoga:</Typography>
+              <Chip size="small" label={fromSession} sx={{ height: 20, fontSize: "10px", fontWeight: 800, borderRadius: "2px", bgcolor: "#eef2ff", color: "#4338ca" }} />
+              <ArrowForward sx={{ fontSize: 14, color: "#ec4899" }} />
+              <Chip size="small" label={toSession} sx={{ height: 20, fontSize: "10px", fontWeight: 800, borderRadius: "2px", bgcolor: "#dcfce7", color: "#15803d" }} />
+            </Stack>
+            <Box sx={{ p: 1.2, borderRadius: RAD_SM, bgcolor: "#f8fafc", border: "1px solid #e2e8f0", fontSize: "10.8px", lineHeight: 1.8, color: "#334155" }}>
+              <div>• <b style={{ color: "#0284c7" }}>Fee Terms:</b> {includeTerms ? `${preview?.source?.termsCount ?? 0} term(s) (dates auto-shifted)` : "Excluded"}</div>
+              <div>• <b style={{ color: "#7c3aed" }}>Fee Groups:</b> {includeGroups ? `${preview?.source?.groupsCount ?? 0} group(s)` : "Excluded"}</div>
+              <div>• <b style={{ color: "#059669" }}>Class Schedules:</b> {includeSchedules ? `${preview?.source?.schedulesCount ?? 0} schedule(s)` : "Excluded"}</div>
+              <div>• <b style={{ color: "#ea580c" }}>Fee Hike:</b> {hikeNum}%</div>
               <div>• <b>Existing in {toSession}:</b> {overwriteExisting ? "Overwrite existing items" : "Skip existing items (safe)"}</div>
             </Box>
+            {overwriteExisting && (
+              <Alert severity="warning" sx={{ py: 0.2, fontSize: "10.6px", borderRadius: RAD_SM }}>
+                Overwrite ON hai — {toSession} ke maujooda items replace ho jayenge.
+              </Alert>
+            )}
           </Stack>
         </DialogContent>
-        <DialogActions sx={{ px: 2, py: 1.1, bgcolor: "#fafbff", borderTop: "1px solid #e2e8f0" }}>
-          <Button size="small" onClick={() => setConfirmOpen(false)} sx={{ fontSize: "11px", textTransform: "none" }}>Cancel</Button>
+        <DialogActions sx={{ px: 2, py: 1, bgcolor: "#fafbff", borderTop: "1px solid #e2e8f0" }}>
+          <Button size="small" onClick={() => setConfirmOpen(false)} sx={{ fontSize: "10.8px", textTransform: "none", borderRadius: RAD_SM }}>Cancel</Button>
           <Button
             size="small"
             variant="contained"
@@ -637,10 +903,12 @@ export default function PromoteStructure() {
             onClick={handleExecutePromote}
             startIcon={promoteStructureRunning ? <CircularProgress size={12} color="inherit" /> : <RocketLaunch sx={{ fontSize: 14 }} />}
             sx={{
-              fontSize: "11px",
+              fontSize: "10.8px",
               fontWeight: 800,
               textTransform: "none",
+              borderRadius: RAD_SM,
               background: "linear-gradient(135deg, #f97316, #ea580c)",
+              boxShadow: "0 3px 10px rgba(249,115,22,0.32)",
             }}
           >
             {promoteStructureRunning ? "Promoting..." : "Confirm & Promote"}
@@ -659,7 +927,7 @@ export default function PromoteStructure() {
           severity={error ? "error" : "success"}
           variant="filled"
           onClose={() => dispatch(clearStudentFeeNotice())}
-          sx={{ fontSize: "11.5px", borderRadius: "6px" }}
+          sx={{ fontSize: "11.2px", borderRadius: RAD_SM }}
         >
           {error || success}
         </Alert>

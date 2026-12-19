@@ -1,105 +1,559 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Grid, InputAdornment, MenuItem, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from "@mui/material";
-import { Add, CheckCircle, Delete, Edit, EmojiEvents, Groups, ListAlt, Refresh, Search, SportsSoccer } from "@mui/icons-material";
+import { ProfileThemeProvider, shellSx, accents } from "./shared";
 import { useDispatch, useSelector } from "react-redux";
-import { clearStudentProfileNotice, createStudentProfile, deleteStudentProfile, fetchProfileStudents, fetchStudentProfile, updateStudentProfile } from "../../../state/studentProfileSlice";
-import { accents, ActionIcon, ConfirmDialog, EmptyRow, findStudent, FormText, Notice, PageCard, rowIn, SelectField, SnoCell, StatCard, StatusChip, StudentAvatar, studentLabel, TableWrap, TagChip, tagColor } from "./shared";
+import {
+  Alert,
+  Box,
+  Button,
+  Checkbox,
+  Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  FormControl,
+  FormControlLabel,
+  MenuItem,
+  Pagination,
+  Paper,
+  Radio,
+  Select,
+  Snackbar,
+  Stack,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TextField,
+  Typography,
+} from "@mui/material";
+import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
+import GroupIcon from "@mui/icons-material/Group";
+import SettingsIcon from "@mui/icons-material/Settings";
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
+import PrintOutlinedIcon from "@mui/icons-material/PrintOutlined";
+import CloseIcon from "@mui/icons-material/Close";
+import IconButton from "@mui/material/IconButton";
+import {
+  clearStudentProfileNotice,
+  createStudentProfile,
+  fetchProfileStudents,
+  fetchStudentProfile,
+  updateStudentProfile,
+} from "../../../state/studentProfileSlice";
 
-const emptyForm = { studentId: "", studentName: "", className: "", section: "", game: "", eventDate: "", scores: "", achievement: "", coachRemark: "", status: "Active" };
-
-export default function SportsProfile() {
+function SportsProfileInner() {
   const dispatch = useDispatch();
-  const { byResource, students, loading, saving, error, success } = useSelector((state) => state.studentProfile);
-  const records = byResource["sports-profile"] || [];
-  const games = useMemo(() => (byResource["sports-setup"] || []).filter((r) => r.data?.category === "game" && r.status !== "Inactive"), [byResource]);
-  const [open, setOpen] = useState(false);
-  const [editing, setEditing] = useState(null);
-  const [deleting, setDeleting] = useState(null);
-  const [form, setForm] = useState(emptyForm);
-  const [search, setSearch] = useState("");
+  const {
+    byResource,
+    students = [],
+    studentsMeta = {},
+    studentsPagination = {},
+    loading,
+    saving,
+    error,
+    success,
+  } = useSelector((state) => state.studentProfile || {});
+
+  const classes = Array.isArray(studentsMeta.classes) ? studentsMeta.classes : [];
+  const sections = Array.isArray(studentsMeta.sections) ? studentsMeta.sections : [];
+  const setupRecords = Array.isArray(byResource?.["sports-setup"]) ? byResource["sports-setup"] : [];
+  const profileRecords = Array.isArray(byResource?.["sports-profile"]) ? byResource["sports-profile"] : [];
+
+  const games = useMemo(
+    () =>
+      setupRecords
+        .filter((r) => (r.data?.category === "game" || !r.data?.category) && r.status !== "Inactive")
+        .map((r) => r.data?.name || r.data?.title || "")
+        .filter(Boolean),
+    [setupRecords]
+  );
+
+  // Filters
+  const [classId, setClassId] = useState("");
+  const [section, setSection] = useState("");
+  const [gameFilter, setGameFilter] = useState("");
+  const [loaded, setLoaded] = useState(false);
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(25);
+
+  // Modals
+  const [sportsModal, setSportsModal] = useState({ open: false, student: null, selected: [], primary: "" });
+  const [assessModal, setAssessModal] = useState({ open: false, student: null, record: null, score: "", remark: "" });
+  const [toast, setToast] = useState({ open: false, severity: "success", text: "" });
 
   useEffect(() => {
-    dispatch(fetchStudentProfile({ resource: "sports-profile" }));
+    dispatch(fetchProfileStudents({ page: 1, limit: 25 }));
     dispatch(fetchStudentProfile({ resource: "sports-setup" }));
-    dispatch(fetchProfileStudents());
+    dispatch(fetchStudentProfile({ resource: "sports-profile" }));
   }, [dispatch]);
 
-  const filtered = useMemo(() => records.filter((r) => !search || `${r.data?.studentName || ""} ${r.data?.game || ""}`.toLowerCase().includes(search.toLowerCase())), [records, search]);
+  useEffect(() => {
+    if (loaded) {
+      dispatch(fetchProfileStudents({ classId, section, page, limit }));
+    }
+  }, [dispatch, loaded, classId, section, page, limit]);
 
-  const openAdd = () => { setEditing(null); setForm(emptyForm); setOpen(true); };
-  const openEdit = (record) => { setEditing(record); setForm({ ...emptyForm, ...(record.data || {}), status: record.status || "Active" }); setOpen(true); };
-  const pickStudent = (id) => { const s = students.find((x) => x.id === id); setForm({ ...form, studentId: id, studentName: s?.name || "", className: s?.className || "", section: s?.section || "" }); };
-  const save = () => {
-    const payload = { ...form, eventDate: form.eventDate || new Date().toISOString().slice(0, 10) };
-    if (editing) dispatch(updateStudentProfile({ resource: "sports-profile", id: editing._id, data: payload }));
-    else dispatch(createStudentProfile({ resource: "sports-profile", data: payload }));
-    setOpen(false);
+  useEffect(() => {
+    if (success) {
+      setToast({ open: true, severity: "success", text: success });
+      setSportsModal({ open: false, student: null, selected: [], primary: "" });
+      setAssessModal({ open: false, student: null, record: null, score: "", remark: "" });
+      dispatch(clearStudentProfileNotice());
+      dispatch(fetchStudentProfile({ resource: "sports-profile" }));
+    }
+  }, [success, dispatch]);
+
+  useEffect(() => {
+    if (error) {
+      setToast({ open: true, severity: "error", text: error });
+      dispatch(clearStudentProfileNotice());
+    }
+  }, [error, dispatch]);
+
+  const handleLoadStudents = (e) => {
+    if (e) e.preventDefault();
+    setPage(1);
+    setLoaded(true);
+    dispatch(fetchProfileStudents({ classId, section, page: 1, limit }));
   };
-  const confirmDelete = () => { dispatch(deleteStudentProfile({ resource: "sports-profile", id: deleting._id })); setDeleting(null); };
+
+  const getStudentSportsRecord = (stuId) =>
+    profileRecords.find((r) => String(r.student) === String(stuId) || String(r.data?.studentId) === String(stuId));
+
+  const visibleStudents = useMemo(() => {
+    if (!loaded) return [];
+    if (!gameFilter) return students;
+    return students.filter((s) => {
+      const rec = getStudentSportsRecord(s.id);
+      return rec?.data?.primaryGame === gameFilter || rec?.data?.games?.includes(gameFilter);
+    });
+  }, [loaded, students, gameFilter, profileRecords]);
+
+  const openSelectSports = (stu) => {
+    const rec = getStudentSportsRecord(stu.id);
+    setSportsModal({
+      open: true,
+      student: stu,
+      selected: Array.isArray(rec?.data?.games) ? rec.data.games : [],
+      primary: rec?.data?.primaryGame || "",
+    });
+  };
+
+  const toggleGame = (game) => {
+    setSportsModal((prev) => {
+      const exists = prev.selected.includes(game);
+      const nextSelected = exists ? prev.selected.filter((g) => g !== game) : [...prev.selected, game];
+      const nextPrimary =
+        prev.primary === game && exists ? nextSelected[0] || "" : prev.primary || nextSelected[0] || "";
+      return { ...prev, selected: nextSelected, primary: nextPrimary };
+    });
+  };
+
+  const saveStudentSports = () => {
+    const stu = sportsModal.student;
+    if (!stu) return;
+    const existing = getStudentSportsRecord(stu.id);
+    const payload = {
+      student: stu.id,
+      status: "Active",
+      data: {
+        ...(existing?.data || {}),
+        studentId: stu.id,
+        studentName: stu.name,
+        className: stu.className,
+        section: stu.section,
+        games: sportsModal.selected,
+        primaryGame: sportsModal.primary || sportsModal.selected[0] || "",
+      },
+    };
+    if (existing) {
+      dispatch(updateStudentProfile({ resource: "sports-profile", id: existing._id, data: payload }));
+    } else {
+      dispatch(createStudentProfile({ resource: "sports-profile", data: payload }));
+    }
+  };
+
+  const openAssess = (stu) => {
+    const rec = getStudentSportsRecord(stu.id);
+    setAssessModal({
+      open: true,
+      student: stu,
+      record: rec,
+      score: rec?.data?.scores || "",
+      remark: rec?.data?.coachRemark || "",
+    });
+  };
+
+  const saveAssessment = () => {
+    const { student, record, score, remark } = assessModal;
+    if (!student || !record) return;
+    dispatch(
+      updateStudentProfile({
+        resource: "sports-profile",
+        id: record._id,
+        data: {
+          data: {
+            ...(record.data || {}),
+            scores: score,
+            coachRemark: remark,
+            assessedAt: new Date().toISOString(),
+          },
+        },
+      })
+    );
+  };
+
+  const printReport = (stu) => {
+    const rec = getStudentSportsRecord(stu.id);
+    if (!rec) return;
+    const win = window.open("", "_blank", "width=750,height=650");
+    if (!win) return;
+    win.document.write(`
+      <html><head><title>Sports Report - ${stu.name}</title></head>
+      <body style="font-family:Arial,sans-serif;padding:28px;">
+        <h2 style="margin-bottom:4px;">Sports Profile Report</h2>
+        <p><strong>Student:</strong> ${stu.name} (${stu.className} ${stu.section})</p>
+        <p><strong>Primary Sport:</strong> ${rec.data?.primaryGame || "-"}</p>
+        <p><strong>All Games:</strong> ${(rec.data?.games || []).join(", ") || "-"}</p>
+        <p><strong>Score / Rating:</strong> ${rec.data?.scores || "-"}</p>
+        <p><strong>Coach Remark:</strong> ${rec.data?.coachRemark || "-"}</p>
+      </body></html>
+    `);
+    win.document.close();
+    win.print();
+  };
+
+  const totalCount = studentsPagination.total ?? visibleStudents.length;
 
   return (
-    <PageCard
-      title="Sports Profile"
-      subtitle="Student sports participation, scores and achievements"
-      icon={SportsSoccer}
-      accent={accents.sports}
-      actions={<>
-        <TextField size="small" placeholder="Search student / game" value={search} onChange={(e) => setSearch(e.target.value)} sx={{ minWidth: 220 }} InputProps={{ startAdornment: <InputAdornment position="start"><Search fontSize="small" /></InputAdornment> }} />
-        <Button variant="outlined" color="secondary" startIcon={<Refresh />} onClick={() => dispatch(fetchStudentProfile({ resource: "sports-profile" }))}>Refresh</Button>
-        <Button variant="contained" color="cta" startIcon={<Add />} onClick={openAdd}>Add Entry</Button>
-      </>}
+    <Box
+      className="sp-shell" sx={{ ...shellSx(accents.sports), minHeight: "100%" }}
     >
-      <Grid container spacing={2} sx={{ mb: 2.5 }}>
-        <Grid item xs={6} sm={3}><StatCard label="Total Entries" value={records.length} color="#f4512c" icon={ListAlt} delay={0} /></Grid>
-        <Grid item xs={6} sm={3}><StatCard label="Students" value={new Set(records.map((r) => r.data?.studentId || r.data?.studentName)).size} color="#0ea5e9" icon={Groups} delay={70} /></Grid>
-        <Grid item xs={6} sm={3}><StatCard label="Games" value={games.length} color="#14b8a6" icon={EmojiEvents} delay={140} /></Grid>
-        <Grid item xs={6} sm={3}><StatCard label="Verified" value={records.filter((r) => r.status === "Verified").length} color="#16a34a" icon={CheckCircle} delay={210} /></Grid>
-      </Grid>
-      <TableWrap loading={loading}>
-        <Table size="small">
-          <TableHead><TableRow><TableCell>S.No</TableCell><TableCell>Student</TableCell><TableCell>Game</TableCell><TableCell>Date</TableCell><TableCell>Scores</TableCell><TableCell>Achievement</TableCell><TableCell>Status</TableCell><TableCell align="right">Action</TableCell></TableRow></TableHead>
-          <TableBody>
-            {filtered.length ? filtered.map((record, index) => {
-              const d = record.data || {};
-              const student = findStudent(students, record);
-              return (
-                <TableRow key={record._id} hover sx={rowIn(index)}>
-                  <SnoCell n={index + 1} />
-                  <TableCell><Stack direction="row" spacing={1.25} alignItems="center"><StudentAvatar student={student} size={30} /><Box><Typography variant="body2" fontWeight={600} sx={{ color: "text.primary" }}>{d.studentName || student.name}</Typography><Typography variant="caption" color="text.secondary">{[d.className || student.className, d.section || student.section].filter(Boolean).join("-")}</Typography></Box></Stack></TableCell>
-                  <TableCell>{d.game ? <TagChip label={d.game} color={tagColor(d.game)} /> : "-"}</TableCell>
-                  <TableCell sx={{ whiteSpace: "nowrap" }}>{d.eventDate ? new Date(d.eventDate).toLocaleDateString() : "-"}</TableCell>
-                  <TableCell sx={{ maxWidth: 200 }}><Typography variant="body2" noWrap>{d.scores || "-"}</Typography></TableCell>
-                  <TableCell>{d.achievement ? <TagChip label={d.achievement} color="#d97706" /> : "-"}</TableCell>
-                  <TableCell><StatusChip status={record.status} /></TableCell>
-                  <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
-                    <ActionIcon title="Edit" color="primary" onClick={() => openEdit(record)}><Edit fontSize="small" /></ActionIcon>
-                    <ActionIcon title="Delete" color="error" onClick={() => setDeleting(record)}><Delete fontSize="small" /></ActionIcon>
-                  </TableCell>
-                </TableRow>
-              );
-            }) : <EmptyRow colSpan={8} message="No sports entries found" />}
-          </TableBody>
-        </Table>
-      </TableWrap>
-      <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="sm">
-        <DialogTitle>{editing ? "Edit Sports Entry" : "Add Sports Entry"}</DialogTitle>
-        <DialogContent>
-          <SelectField label="Student *" value={form.studentId} onChange={(e) => pickStudent(e.target.value)} sx={{ mt: 1 }}>
-            <MenuItem value="">Select student</MenuItem>
-            {students.map((s) => <MenuItem key={s.id} value={s.id}>{studentLabel(s)}</MenuItem>)}
-          </SelectField>
-          <SelectField label="Game *" value={form.game} onChange={(e) => setForm({ ...form, game: e.target.value })} sx={{ mt: 2 }}>
-            <MenuItem value="">Select game</MenuItem>
-            {games.map((g) => <MenuItem key={g._id} value={g.data?.name}>{g.data?.name}</MenuItem>)}
-          </SelectField>
-          <FormText label="Scores / Performance" field="scores" form={form} setForm={setForm} sx={{ mt: 2 }} placeholder="e.g. 100m - 11.2s, Long jump - 5.8m" />
-          <FormText label="Achievement" field="achievement" form={form} setForm={setForm} sx={{ mt: 2 }} placeholder="e.g. School Champion, Inter-house winner" />
-          <FormText label="Coach Remark" field="coachRemark" form={form} setForm={setForm} multiline minRows={2} sx={{ mt: 2 }} />
+      <Paper
+        elevation={0}
+        sx={{
+          p: { xs: 1.5, md: 2 },
+          borderRadius: "4px",
+          border: "1px solid #e2e8f0", borderTop: "3px solid #f4512c",
+          boxShadow: "0 10px 30px rgba(15, 23, 42, 0.06)",
+          background: "#ffffff",
+        }}
+      >
+        {/* Header */}
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2.5 }}>
+          <EmojiEventsIcon sx={{ color: "#ea580c" }} />
+          <Typography
+            variant="h6"
+            sx={{
+              fontWeight: 800,
+              color: "#1c2541",
+              fontSize: { xs: "1.00rem", md: "1.15rem" },
+            }}
+          >
+            Sports Profile
+          </Typography>
+        </Box>
+
+        {/* Filter Row */}
+        <Box
+          component="form"
+          onSubmit={handleLoadStudents}
+          sx={{
+            display: "flex",
+            flexWrap: "wrap",
+            gap: 1.5,
+            alignItems: "center",
+            mb: loaded ? 2.5 : 0,
+          }}
+        >
+          <FormControl size="small" sx={{ minWidth: { xs: "100%", sm: 165 } }}>
+            <Select displayEmpty value={classId} onChange={(e) => setClassId(e.target.value)} sx={{ borderRadius: "4px", bgcolor: "#f8fafc" }}>
+              <MenuItem value="">Class</MenuItem>
+              {classes.map((c) => <MenuItem key={c._id} value={c._id}>{c.class_text}</MenuItem>)}
+            </Select>
+          </FormControl>
+
+          <FormControl size="small" sx={{ minWidth: { xs: "100%", sm: 135 } }}>
+            <Select displayEmpty value={section} onChange={(e) => setSection(e.target.value)} sx={{ borderRadius: "4px", bgcolor: "#f8fafc" }}>
+              <MenuItem value="">Section</MenuItem>
+              {sections.map((s) => <MenuItem key={s} value={s}>{s}</MenuItem>)}
+            </Select>
+          </FormControl>
+
+          <FormControl size="small" sx={{ minWidth: { xs: "100%", sm: 210 } }}>
+            <Select displayEmpty value={gameFilter} onChange={(e) => setGameFilter(e.target.value)} sx={{ borderRadius: "4px", bgcolor: "#f8fafc" }}>
+              <MenuItem value="">Game (primary sport)</MenuItem>
+              {games.map((g) => <MenuItem key={g} value={g}>{g}</MenuItem>)}
+            </Select>
+          </FormControl>
+
+          <Button
+            type="submit"
+            variant="contained"
+            startIcon={<GroupIcon />}
+            sx={{
+              height: 40,
+              px: 2.5,
+              borderRadius: "4px",
+              textTransform: "none",
+              fontWeight: 700,
+              background: "linear-gradient(135deg, #f97316, #ea580c)",
+              boxShadow: "0 4px 12px rgba(234, 88, 12, 0.28)",
+            }}
+          >
+            Load Students
+          </Button>
+        </Box>
+
+        {/* Student Table */}
+        {loaded && (
+          <>
+            <TableContainer sx={{ borderRadius: "4px", border: "1px solid #e2e8f0", overflowX: "auto" }}>
+              <Table size="small" sx={{ minWidth: 760 }}>
+                <TableHead>
+                  <TableRow
+                    sx={{
+                      background: "linear-gradient(90deg, #ea580c, #db2777, #4f46e5)",
+                      "& th": {
+                        color: "#ffffff",
+                        fontWeight: 700,
+                        fontSize: "0.78rem",
+                        py: 1.35,
+                        borderBottom: "none",
+                        whiteSpace: "nowrap",
+                      },
+                    }}
+                  >
+                    <TableCell>Roll</TableCell>
+                    <TableCell>Student</TableCell>
+                    <TableCell>Class</TableCell>
+                    <TableCell>Sports</TableCell>
+                    <TableCell align="right">Action</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {visibleStudents.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={5} align="center" sx={{ py: 5, color: "#94a3b8" }}>
+                        No Data
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    visibleStudents.map((stu, idx) => {
+                      const rec = getStudentSportsRecord(stu.id);
+                      const stuGames = Array.isArray(rec?.data?.games) ? rec.data.games : [];
+                      const hasSports = stuGames.length > 0;
+                      return (
+                        <TableRow key={stu.id || idx} hover sx={{ bgcolor: idx % 2 === 0 ? "#ffffff" : "#f8fafc" }}>
+                          <TableCell sx={{ fontWeight: 700, color: "#64748b" }}>{stu.rollNumber || "-"}</TableCell>
+                          <TableCell sx={{ fontWeight: 700, color: "#0f172a" }}>{stu.name}</TableCell>
+                          <TableCell sx={{ fontWeight: 600, color: "#4f46e5" }}>
+                            {[stu.className, stu.section].filter(Boolean).join(" ") || "-"}
+                          </TableCell>
+                          <TableCell>
+                            {!hasSports ? (
+                              <Typography variant="body2" sx={{ color: "#94a3b8" }}>
+                                None selected
+                              </Typography>
+                            ) : (
+                              <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
+                                {stuGames.map((g) => (
+                                  <Chip
+                                    key={g}
+                                    label={rec?.data?.primaryGame === g ? `${g} ★` : g}
+                                    size="small"
+                                    sx={{
+                                      fontWeight: 700,
+                                      bgcolor: rec?.data?.primaryGame === g ? "#fff7ed" : "#eef2ff",
+                                      color: rec?.data?.primaryGame === g ? "#ea580c" : "#4f46e5",
+                                    }}
+                                  />
+                                ))}
+                              </Stack>
+                            )}
+                          </TableCell>
+                          <TableCell align="right">
+                            <Stack direction="row" spacing={1} justifyContent="flex-end">
+                              <Button
+                                size="small"
+                                variant="outlined"
+                                startIcon={<SettingsIcon fontSize="small" />}
+                                onClick={() => openSelectSports(stu)}
+                                sx={{ textTransform: "none", fontWeight: 600, borderRadius: "4px", borderColor: "#cbd5e1", color: "#334155" }}
+                              >
+                                Select Sports
+                              </Button>
+                              <Button
+                                size="small"
+                                variant="outlined"
+                                disabled={!hasSports}
+                                startIcon={<EditOutlinedIcon fontSize="small" />}
+                                onClick={() => openAssess(stu)}
+                                sx={{ textTransform: "none", fontWeight: 600, borderRadius: "4px" }}
+                              >
+                                Assess
+                              </Button>
+                              <Button
+                                size="small"
+                                variant="outlined"
+                                disabled={!hasSports}
+                                startIcon={<PrintOutlinedIcon fontSize="small" />}
+                                onClick={() => printReport(stu)}
+                                sx={{ textTransform: "none", fontWeight: 600, borderRadius: "4px" }}
+                              >
+                                Report
+                              </Button>
+                            </Stack>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  )}
+                </TableBody>
+              </Table>
+            </TableContainer>
+
+            {/* Dynamic Pagination */}
+            <Box sx={{ mt: 2, display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "flex-end", gap: 1.5 }}>
+              <Typography variant="body2" sx={{ color: "#475569", fontWeight: 600 }}>
+                {totalCount} students
+              </Typography>
+              <Pagination
+                count={studentsPagination.totalPages || 1}
+                page={studentsPagination.page || page}
+                onChange={(_, val) => setPage(val)}
+                color="primary"
+                shape="rounded"
+                size="small"
+              />
+              <FormControl size="small">
+                <Select
+                  value={limit}
+                  onChange={(e) => {
+                    setLimit(Number(e.target.value));
+                    setPage(1);
+                  }}
+                  sx={{ borderRadius: "4px", fontSize: "0.78rem", fontWeight: 600 }}
+                >
+                  {[10, 25, 50, 100].map((sz) => (
+                    <MenuItem key={sz} value={sz}>
+                      {sz} / page
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            </Box>
+          </>
+        )}
+      </Paper>
+
+      {/* Select Sports Modal */}
+      <Dialog open={sportsModal.open} onClose={() => setSportsModal({ open: false, student: null, selected: [], primary: "" })} maxWidth="xs" fullWidth>
+        <DialogTitle sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontWeight: 800 }}>
+          <span>Sports for {sportsModal.student?.name}</span>
+          <IconButton size="small" onClick={() => setSportsModal({ open: false, student: null, selected: [], primary: "" })}>
+            <CloseIcon fontSize="small" />
+          </IconButton>
+        </DialogTitle>
+        <DialogContent dividers>
+          <Typography variant="body2" sx={{ color: "#475569", mb: 2 }}>
+            Pick the student&apos;s games for the year and mark one as primary.
+          </Typography>
+          {games.length === 0 ? (
+            <Typography variant="body2" sx={{ color: "#94a3b8" }}>
+              No games configured. Add games in Setup first.
+            </Typography>
+          ) : (
+            <Stack spacing={1}>
+              {games.map((g) => {
+                const checked = sportsModal.selected.includes(g);
+                const isPrimary = sportsModal.primary === g;
+                return (
+                  <Box key={g} sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", px: 1, py: 0.5, borderRadius: "4px", bgcolor: "#f8fafc" }}>
+                    <FormControlLabel
+                      control={<Checkbox size="small" checked={checked} onChange={() => toggleGame(g)} />}
+                      label={<Typography variant="body2" fontWeight={700}>{g}</Typography>}
+                    />
+                    {checked && (
+                      <FormControlLabel
+                        control={
+                          <Radio
+                            size="small"
+                            checked={isPrimary}
+                            onChange={() => setSportsModal((p) => ({ ...p, primary: g }))}
+                          />
+                        }
+                        label={<Typography variant="caption">Primary</Typography>}
+                      />
+                    )}
+                  </Box>
+                );
+              })}
+            </Stack>
+          )}
         </DialogContent>
-        <DialogActions><Button onClick={() => setOpen(false)}>Cancel</Button><Button variant="contained" disabled={saving || !form.studentId} onClick={save}>{editing ? "Update" : "Submit"}</Button></DialogActions>
+        <DialogActions sx={{ px: 3, py: 2 }}>
+          <Button onClick={() => setSportsModal({ open: false, student: null, selected: [], primary: "" })} variant="outlined" color="inherit">
+            Cancel
+          </Button>
+          <Button
+            variant="contained"
+            disabled={saving || games.length === 0}
+            onClick={saveStudentSports}
+            sx={{ fontWeight: 700, background: "linear-gradient(135deg, #f97316, #ea580c)" }}
+          >
+            Save
+          </Button>
+        </DialogActions>
       </Dialog>
-      <ConfirmDialog open={!!deleting} title="Delete sports entry?" message={`The entry for "${deleting?.data?.studentName || "this student"}" will be permanently removed. This cannot be undone.`} onCancel={() => setDeleting(null)} onConfirm={confirmDelete} />
-      <Notice error={error} success={success} onClose={() => dispatch(clearStudentProfileNotice())} />
-    </PageCard>
+
+      {/* Assess Modal */}
+      <Dialog open={assessModal.open} onClose={() => setAssessModal({ open: false, student: null, record: null, score: "", remark: "" })} maxWidth="xs" fullWidth>
+        <DialogTitle sx={{ fontWeight: 800 }}>Assess — {assessModal.student?.name}</DialogTitle>
+        <DialogContent dividers>
+          <TextField
+            size="small"
+            fullWidth
+            label="Score / Rating"
+            value={assessModal.score}
+            onChange={(e) => setAssessModal((p) => ({ ...p, score: e.target.value }))}
+            sx={{ mb: 2 }}
+          />
+          <TextField
+            multiline
+            rows={3}
+            fullWidth
+            label="Coach Remark"
+            value={assessModal.remark}
+            onChange={(e) => setAssessModal((p) => ({ ...p, remark: e.target.value }))}
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setAssessModal({ open: false, student: null, record: null, score: "", remark: "" })} color="inherit">
+            Cancel
+          </Button>
+          <Button variant="contained" disabled={saving} onClick={saveAssessment} sx={{ fontWeight: 700, background: "linear-gradient(135deg, #f97316, #ea580c)" }}>
+            Save Assessment
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Snackbar open={toast.open} autoHideDuration={4000} onClose={() => setToast((prev) => ({ ...prev, open: false }))} anchorOrigin={{ vertical: "bottom", horizontal: "right" }}>
+        <Alert severity={toast.severity} variant="filled" onClose={() => setToast((prev) => ({ ...prev, open: false }))}>
+          {toast.text}
+        </Alert>
+      </Snackbar>
+    </Box>
+  );
+}
+
+export default function SportsProfile() {
+  return (
+    <ProfileThemeProvider>
+      <SportsProfileInner />
+    </ProfileThemeProvider>
   );
 }

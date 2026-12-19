@@ -144,8 +144,11 @@ function AssignmentTable({ headers, rows, renderRow, empty }) {
 }
 AssignmentTable.propTypes = { headers: PropTypes.array, rows: PropTypes.array, renderRow: PropTypes.func, empty: PropTypes.string };
 
-export default function ExamSystemAssignments({ open, record, options, saving, onClose, onSave }) {
-  const [tab, setTab] = useState(0);
+export default function ExamSystemAssignments({ open, record, options, saving, onClose, onSave, initialTab = 0 }) {
+  const [tab, setTab] = useState(initialTab);
+  useEffect(() => {
+    if (open) setTab(initialTab);
+  }, [open, initialTab]);
   const [rows, setRows] = useState({ classes: [], subjects: [], terms: [], examTypes: [], areas: [] });
   const [draft, setDraft] = useState({ className: "", section: "", subjectName: "", type: "Core", examType: "", maxMarks: 100, passMarks: 33, term: "", termName: "", examTypeName: "", appShow: false, weightage: 0, order: 1, area: "" });
   const [formError, setFormError] = useState("");

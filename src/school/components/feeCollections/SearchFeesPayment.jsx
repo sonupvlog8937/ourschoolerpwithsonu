@@ -2,7 +2,7 @@ import React, { Fragment, useCallback, useEffect, useMemo, useRef, useState } fr
 import PropTypes from "prop-types";
 import { useNavigate } from "react-router-dom";
 import {
-  Alert, Avatar, Box, Button, Card, Chip, CircularProgress, Dialog,
+  Alert, Avatar, Box, Button, Card, Chip, CircularProgress, Collapse, Dialog,
   DialogActions, DialogContent, DialogTitle, Grid, IconButton, LinearProgress,
   MenuItem, Snackbar, Stack, Table, TableBody, TableCell, TableContainer,
   TableFooter, TableHead, TableRow, TextField, Tooltip, Typography,
@@ -11,7 +11,7 @@ import {
   AccountBalanceWallet, Add, CalendarMonth, CheckCircle, Close, CreditCard,
   Delete, Download, Edit, FilterAlt, Groups, Inbox, KeyboardArrowDown,
   LocalAtm, LocalOffer, OpenInNew, Payment, Person, Print, ReceiptLong, Refresh,
-  Remove, RestartAlt, School, Search, Today, UnfoldMore, WarningAmber,
+  Remove, RestartAlt, School, Search, Today, UnfoldLess, UnfoldMore, WarningAmber,
 } from "@mui/icons-material";
 import * as XLSX from "xlsx";
 import { useDispatch, useSelector } from "react-redux";
@@ -24,6 +24,10 @@ import {
   updateStudentFeeReceiptThunk,
 } from "../../../state/studentFeeSlice";
 import { ConfirmActionDialog, EditReceiptDialog } from "../../pages/student-fee/FeePaymentDialogs";
+
+/* ─── Design tokens ─────────────────────────────────────────────────────── */
+const R = { card: "4px", input: "4px", btn: "4px", chip: "3px", icon: "3px" }; // chhote rounded corners
+const PAGE_GAP = 2.5; // 20px left/right gap (same as Search Due page)
 
 const PAYMENT_MODES = ["Cash", "UPI", "Bank Transfer", "Cheque", "Card", "DD"];
 
@@ -42,6 +46,14 @@ const AVATAR_GRADIENTS = [
   "linear-gradient(135deg, #f97316, #ef4444)",
   "linear-gradient(135deg, #7c3aed, #3b82f6)",
   "linear-gradient(135deg, #0d9488, #10b981)",
+];
+
+const DATE_PRESETS = [
+  { key: "TODAY", label: "Today", color: "#059669" },
+  { key: "YESTERDAY", label: "Yesterday", color: "#0284c7" },
+  { key: "WEEK", label: "Last 7 Days", color: "#7c3aed" },
+  { key: "MONTH", label: "This Month", color: "#ea580c" },
+  { key: "ALL", label: "All Dates", color: "#475569" },
 ];
 
 const inr = (v) => `₹${Number(v || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
@@ -85,16 +97,17 @@ const initialsOf = (name = "") =>
 
 const compactInputSx = (focusColor = "#4f46e5") => ({
   "& .MuiOutlinedInput-root": {
-    borderRadius: "6px",
+    borderRadius: R.input,
     fontSize: "11px",
     bgcolor: "#fff",
     height: 33,
+    transition: "box-shadow 0.18s ease, border-color 0.18s ease",
     "& input": { py: "5px", px: "9px", fontSize: "11px" },
     "& .MuiSelect-select": { py: "5px", px: "9px", fontSize: "11px" },
     "& fieldset": { borderColor: "#cbd5e1" },
     "&:hover fieldset": { borderColor: focusColor },
     "&.Mui-focused fieldset": { borderColor: focusColor, borderWidth: "1.5px" },
-    "&.Mui-focused": { boxShadow: `0 0 0 3px ${focusColor}18` },
+    "&.Mui-focused": { boxShadow: `0 0 0 3px ${focusColor}20` },
   },
 });
 
@@ -122,14 +135,14 @@ function KpiCard({ title, value, sub, icon, gradient, bgTint, borderColor, textC
       sx={{
         position: "relative",
         overflow: "hidden",
-        borderRadius: "8px",
+        borderRadius: R.card,
         border: `1px solid ${borderColor}`,
         background: `linear-gradient(135deg, #ffffff 0%, ${bgTint} 100%)`,
         p: 1.2,
         height: "100%",
-        boxShadow: "0 3px 12px rgba(15,23,42,0.04)",
-        transition: "transform 0.18s ease, box-shadow 0.18s ease",
-        "&:hover": { transform: "translateY(-2px)", boxShadow: "0 8px 20px rgba(15,23,42,0.08)" },
+        boxShadow: "0 2px 10px rgba(15,23,42,0.04)",
+        transition: "transform 0.2s ease, box-shadow 0.2s ease",
+        "&:hover": { transform: "translateY(-2px)", boxShadow: "0 8px 20px rgba(15,23,42,0.09)" },
       }}
     >
       <Box sx={{ position: "absolute", top: 0, left: 0, right: 0, height: 3, background: gradient }} />
@@ -138,7 +151,7 @@ function KpiCard({ title, value, sub, icon, gradient, bgTint, borderColor, textC
           <Typography sx={{ fontSize: "9.8px", fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.04em" }}>
             {title}
           </Typography>
-          <Typography sx={{ fontSize: "15.5px", fontWeight: 800, color: textColor, lineHeight: 1.25, mt: 0.2 }}>
+          <Typography sx={{ fontSize: "15px", fontWeight: 800, color: textColor, lineHeight: 1.25, mt: 0.2 }}>
             {value}
           </Typography>
           <Typography sx={{ fontSize: "9.8px", color: "#64748b", mt: 0.15 }} noWrap>
@@ -147,9 +160,9 @@ function KpiCard({ title, value, sub, icon, gradient, bgTint, borderColor, textC
         </Box>
         <Box
           sx={{
-            width: 31,
-            height: 31,
-            borderRadius: "7px",
+            width: 30,
+            height: 30,
+            borderRadius: R.icon,
             background: gradient,
             color: "#fff",
             display: "flex",
@@ -203,7 +216,7 @@ function buildReceiptPreviewHtml(receipt, school, format = "a4") {
       @page { size: 80mm auto; margin: 4mm; }
       * { box-sizing: border-box; font-family: Arial, sans-serif; color: #111827; }
       body { margin: 0; padding: 14px; background: #e2e8f0; }
-      .slip { width: 78mm; margin: 0 auto; background: #fff; padding: 12px; border-radius: 6px; box-shadow: 0 4px 16px rgba(15,23,42,0.12); font-size: 9.8px; }
+      .slip { width: 78mm; margin: 0 auto; background: #fff; padding: 12px; border-radius: 3px; box-shadow: 0 4px 16px rgba(15,23,42,0.12); font-size: 9.8px; }
       .center { text-align: center; }
       .school { font-size: 13px; font-weight: 800; text-transform: uppercase; margin-top: 3px; }
       .sub { font-size: 8.8px; color: #475569; margin-top: 2px; }
@@ -239,12 +252,12 @@ function buildReceiptPreviewHtml(receipt, school, format = "a4") {
     @page { size: A4 portrait; margin: 12mm; }
     * { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; color: #0f172a; }
     body { margin: 0; padding: 16px; background: #e2e8f0; font-size: 11.5px; }
-    .box { max-width: 760px; margin: 0 auto; background: #fff; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 20px 24px; box-shadow: 0 4px 16px rgba(15,23,42,0.12); }
+    .box { max-width: 760px; margin: 0 auto; background: #fff; border: 1.5px solid #cbd5e1; border-radius: 4px; padding: 20px 24px; box-shadow: 0 4px 16px rgba(15,23,42,0.12); }
     .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #4f46e5; padding-bottom: 10px; margin-bottom: 14px; gap: 12px; }
     .school { font-size: 18px; font-weight: 800; color: #1e1b4b; text-transform: uppercase; }
     .sub { font-size: 10.5px; color: #475569; margin-top: 2px; }
-    .badge { display: inline-block; background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe; border-radius: 5px; padding: 4px 10px; font-weight: 800; font-size: 11.5px; }
-    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px 14px; background: #f8fafc; padding: 10px 12px; border-radius: 6px; border: 1px solid #e2e8f0; margin-bottom: 14px; font-size: 11px; }
+    .badge { display: inline-block; background: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe; border-radius: 3px; padding: 4px 10px; font-weight: 800; font-size: 11.5px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px 14px; background: #f8fafc; padding: 10px 12px; border-radius: 3px; border: 1px solid #e2e8f0; margin-bottom: 14px; font-size: 11px; }
     table { width: 100%; border-collapse: collapse; }
     th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; font-size: 11px; }
     th { background: #eef2ff; color: #1e1b4b; font-weight: 700; }
@@ -313,7 +326,7 @@ function buildCollectionRegisterHtml({ school, receipts, summary, session, dateF
     @page { size: A4 landscape; margin: 10mm; }
     * { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; color: #0f172a; }
     body { margin: 0; padding: 14px; background: #e2e8f0; font-size: 10.5px; }
-    .sheet { background: #fff; max-width: 1040px; margin: 0 auto; padding: 18px 20px; border-radius: 6px; box-shadow: 0 4px 16px rgba(15,23,42,0.12); }
+    .sheet { background: #fff; max-width: 1040px; margin: 0 auto; padding: 18px 20px; border-radius: 4px; box-shadow: 0 4px 16px rgba(15,23,42,0.12); }
     .head { display: flex; justify-content: space-between; border-bottom: 2px solid #059669; padding-bottom: 8px; margin-bottom: 10px; }
     .school { font-size: 16px; font-weight: 800; text-transform: uppercase; color: #064e3b; }
     table { width: 100%; border-collapse: collapse; margin-top: 8px; }
@@ -339,6 +352,7 @@ function buildCollectionRegisterHtml({ school, receipts, summary, session, dateF
   </body></html>`;
 }
 
+/* ─── Page ─────────────────────────────────────────────────────────────── */
 export default function SearchFeesPayment() {
   useDocumentTitle("Search Fee Payment");
   const dispatch = useDispatch();
@@ -394,18 +408,19 @@ export default function SearchFeesPayment() {
 
   const loadReceipts = useCallback(
     (overrides = {}) => {
+      const pick = (k, cur) => (overrides[k] !== undefined ? overrides[k] : cur);
       setHasSearched(true);
       dispatch(
         searchFeePaymentReceiptsThunk({
-          session: overrides.session !== undefined ? overrides.session : session,
-          receiptNo: overrides.receiptNo !== undefined ? overrides.receiptNo : receiptNo,
-          search: overrides.search !== undefined ? overrides.search : search,
-          classId: overrides.classId !== undefined ? overrides.classId : classId,
-          section: overrides.section !== undefined ? overrides.section : section,
-          paymentMode: overrides.paymentMode !== undefined ? overrides.paymentMode : paymentMode,
-          collectedBy: overrides.collectedBy !== undefined ? overrides.collectedBy : collectedBy,
-          dateFrom: overrides.dateFrom !== undefined ? overrides.dateFrom : dateFrom,
-          dateTo: overrides.dateTo !== undefined ? overrides.dateTo : dateTo,
+          session: pick("session", session),
+          receiptNo: pick("receiptNo", receiptNo),
+          search: pick("search", search),
+          classId: pick("classId", classId),
+          section: pick("section", section),
+          paymentMode: pick("paymentMode", paymentMode),
+          collectedBy: pick("collectedBy", collectedBy),
+          dateFrom: pick("dateFrom", dateFrom),
+          dateTo: pick("dateTo", dateTo),
         })
       );
     },
@@ -417,6 +432,7 @@ export default function SearchFeesPayment() {
     loadReceipts();
   };
 
+  // Preset click = turant search (pehle search kiye bina bhi kaam karega)
   const applyDatePreset = (preset) => {
     setActiveDatePreset(preset);
     let from = "";
@@ -436,7 +452,7 @@ export default function SearchFeesPayment() {
     }
     setDateFrom(from);
     setDateTo(to);
-    if (hasSearched) loadReceipts({ dateFrom: from, dateTo: to });
+    if (hasSearched || preset !== "ALL") loadReceipts({ dateFrom: from, dateTo: to });
   };
 
   const handleReset = () => {
@@ -458,6 +474,21 @@ export default function SearchFeesPayment() {
   const summary = useMemo(() => activeReport?.summary || {}, [activeReport]);
   const modeBreakdown = useMemo(() => activeReport?.modeBreakdown || [], [activeReport]);
   const collectors = useMemo(() => paymentReceiptsReport?.collectors || [], [paymentReceiptsReport]);
+
+  // Active filter chips (remove karne par turant re-search)
+  const activeFilters = useMemo(() => {
+    const list = [];
+    const clsLabel = classOptions.find((c) => c.value === classId)?.label || classId;
+    if (receiptNo) list.push({ key: "receiptNo", label: `Receipt: ${receiptNo}`, color: "#4f46e5", clear: () => setReceiptNo("") });
+    if (search) list.push({ key: "search", label: `Student: ${search}`, color: "#db2777", clear: () => setSearch("") });
+    if (classId) list.push({ key: "classId", label: `Class: ${clsLabel}`, color: "#7c3aed", clear: () => setClassId("") });
+    if (section) list.push({ key: "section", label: `Section: ${section}`, color: "#0284c7", clear: () => setSection("") });
+    if (paymentMode) list.push({ key: "paymentMode", label: `Mode: ${paymentMode}`, color: "#059669", clear: () => setPaymentMode("") });
+    if (collectedBy) list.push({ key: "collectedBy", label: `By: ${collectedBy}`, color: "#d97706", clear: () => setCollectedBy("") });
+    if (dateFrom) list.push({ key: "dateFrom", label: `From: ${fmtDate(dateFrom)}`, color: "#0d9488", clear: () => { setDateFrom(""); setActiveDatePreset("CUSTOM"); } });
+    if (dateTo) list.push({ key: "dateTo", label: `To: ${fmtDate(dateTo)}`, color: "#0d9488", clear: () => { setDateTo(""); setActiveDatePreset("CUSTOM"); } });
+    return list;
+  }, [receiptNo, search, classId, section, paymentMode, collectedBy, dateFrom, dateTo, classOptions]);
 
   const toggleSort = (key) => {
     setSortState((prev) =>
@@ -486,17 +517,16 @@ export default function SearchFeesPayment() {
     return arr;
   }, [activeReport, sortState]);
 
+  const allExpanded = sortedReceipts.length > 0 && sortedReceipts.every((r) => expandedRows[r._id]);
+  const toggleExpandAll = () => {
+    if (allExpanded) setExpandedRows({});
+    else setExpandedRows(Object.fromEntries(sortedReceipts.map((r) => [r._id, true])));
+  };
+
   const previewHtml = useMemo(() => {
     if (!previewModal) return "";
     if (previewModal.mode === "register") {
-      return buildCollectionRegisterHtml({
-        school,
-        receipts: sortedReceipts,
-        summary,
-        session,
-        dateFrom,
-        dateTo,
-      });
+      return buildCollectionRegisterHtml({ school, receipts: sortedReceipts, summary, session, dateFrom, dateTo });
     }
     if (previewModal.receipt) {
       return buildReceiptPreviewHtml(previewModal.receipt, school, previewModal.format || "a4");
@@ -556,21 +586,35 @@ export default function SearchFeesPayment() {
     <UnfoldMore sx={{ fontSize: 12, verticalAlign: "middle", ml: 0.2, color: sortState.key === k ? "#059669" : "#94a3b8" }} />
   );
 
+  const heroBtnSx = {
+    height: 30,
+    px: 1.2,
+    fontSize: "10.5px",
+    fontWeight: 700,
+    textTransform: "none",
+    borderRadius: R.btn,
+    boxShadow: "none",
+    transition: "all 0.18s ease",
+  };
+
   return (
     <Box
       sx={{
         minHeight: "100%",
         pb: 3,
+        px: PAGE_GAP, // left-right gap (Search Due page jitna)
+        "@keyframes fadeUp": { from: { opacity: 0, transform: "translateY(6px)" }, to: { opacity: 1, transform: "none" } },
+        "@keyframes spinIn": { from: { opacity: 0 }, to: { opacity: 1 } },
         background:
           "radial-gradient(circle at 6% 4%, rgba(16,185,129,0.10), transparent 34%), radial-gradient(circle at 94% 6%, rgba(99,102,241,0.10), transparent 34%), radial-gradient(circle at 50% 96%, rgba(236,72,153,0.08), transparent 40%), #f5f7fc",
       }}
     >
-      {/* ═══ 1. VIBRANT MULTI-COLORFUL HERO HEADER ═══ */}
+      {/* ═══ 1. HERO HEADER ═══ */}
       <Card
         elevation={0}
         sx={{
           mb: 1.5,
-          borderRadius: "10px",
+          borderRadius: R.card,
           overflow: "hidden",
           background: "linear-gradient(120deg, #059669 0%, #0284c7 36%, #4f46e5 70%, #9333ea 100%)",
           color: "#fff",
@@ -589,7 +633,7 @@ export default function SearchFeesPayment() {
                 sx={{
                   width: 38,
                   height: 38,
-                  borderRadius: "9px",
+                  borderRadius: R.icon,
                   bgcolor: "rgba(255,255,255,0.20)",
                   border: "1px solid rgba(255,255,255,0.32)",
                   display: "flex",
@@ -607,7 +651,7 @@ export default function SearchFeesPayment() {
                   <Chip
                     size="small"
                     label={session || "All Sessions"}
-                    sx={{ height: 19, fontSize: "9.8px", fontWeight: 800, bgcolor: "rgba(255,255,255,0.22)", color: "#fff", border: "1px solid rgba(255,255,255,0.3)" }}
+                    sx={{ height: 19, fontSize: "9.8px", fontWeight: 800, borderRadius: R.chip, bgcolor: "rgba(255,255,255,0.22)", color: "#fff", border: "1px solid rgba(255,255,255,0.3)" }}
                   />
                 </Stack>
                 <Typography sx={{ fontSize: "10.5px", color: "rgba(255,255,255,0.88)", mt: 0.15 }}>
@@ -635,7 +679,7 @@ export default function SearchFeesPayment() {
                   minWidth: 128,
                   "& .MuiOutlinedInput-root": {
                     height: 30,
-                    borderRadius: "6px",
+                    borderRadius: R.btn,
                     fontSize: "11px",
                     fontWeight: 700,
                     bgcolor: "rgba(255,255,255,0.95)",
@@ -658,16 +702,11 @@ export default function SearchFeesPayment() {
                 startIcon={<Print sx={{ fontSize: 14 }} />}
                 onClick={() => setPreviewModal({ mode: "register" })}
                 sx={{
-                  height: 30,
-                  px: 1.2,
-                  fontSize: "10.5px",
-                  fontWeight: 700,
-                  textTransform: "none",
-                  borderRadius: "6px",
+                  ...heroBtnSx,
                   bgcolor: "rgba(255,255,255,0.20)",
                   border: "1px solid rgba(255,255,255,0.35)",
-                  boxShadow: "none",
-                  "&:hover": { bgcolor: "rgba(255,255,255,0.30)", boxShadow: "none" },
+                  "&:hover": { bgcolor: "rgba(255,255,255,0.32)", boxShadow: "none" },
+                  "&.Mui-disabled": { bgcolor: "rgba(255,255,255,0.12)", color: "rgba(255,255,255,0.5)" },
                 }}
               >
                 Print Register
@@ -680,15 +719,10 @@ export default function SearchFeesPayment() {
                 startIcon={<Download sx={{ fontSize: 14 }} />}
                 onClick={handleExportExcel}
                 sx={{
-                  height: 30,
-                  px: 1.2,
-                  fontSize: "10.5px",
-                  fontWeight: 700,
-                  textTransform: "none",
-                  borderRadius: "6px",
+                  ...heroBtnSx,
                   bgcolor: "#f59e0b",
                   boxShadow: "0 2px 8px rgba(245,158,11,0.35)",
-                  "&:hover": { bgcolor: "#d97706" },
+                  "&:hover": { bgcolor: "#d97706", boxShadow: "0 2px 8px rgba(245,158,11,0.35)" },
                   "&.Mui-disabled": { bgcolor: "rgba(255,255,255,0.18)", color: "rgba(255,255,255,0.55)" },
                 }}
               >
@@ -699,83 +733,84 @@ export default function SearchFeesPayment() {
         </Box>
       </Card>
 
-      {/* ═══ 2. FIVE MULTI-COLORFUL KPI SUMMARY CARDS (SHOWN AFTER SEARCH) ═══ */}
+      {/* ═══ 2. KPI CARDS (search ke baad) ═══ */}
       {hasSearched && (
-      <Grid container spacing={1.2} sx={{ mb: 1.5 }}>
-        <Grid item xs={6} sm={4} md={2.4}>
-          <KpiCard
-            title="Total Receipts"
-            value={summary.totalReceipts || 0}
-            sub={`${summary.uniqueStudentsCount || 0} unique student(s)`}
-            icon={<ReceiptLong sx={{ fontSize: 17 }} />}
-            gradient="linear-gradient(135deg, #4f46e5, #06b6d4)"
-            bgTint="#eef2ff"
-            borderColor="#c7d2fe"
-            textColor="#312e81"
-          />
+        <Grid container spacing={1.2} sx={{ mb: 1.5, animation: "fadeUp 0.28s ease" }}>
+          <Grid item xs={6} sm={4} md={2.4}>
+            <KpiCard
+              title="Total Receipts"
+              value={summary.totalReceipts || 0}
+              sub={`${summary.uniqueStudentsCount || 0} unique student(s)`}
+              icon={<ReceiptLong sx={{ fontSize: 17 }} />}
+              gradient="linear-gradient(135deg, #4f46e5, #06b6d4)"
+              bgTint="#eef2ff"
+              borderColor="#c7d2fe"
+              textColor="#312e81"
+            />
+          </Grid>
+          <Grid item xs={6} sm={4} md={2.4}>
+            <KpiCard
+              title="Total Collected"
+              value={inr(summary.totalCollected)}
+              sub={`Avg receipt: ${inr(summary.avgReceiptAmount)}`}
+              icon={<AccountBalanceWallet sx={{ fontSize: 17 }} />}
+              gradient="linear-gradient(135deg, #059669, #10b981)"
+              bgTint="#ecfdf5"
+              borderColor="#a7f3d0"
+              textColor="#065f46"
+            />
+          </Grid>
+          <Grid item xs={6} sm={4} md={2.4}>
+            <KpiCard
+              title="Today's Collection"
+              value={inr(summary.todayCollected)}
+              sub={`${summary.todayReceiptsCount || 0} receipt(s) today`}
+              icon={<Today sx={{ fontSize: 17 }} />}
+              gradient="linear-gradient(135deg, #0284c7, #38bdf8)"
+              bgTint="#f0f9ff"
+              borderColor="#bae6fd"
+              textColor="#0c4a6e"
+            />
+          </Grid>
+          <Grid item xs={6} sm={6} md={2.4}>
+            <KpiCard
+              title="Total Discount"
+              value={inr(summary.totalDiscount)}
+              sub="Fee concessions & waivers"
+              icon={<LocalOffer sx={{ fontSize: 17 }} />}
+              gradient="linear-gradient(135deg, #7c3aed, #ec4899)"
+              bgTint="#fdf2f8"
+              borderColor="#fbcfe8"
+              textColor="#86198f"
+            />
+          </Grid>
+          <Grid item xs={12} sm={6} md={2.4}>
+            <KpiCard
+              title="Fine / Late Fee"
+              value={inr(summary.totalFine)}
+              sub="Late fees collected"
+              icon={<WarningAmber sx={{ fontSize: 17 }} />}
+              gradient="linear-gradient(135deg, #d97706, #f97316)"
+              bgTint="#fffbeb"
+              borderColor="#fde68a"
+              textColor="#92400e"
+            />
+          </Grid>
         </Grid>
-        <Grid item xs={6} sm={4} md={2.4}>
-          <KpiCard
-            title="Total Collected"
-            value={inr(summary.totalCollected)}
-            sub={`Avg receipt: ${inr(summary.avgReceiptAmount)}`}
-            icon={<AccountBalanceWallet sx={{ fontSize: 17 }} />}
-            gradient="linear-gradient(135deg, #059669, #10b981)"
-            bgTint="#ecfdf5"
-            borderColor="#a7f3d0"
-            textColor="#065f46"
-          />
-        </Grid>
-        <Grid item xs={6} sm={4} md={2.4}>
-          <KpiCard
-            title="Today's Collection"
-            value={inr(summary.todayCollected)}
-            sub={`${summary.todayReceiptsCount || 0} receipt(s) today`}
-            icon={<Today sx={{ fontSize: 17 }} />}
-            gradient="linear-gradient(135deg, #0284c7, #38bdf8)"
-            bgTint="#f0f9ff"
-            borderColor="#bae6fd"
-            textColor="#0c4a6e"
-          />
-        </Grid>
-        <Grid item xs={6} sm={6} md={2.4}>
-          <KpiCard
-            title="Total Discount"
-            value={inr(summary.totalDiscount)}
-            sub="Fee concessions & waivers"
-            icon={<LocalOffer sx={{ fontSize: 17 }} />}
-            gradient="linear-gradient(135deg, #7c3aed, #ec4899)"
-            bgTint="#fdf2f8"
-            borderColor="#fbcfe8"
-            textColor="#86198f"
-          />
-        </Grid>
-        <Grid item xs={12} sm={6} md={2.4}>
-          <KpiCard
-            title="Fine / Late Fee"
-            value={inr(summary.totalFine)}
-            sub="Late fees collected"
-            icon={<WarningAmber sx={{ fontSize: 17 }} />}
-            gradient="linear-gradient(135deg, #d97706, #f97316)"
-            bgTint="#fffbeb"
-            borderColor="#fde68a"
-            textColor="#92400e"
-          />
-        </Grid>
-      </Grid>
       )}
 
-      {/* ═══ 3. INTERACTIVE PAYMENT MODE BREAKDOWN STRIP ═══ */}
+      {/* ═══ 3. PAYMENT MODE BREAKDOWN ═══ */}
       {modeBreakdown.length > 0 && (
         <Card
           elevation={0}
           sx={{
             mb: 1.5,
             p: 1.2,
-            borderRadius: "8px",
+            borderRadius: R.card,
             border: "1px solid #e2e8f0",
             bgcolor: "#fff",
-            boxShadow: "0 3px 12px rgba(15,23,42,0.04)",
+            boxShadow: "0 2px 10px rgba(15,23,42,0.04)",
+            animation: "fadeUp 0.3s ease",
           }}
         >
           <Stack direction="row" spacing={0.8} alignItems="center" sx={{ mb: 0.9 }}>
@@ -784,7 +819,7 @@ export default function SearchFeesPayment() {
               COLLECTION BY PAYMENT MODE (Click to filter)
             </Typography>
           </Stack>
-          <Box sx={{ display: "flex", gap: 1, overflowX: "auto" }}>
+          <Box sx={{ display: "flex", gap: 1, overflowX: "auto", pb: 0.3 }}>
             {modeBreakdown.map((m) => {
               const st = MODE_STYLE[m.mode] || MODE_STYLE.Cash;
               const active = paymentMode === m.mode;
@@ -800,17 +835,18 @@ export default function SearchFeesPayment() {
                     minWidth: 145,
                     flexShrink: 0,
                     p: 0.95,
-                    borderRadius: "7px",
+                    borderRadius: R.card,
                     cursor: "pointer",
                     border: active ? `2px solid ${st.color}` : `1px solid ${st.border}`,
+                    borderLeft: `4px solid ${st.color}`,
                     bgcolor: active ? st.bg : "#fafbff",
-                    transition: "all 0.16s ease",
-                    "&:hover": { transform: "translateY(-1px)", bgcolor: st.bg },
+                    transition: "all 0.18s ease",
+                    "&:hover": { transform: "translateY(-1px)", bgcolor: st.bg, boxShadow: `0 4px 10px ${st.color}22` },
                   }}
                 >
                   <Stack direction="row" justifyContent="space-between" alignItems="center">
                     <Typography sx={{ fontSize: "10.8px", fontWeight: 800, color: st.color }}>{m.mode}</Typography>
-                    <Chip size="small" label={`${m.count}x`} sx={{ height: 17, fontSize: "9.4px", fontWeight: 700, bgcolor: st.bg, color: st.color }} />
+                    <Chip size="small" label={`${m.count}x`} sx={{ height: 17, fontSize: "9.4px", fontWeight: 700, borderRadius: R.chip, bgcolor: st.bg, color: st.color }} />
                   </Stack>
                   <Typography sx={{ fontSize: "12.5px", fontWeight: 800, color: "#0f172a", mt: 0.25 }}>
                     {inr(m.amount)}
@@ -821,9 +857,9 @@ export default function SearchFeesPayment() {
                     sx={{
                       mt: 0.5,
                       height: 4,
-                      borderRadius: 4,
+                      borderRadius: R.chip,
                       bgcolor: "#e2e8f0",
-                      "& .MuiLinearProgress-bar": { background: st.grad, borderRadius: 4 },
+                      "& .MuiLinearProgress-bar": { background: st.grad, borderRadius: R.chip },
                     }}
                   />
                   <Typography sx={{ fontSize: "9.3px", color: "#64748b", mt: 0.25 }}>{m.sharePct}% share</Typography>
@@ -834,16 +870,16 @@ export default function SearchFeesPayment() {
         </Card>
       )}
 
-      {/* ═══ 4. COLOR-CODED FILTER PANEL + DATE PRESETS ═══ */}
+      {/* ═══ 4. FILTER PANEL ═══ */}
       <Card
         elevation={0}
         sx={{
           mb: 1.5,
-          borderRadius: "8px",
+          borderRadius: R.card,
           border: "1px solid #e2e8f0",
           overflow: "hidden",
           bgcolor: "#fff",
-          boxShadow: "0 4px 16px rgba(15,23,42,0.04)",
+          boxShadow: "0 3px 14px rgba(15,23,42,0.04)",
         }}
       >
         <Box
@@ -864,34 +900,36 @@ export default function SearchFeesPayment() {
             <Typography sx={{ fontSize: "11.2px", fontWeight: 800, color: "#1e293b", letterSpacing: "0.02em" }}>
               SEARCH RECEIPTS &amp; PAYMENTS
             </Typography>
+            {activeFilters.length > 0 && (
+              <Chip size="small" label={`${activeFilters.length} filter${activeFilters.length > 1 ? "s" : ""}`} sx={{ height: 18, fontSize: "9.5px", fontWeight: 800, borderRadius: R.chip, bgcolor: "#4f46e5", color: "#fff" }} />
+            )}
           </Stack>
 
-          {/* 1-Click Date Presets */}
           <Stack direction="row" spacing={0.55} alignItems="center" flexWrap="wrap" useFlexGap>
-            {[
-              { key: "TODAY", label: "Today", color: "#059669" },
-              { key: "YESTERDAY", label: "Yesterday", color: "#0284c7" },
-              { key: "WEEK", label: "Last 7 Days", color: "#7c3aed" },
-              { key: "MONTH", label: "This Month", color: "#ea580c" },
-              { key: "ALL", label: "All Dates", color: "#475569" },
-            ].map((p) => (
-              <Chip
-                key={p.key}
-                size="small"
-                label={p.label}
-                onClick={() => applyDatePreset(p.key)}
-                sx={{
-                  height: 21,
-                  fontSize: "9.9px",
-                  fontWeight: 700,
-                  cursor: "pointer",
-                  bgcolor: activeDatePreset === p.key ? p.color : "#fff",
-                  color: activeDatePreset === p.key ? "#fff" : p.color,
-                  border: `1px solid ${p.color}55`,
-                }}
-              />
-            ))}
-            <Button size="small" startIcon={<RestartAlt sx={{ fontSize: 13 }} />} onClick={handleReset} sx={{ minHeight: 22, py: 0.1, px: 0.8, fontSize: "10px", fontWeight: 700, textTransform: "none", color: "#64748b" }}>
+            {DATE_PRESETS.map((p) => {
+              const on = activeDatePreset === p.key;
+              return (
+                <Chip
+                  key={p.key}
+                  size="small"
+                  label={p.label}
+                  onClick={() => applyDatePreset(p.key)}
+                  sx={{
+                    height: 21,
+                    fontSize: "9.9px",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    borderRadius: R.chip,
+                    bgcolor: on ? p.color : "#fff",
+                    color: on ? "#fff" : p.color,
+                    border: `1px solid ${p.color}66`,
+                    transition: "all 0.16s ease",
+                    "&:hover": { bgcolor: on ? p.color : `${p.color}14` },
+                  }}
+                />
+              );
+            })}
+            <Button size="small" startIcon={<RestartAlt sx={{ fontSize: 13 }} />} onClick={handleReset} sx={{ minHeight: 22, py: 0.1, px: 0.8, fontSize: "10px", fontWeight: 700, textTransform: "none", borderRadius: R.btn, color: "#64748b", "&:hover": { color: "#dc2626", bgcolor: "#fef2f2" } }}>
               Reset
             </Button>
           </Stack>
@@ -949,7 +987,12 @@ export default function SearchFeesPayment() {
                 sx={compactInputSx("#059669")}
               >
                 <MenuItem value="" sx={{ fontSize: "11px" }}>All Payment Modes</MenuItem>
-                {PAYMENT_MODES.map((m) => <MenuItem key={m} value={m} sx={{ fontSize: "11px" }}>{m}</MenuItem>)}
+                {PAYMENT_MODES.map((m) => (
+                  <MenuItem key={m} value={m} sx={{ fontSize: "11px" }}>
+                    <Box component="span" sx={{ width: 8, height: 8, borderRadius: "2px", bgcolor: MODE_STYLE[m].color, mr: 1, display: "inline-block" }} />
+                    {m}
+                  </MenuItem>
+                ))}
               </TextField>
             </Grid>
 
@@ -1010,9 +1053,11 @@ export default function SearchFeesPayment() {
                     fontSize: "11.3px",
                     fontWeight: 800,
                     textTransform: "none",
-                    borderRadius: "6px",
+                    borderRadius: R.btn,
                     background: "linear-gradient(135deg, #059669 0%, #0284c7 55%, #4f46e5 100%)",
                     boxShadow: "0 4px 12px rgba(5,150,105,0.28)",
+                    transition: "transform 0.16s ease, box-shadow 0.16s ease",
+                    "&:hover": { transform: "translateY(-1px)", boxShadow: "0 6px 16px rgba(5,150,105,0.36)" },
                   }}
                 >
                   Search Payments
@@ -1023,7 +1068,7 @@ export default function SearchFeesPayment() {
                       dispatch(fetchStudentFeeOptions());
                       if (hasSearched) loadReceipts();
                     }}
-                    sx={{ height: 34, width: 34, borderRadius: "6px", border: "1px solid #cbd5e1", bgcolor: "#f8fafc" }}
+                    sx={{ height: 34, width: 34, borderRadius: R.btn, border: "1px solid #cbd5e1", bgcolor: "#f8fafc", "&:hover": { bgcolor: "#eef2ff", borderColor: "#4f46e5" } }}
                   >
                     <Refresh sx={{ fontSize: 16, color: "#4f46e5" }} />
                   </IconButton>
@@ -1031,20 +1076,73 @@ export default function SearchFeesPayment() {
               </Stack>
             </Grid>
           </Grid>
+
+          {/* Active filter chips: X dabao to filter hat ke turant re-search */}
+          <Collapse in={activeFilters.length > 0} unmountOnExit>
+            <Stack direction="row" spacing={0.6} flexWrap="wrap" useFlexGap alignItems="center" sx={{ mt: 1.1, pt: 1, borderTop: "1px dashed #e2e8f0" }}>
+              <Typography sx={{ fontSize: "9.8px", fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>Applied:</Typography>
+              {activeFilters.map((f) => (
+                <Chip
+                  key={f.key}
+                  size="small"
+                  label={f.label}
+                  onDelete={() => {
+                    f.clear();
+                    if (hasSearched) loadReceipts({ [f.key]: "" });
+                  }}
+                  sx={{
+                    height: 21,
+                    fontSize: "10px",
+                    fontWeight: 700,
+                    borderRadius: R.chip,
+                    bgcolor: `${f.color}14`,
+                    color: f.color,
+                    border: `1px solid ${f.color}55`,
+                    "& .MuiChip-deleteIcon": { fontSize: 13, color: f.color, opacity: 0.7, "&:hover": { opacity: 1, color: f.color } },
+                  }}
+                />
+              ))}
+            </Stack>
+          </Collapse>
         </Box>
       </Card>
 
-      {/* ═══ 5. EXPANDABLE PAYMENT RECEIPTS TABLE (NO PAGINATION) ═══ */}
+      {/* ═══ 5. RECEIPTS TABLE ═══ */}
       <Card
         elevation={0}
         sx={{
-          borderRadius: "8px",
+          borderRadius: R.card,
           border: "1px solid #e2e8f0",
           overflow: "hidden",
           bgcolor: "#fff",
-          boxShadow: "0 4px 18px rgba(15,23,42,0.05)",
+          boxShadow: "0 4px 16px rgba(15,23,42,0.05)",
         }}
       >
+        {/* Table toolbar */}
+        <Stack
+          direction="row"
+          alignItems="center"
+          justifyContent="space-between"
+          sx={{ px: 1.4, py: 0.7, borderBottom: "1px solid #e2e8f0", background: "linear-gradient(90deg, #f8fafc, #ecfdf5)" }}
+        >
+          <Stack direction="row" spacing={0.8} alignItems="center">
+            <ReceiptLong sx={{ fontSize: 14, color: "#059669" }} />
+            <Typography sx={{ fontSize: "10.6px", fontWeight: 800, color: "#334155" }}>PAYMENT RECEIPTS</Typography>
+            {hasSearched && !paymentReceiptsLoading && (
+              <Chip size="small" label={`${sortedReceipts.length} found`} sx={{ height: 18, fontSize: "9.6px", fontWeight: 800, borderRadius: R.chip, bgcolor: "#d1fae5", color: "#047857" }} />
+            )}
+          </Stack>
+          <Button
+            size="small"
+            disabled={sortedReceipts.length === 0}
+            startIcon={allExpanded ? <UnfoldLess sx={{ fontSize: 14 }} /> : <UnfoldMore sx={{ fontSize: 14 }} />}
+            onClick={toggleExpandAll}
+            sx={{ minHeight: 24, py: 0.1, px: 1, fontSize: "10px", fontWeight: 700, textTransform: "none", borderRadius: R.btn, color: "#4f46e5", "&:hover": { bgcolor: "#eef2ff" } }}
+          >
+            {allExpanded ? "Collapse all" : "Expand all"}
+          </Button>
+        </Stack>
+
         <TableContainer sx={{ maxHeight: 540 }}>
           <Table size="small" stickyHeader>
             <TableHead>
@@ -1059,34 +1157,26 @@ export default function SearchFeesPayment() {
                     px: 0.85,
                     whiteSpace: "nowrap",
                     borderBottom: "2px solid #6ee7b7",
+                    userSelect: "none",
                   },
+                  "& th[data-sort]:hover": { color: "#059669", cursor: "pointer" },
                 }}
               >
                 <TableCell sx={{ width: 28, px: 0.4 }} />
                 <TableCell>S.No</TableCell>
-                <TableCell sx={{ cursor: "pointer" }} onClick={() => toggleSort("receiptNo")}>
-                  Receipt No {sortIcon("receiptNo")}
-                </TableCell>
-                <TableCell sx={{ cursor: "pointer" }} onClick={() => toggleSort("datePaid")}>
-                  Date Paid {sortIcon("datePaid")}
-                </TableCell>
-                <TableCell sx={{ cursor: "pointer" }} onClick={() => toggleSort("studentName")}>
-                  Student {sortIcon("studentName")}
-                </TableCell>
-                <TableCell sx={{ cursor: "pointer" }} onClick={() => toggleSort("className")}>
-                  Class / Sec {sortIcon("className")}
-                </TableCell>
-                <TableCell sx={{ cursor: "pointer" }} onClick={() => toggleSort("paymentMode")}>
-                  Mode {sortIcon("paymentMode")}
-                </TableCell>
+                <TableCell data-sort onClick={() => toggleSort("receiptNo")}>Receipt No {sortIcon("receiptNo")}</TableCell>
+                <TableCell data-sort onClick={() => toggleSort("datePaid")}>Date Paid {sortIcon("datePaid")}</TableCell>
+                <TableCell data-sort onClick={() => toggleSort("studentName")}>Student {sortIcon("studentName")}</TableCell>
+                <TableCell data-sort onClick={() => toggleSort("className")}>Class / Sec {sortIcon("className")}</TableCell>
+                <TableCell data-sort onClick={() => toggleSort("paymentMode")}>Mode {sortIcon("paymentMode")}</TableCell>
                 <TableCell>Collector</TableCell>
-                <TableCell align="right" sx={{ cursor: "pointer", color: "#047857 !important" }} onClick={() => toggleSort("amountPaid")}>
+                <TableCell data-sort align="right" sx={{ color: "#047857 !important" }} onClick={() => toggleSort("amountPaid")}>
                   Amount Paid {sortIcon("amountPaid")}
                 </TableCell>
-                <TableCell align="right" sx={{ cursor: "pointer", color: "#7c3aed !important" }} onClick={() => toggleSort("feeDiscount")}>
+                <TableCell data-sort align="right" sx={{ color: "#7c3aed !important" }} onClick={() => toggleSort("feeDiscount")}>
                   Discount {sortIcon("feeDiscount")}
                 </TableCell>
-                <TableCell align="right" sx={{ cursor: "pointer", color: "#d97706 !important" }} onClick={() => toggleSort("fineAmount")}>
+                <TableCell data-sort align="right" sx={{ color: "#d97706 !important" }} onClick={() => toggleSort("fineAmount")}>
                   Fine {sortIcon("fineAmount")}
                 </TableCell>
                 <TableCell align="center">Actions</TableCell>
@@ -1103,22 +1193,34 @@ export default function SearchFeesPayment() {
               ) : !hasSearched ? (
                 <TableRow>
                   <TableCell colSpan={12} align="center" sx={{ py: 6 }}>
-                    <Inbox sx={{ fontSize: 36, color: "#cbd5e1", mb: 0.5 }} />
-                    <Typography sx={{ fontSize: "11.5px", fontWeight: 700, color: "#475569" }}>
-                      No Data
-                    </Typography>
+                    <Box
+                      sx={{
+                        width: 52, height: 52, mx: "auto", mb: 0.8, borderRadius: R.card,
+                        display: "flex", alignItems: "center", justifyContent: "center",
+                        background: "linear-gradient(135deg, #d1fae5, #e0e7ff)",
+                      }}
+                    >
+                      <Inbox sx={{ fontSize: 28, color: "#4f46e5" }} />
+                    </Box>
+                    <Typography sx={{ fontSize: "11.5px", fontWeight: 700, color: "#475569" }}>No Data</Typography>
                     <Typography sx={{ fontSize: "10.3px", color: "#94a3b8", mt: 0.2 }}>
-                      Select filters above and click <b>Search Payments</b> to view fee payment receipts.
+                      Select filters above and click <b>Search Payments</b> — ya upar <b>Today</b> / <b>This Month</b> dabake turant dekho.
                     </Typography>
                   </TableCell>
                 </TableRow>
               ) : sortedReceipts.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={12} align="center" sx={{ py: 6 }}>
-                    <Inbox sx={{ fontSize: 36, color: "#cbd5e1", mb: 0.5 }} />
-                    <Typography sx={{ fontSize: "11.5px", fontWeight: 700, color: "#475569" }}>
-                      No fee payment receipts found
-                    </Typography>
+                    <Box
+                      sx={{
+                        width: 52, height: 52, mx: "auto", mb: 0.8, borderRadius: R.card,
+                        display: "flex", alignItems: "center", justifyContent: "center",
+                        background: "linear-gradient(135deg, #fef3c7, #fce7f3)",
+                      }}
+                    >
+                      <Inbox sx={{ fontSize: 28, color: "#d97706" }} />
+                    </Box>
+                    <Typography sx={{ fontSize: "11.5px", fontWeight: 700, color: "#475569" }}>No fee payment receipts found</Typography>
                     <Typography sx={{ fontSize: "10.3px", color: "#94a3b8", mt: 0.2 }}>
                       Collect fee payments from Fee Payment or broaden your search filters above.
                     </Typography>
@@ -1133,8 +1235,11 @@ export default function SearchFeesPayment() {
                       <TableRow
                         hover
                         sx={{
-                          bgcolor: idx % 2 === 1 ? "#fafbff" : "#fff",
+                          bgcolor: isExp ? "#f0fdf4" : idx % 2 === 1 ? "#fafbff" : "#fff",
+                          transition: "background-color 0.18s ease",
+                          "&:hover": { bgcolor: "#f1f5ff !important" },
                           "& td": { fontSize: "10.5px", py: 0.62, px: 0.85, whiteSpace: "nowrap", borderBottom: "1px solid #f1f5f9" },
+                          "& td:first-of-type": { borderLeft: `3px solid ${ms.color}` }, // mode ke hisaab se color strip
                         }}
                       >
                         <TableCell sx={{ px: 0.4 }}>
@@ -1144,10 +1249,12 @@ export default function SearchFeesPayment() {
                             sx={{
                               width: 19,
                               height: 19,
-                              borderRadius: "4px",
+                              borderRadius: R.icon,
                               border: "1px solid #6ee7b7",
                               color: "#059669",
                               bgcolor: isExp ? "#d1fae5" : "#ecfdf5",
+                              transition: "all 0.16s ease",
+                              "&:hover": { bgcolor: "#059669", color: "#fff" },
                             }}
                           >
                             {isExp ? <Remove sx={{ fontSize: 12 }} /> : <Add sx={{ fontSize: 12 }} />}
@@ -1158,13 +1265,13 @@ export default function SearchFeesPayment() {
                           <Chip
                             size="small"
                             label={`#${rec.receiptNo}`}
-                            sx={{ height: 20, fontSize: "10px", fontWeight: 800, bgcolor: "#eef2ff", color: "#4338ca", borderRadius: "4px" }}
+                            sx={{ height: 20, fontSize: "10px", fontWeight: 800, bgcolor: "#eef2ff", color: "#4338ca", borderRadius: R.chip }}
                           />
                         </TableCell>
                         <TableCell sx={{ fontWeight: 600, color: "#334155" }}>{fmtDate(rec.datePaid)}</TableCell>
                         <TableCell>
                           <Stack direction="row" spacing={0.7} alignItems="center">
-                            <Avatar sx={{ width: 22, height: 22, fontSize: "9px", fontWeight: 800, background: AVATAR_GRADIENTS[idx % AVATAR_GRADIENTS.length] }}>
+                            <Avatar variant="rounded" sx={{ width: 22, height: 22, borderRadius: R.icon, fontSize: "9px", fontWeight: 800, background: AVATAR_GRADIENTS[idx % AVATAR_GRADIENTS.length] }}>
                               {initialsOf(rec.studentName)}
                             </Avatar>
                             <Box>
@@ -1182,15 +1289,15 @@ export default function SearchFeesPayment() {
                         </TableCell>
                         <TableCell>
                           <Stack direction="row" spacing={0.4} alignItems="center">
-                            <Chip size="small" label={rec.className || "-"} sx={{ height: 18, fontSize: "9.6px", fontWeight: 700, bgcolor: "#f3e8ff", color: "#7e22ce" }} />
-                            {rec.section && <Chip size="small" label={rec.section} sx={{ height: 18, fontSize: "9.6px", fontWeight: 700, bgcolor: "#e0f2fe", color: "#0369a1" }} />}
+                            <Chip size="small" label={rec.className || "-"} sx={{ height: 18, fontSize: "9.6px", fontWeight: 700, borderRadius: R.chip, bgcolor: "#f3e8ff", color: "#7e22ce" }} />
+                            {rec.section && <Chip size="small" label={rec.section} sx={{ height: 18, fontSize: "9.6px", fontWeight: 700, borderRadius: R.chip, bgcolor: "#e0f2fe", color: "#0369a1" }} />}
                           </Stack>
                         </TableCell>
                         <TableCell>
                           <Chip
                             size="small"
                             label={rec.paymentMode}
-                            sx={{ height: 19, fontSize: "9.7px", fontWeight: 800, bgcolor: ms.bg, color: ms.color, border: `1px solid ${ms.border}` }}
+                            sx={{ height: 19, fontSize: "9.7px", fontWeight: 800, borderRadius: R.chip, bgcolor: ms.bg, color: ms.color, border: `1px solid ${ms.border}` }}
                           />
                         </TableCell>
                         <TableCell sx={{ fontWeight: 600, color: "#475569" }}>{rec.collectedByUser}</TableCell>
@@ -1198,7 +1305,7 @@ export default function SearchFeesPayment() {
                           <Chip
                             size="small"
                             label={inr(rec.amountPaid)}
-                            sx={{ height: 20, fontSize: "10.2px", fontWeight: 800, bgcolor: "#dcfce7", color: "#15803d", border: "1px solid #86efac" }}
+                            sx={{ height: 20, fontSize: "10.2px", fontWeight: 800, borderRadius: R.chip, bgcolor: "#dcfce7", color: "#15803d", border: "1px solid #86efac" }}
                           />
                         </TableCell>
                         <TableCell align="right" sx={{ fontWeight: 700, color: rec.feeDiscount > 0 ? "#7c3aed" : "#94a3b8" }}>
@@ -1213,7 +1320,7 @@ export default function SearchFeesPayment() {
                               <IconButton
                                 size="small"
                                 onClick={() => setPreviewModal({ mode: "receipt", receipt: rec, format: "a4" })}
-                                sx={{ width: 24, height: 24, bgcolor: "#eef2ff", color: "#4f46e5", border: "1px solid #c7d2fe", "&:hover": { bgcolor: "#4f46e5", color: "#fff" } }}
+                                sx={{ width: 24, height: 24, borderRadius: R.icon, bgcolor: "#eef2ff", color: "#4f46e5", border: "1px solid #c7d2fe", transition: "all 0.16s ease", "&:hover": { bgcolor: "#4f46e5", color: "#fff" } }}
                               >
                                 <Print sx={{ fontSize: 12.5 }} />
                               </IconButton>
@@ -1223,7 +1330,7 @@ export default function SearchFeesPayment() {
                                 <IconButton
                                   size="small"
                                   onClick={() => navigate(`/school/fee-collection/${rec.studentId}`)}
-                                  sx={{ width: 24, height: 24, bgcolor: "#ecfdf5", color: "#059669", border: "1px solid #a7f3d0", "&:hover": { bgcolor: "#059669", color: "#fff" } }}
+                                  sx={{ width: 24, height: 24, borderRadius: R.icon, bgcolor: "#ecfdf5", color: "#059669", border: "1px solid #a7f3d0", transition: "all 0.16s ease", "&:hover": { bgcolor: "#059669", color: "#fff" } }}
                                 >
                                   <OpenInNew sx={{ fontSize: 12 }} />
                                 </IconButton>
@@ -1235,7 +1342,7 @@ export default function SearchFeesPayment() {
                                   <IconButton
                                     size="small"
                                     onClick={() => setEditReceipt(rec)}
-                                    sx={{ width: 24, height: 24, bgcolor: "#fffbeb", color: "#d97706", border: "1px solid #fde68a", "&:hover": { bgcolor: "#d97706", color: "#fff" } }}
+                                    sx={{ width: 24, height: 24, borderRadius: R.icon, bgcolor: "#fffbeb", color: "#d97706", border: "1px solid #fde68a", transition: "all 0.16s ease", "&:hover": { bgcolor: "#d97706", color: "#fff" } }}
                                   >
                                     <Edit sx={{ fontSize: 12 }} />
                                   </IconButton>
@@ -1244,7 +1351,7 @@ export default function SearchFeesPayment() {
                                   <IconButton
                                     size="small"
                                     onClick={() => setDeleteTarget(rec)}
-                                    sx={{ width: 24, height: 24, bgcolor: "#fff1f2", color: "#dc2626", border: "1px solid #fecdd3", "&:hover": { bgcolor: "#dc2626", color: "#fff" } }}
+                                    sx={{ width: 24, height: 24, borderRadius: R.icon, bgcolor: "#fff1f2", color: "#dc2626", border: "1px solid #fecdd3", transition: "all 0.16s ease", "&:hover": { bgcolor: "#dc2626", color: "#fff" } }}
                                   >
                                     <Delete sx={{ fontSize: 12 }} />
                                   </IconButton>
@@ -1255,41 +1362,43 @@ export default function SearchFeesPayment() {
                         </TableCell>
                       </TableRow>
 
-                      {isExp && (
-                        <TableRow sx={{ bgcolor: "#f8fafc" }}>
-                          <TableCell colSpan={12} sx={{ py: 0.9, px: 2.5, borderBottom: "1px solid #e2e8f0" }}>
-                            <Stack spacing={0.65}>
-                              <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap sx={{ fontSize: "10.3px", color: "#475569" }}>
-                                {rec.fatherName && <span><b>Father:</b> {rec.fatherName}</span>}
-                                {rec.contactNo && <span><b>Contact:</b> {rec.contactNo}</span>}
-                                {rec.transactionId && <span><b>Transaction Ref:</b> {rec.transactionId}</span>}
-                                {rec.session && <span><b>Session:</b> {rec.session}</span>}
-                                {rec.remarks && <span><b>Remarks:</b> {rec.remarks}</span>}
-                              </Stack>
-                              {(rec.allocations || []).length > 0 && (
-                                <Stack direction="row" spacing={0.6} flexWrap="wrap" useFlexGap>
-                                  {rec.allocations.map((a, ai) => (
-                                    <Chip
-                                      key={ai}
-                                      size="small"
-                                      icon={<CheckCircle sx={{ fontSize: "11px !important", color: "#059669 !important" }} />}
-                                      label={`${a.groupName || "Fee"} (${a.term || "-"}): Paid ${inr(a.paidAmount)}${a.discountAmount > 0 ? ` · Disc ${inr(a.discountAmount)}` : ""}${a.fineAmount > 0 ? ` · Fine ${inr(a.fineAmount)}` : ""}`}
-                                      sx={{ height: 20, fontSize: "10px", fontWeight: 600, bgcolor: "#ecfdf5", color: "#065f46", border: "1px solid #a7f3d0" }}
-                                    />
-                                  ))}
+                      {/* Smooth expand/collapse details */}
+                      <TableRow>
+                        <TableCell colSpan={12} sx={{ p: 0, border: 0 }}>
+                          <Collapse in={isExp} timeout={220} unmountOnExit>
+                            <Box sx={{ py: 0.9, px: 2.5, bgcolor: "#f8fafc", borderBottom: "1px solid #e2e8f0", borderLeft: `3px solid ${ms.color}` }}>
+                              <Stack spacing={0.65}>
+                                <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap sx={{ fontSize: "10.3px", color: "#475569" }}>
+                                  {rec.fatherName && <span><b>Father:</b> {rec.fatherName}</span>}
+                                  {rec.contactNo && <span><b>Contact:</b> {rec.contactNo}</span>}
+                                  {rec.transactionId && <span><b>Transaction Ref:</b> {rec.transactionId}</span>}
+                                  {rec.session && <span><b>Session:</b> {rec.session}</span>}
+                                  {rec.remarks && <span><b>Remarks:</b> {rec.remarks}</span>}
                                 </Stack>
-                              )}
-                            </Stack>
-                          </TableCell>
-                        </TableRow>
-                      )}
+                                {(rec.allocations || []).length > 0 && (
+                                  <Stack direction="row" spacing={0.6} flexWrap="wrap" useFlexGap>
+                                    {rec.allocations.map((a, ai) => (
+                                      <Chip
+                                        key={ai}
+                                        size="small"
+                                        icon={<CheckCircle sx={{ fontSize: "11px !important", color: "#059669 !important" }} />}
+                                        label={`${a.groupName || "Fee"} (${a.term || "-"}): Paid ${inr(a.paidAmount)}${a.discountAmount > 0 ? ` · Disc ${inr(a.discountAmount)}` : ""}${a.fineAmount > 0 ? ` · Fine ${inr(a.fineAmount)}` : ""}`}
+                                        sx={{ height: 20, fontSize: "10px", fontWeight: 600, borderRadius: R.chip, bgcolor: "#ecfdf5", color: "#065f46", border: "1px solid #a7f3d0" }}
+                                      />
+                                    ))}
+                                  </Stack>
+                                )}
+                              </Stack>
+                            </Box>
+                          </Collapse>
+                        </TableCell>
+                      </TableRow>
                     </Fragment>
                   );
                 })
               )}
             </TableBody>
 
-            {/* Sticky Grand Total Footer */}
             {sortedReceipts.length > 0 && (
               <TableFooter>
                 <TableRow
@@ -1323,13 +1432,13 @@ export default function SearchFeesPayment() {
         </TableContainer>
       </Card>
 
-      {/* ═══ LIVE PRINT PREVIEW MODAL (Bottom-Right Print Button) ═══ */}
+      {/* ═══ PRINT PREVIEW MODAL ═══ */}
       <Dialog
         open={Boolean(previewModal)}
         onClose={() => setPreviewModal(null)}
         maxWidth="md"
         fullWidth
-        PaperProps={{ sx: { borderRadius: "10px", overflow: "hidden", height: "88vh", display: "flex", flexDirection: "column" } }}
+        PaperProps={{ sx: { borderRadius: "6px", overflow: "hidden", height: "88vh", display: "flex", flexDirection: "column" } }}
       >
         <Box sx={{ height: 4, background: "linear-gradient(90deg, #059669, #0284c7, #4f46e5, #ec4899)", flexShrink: 0 }} />
         <DialogTitle sx={{ py: 1.05, px: 2, display: "flex", flexWrap: "wrap", gap: 1, alignItems: "center", justifyContent: "space-between", bgcolor: "#fafbff", borderBottom: "1px solid #e2e8f0", flexShrink: 0 }}>
@@ -1356,17 +1465,17 @@ export default function SearchFeesPayment() {
                   size="small"
                   label="Standard A4"
                   onClick={() => setPreviewModal((p) => (p ? { ...p, format: "a4" } : p))}
-                  sx={{ height: 22, fontSize: "10px", fontWeight: 700, cursor: "pointer", bgcolor: previewModal.format === "a4" ? "#4f46e5" : "#f1f5f9", color: previewModal.format === "a4" ? "#fff" : "#475569" }}
+                  sx={{ height: 22, fontSize: "10px", fontWeight: 700, cursor: "pointer", borderRadius: R.chip, bgcolor: previewModal.format === "a4" ? "#4f46e5" : "#f1f5f9", color: previewModal.format === "a4" ? "#fff" : "#475569", "&:hover": { bgcolor: previewModal.format === "a4" ? "#4338ca" : "#e2e8f0" } }}
                 />
                 <Chip
                   size="small"
                   label="Thermal 80mm"
                   onClick={() => setPreviewModal((p) => (p ? { ...p, format: "thermal" } : p))}
-                  sx={{ height: 22, fontSize: "10px", fontWeight: 700, cursor: "pointer", bgcolor: previewModal.format === "thermal" ? "#059669" : "#f1f5f9", color: previewModal.format === "thermal" ? "#fff" : "#475569" }}
+                  sx={{ height: 22, fontSize: "10px", fontWeight: 700, cursor: "pointer", borderRadius: R.chip, bgcolor: previewModal.format === "thermal" ? "#059669" : "#f1f5f9", color: previewModal.format === "thermal" ? "#fff" : "#475569", "&:hover": { bgcolor: previewModal.format === "thermal" ? "#047857" : "#e2e8f0" } }}
                 />
               </>
             )}
-            <IconButton size="small" onClick={() => setPreviewModal(null)}><Close sx={{ fontSize: 16 }} /></IconButton>
+            <IconButton size="small" onClick={() => setPreviewModal(null)} sx={{ borderRadius: R.icon }}><Close sx={{ fontSize: 16 }} /></IconButton>
           </Stack>
         </DialogTitle>
 
@@ -1380,7 +1489,7 @@ export default function SearchFeesPayment() {
         </DialogContent>
 
         <DialogActions sx={{ px: 2, py: 1.1, bgcolor: "#fafbff", borderTop: "1px solid #e2e8f0", justifyContent: "flex-end", gap: 1, flexShrink: 0 }}>
-          <Button size="small" variant="outlined" onClick={() => setPreviewModal(null)} sx={{ fontSize: "11px", fontWeight: 700, textTransform: "none", color: "#475569", borderColor: "#cbd5e1" }}>
+          <Button size="small" variant="outlined" onClick={() => setPreviewModal(null)} sx={{ fontSize: "11px", fontWeight: 700, textTransform: "none", borderRadius: R.btn, color: "#475569", borderColor: "#cbd5e1" }}>
             Close
           </Button>
           <Button
@@ -1388,7 +1497,7 @@ export default function SearchFeesPayment() {
             variant="contained"
             startIcon={<Print sx={{ fontSize: 15 }} />}
             onClick={handlePrintFromPreview}
-            sx={{ px: 2, fontSize: "11.2px", fontWeight: 800, textTransform: "none", background: "linear-gradient(135deg, #059669, #0284c7)" }}
+            sx={{ px: 2, fontSize: "11.2px", fontWeight: 800, textTransform: "none", borderRadius: R.btn, background: "linear-gradient(135deg, #059669, #0284c7)" }}
           >
             Print
           </Button>
@@ -1421,7 +1530,7 @@ export default function SearchFeesPayment() {
         onClose={() => dispatch(clearStudentFeeNotice())}
         anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
       >
-        <Alert severity={error ? "error" : "success"} variant="filled" onClose={() => dispatch(clearStudentFeeNotice())} sx={{ fontSize: "11.5px", borderRadius: "6px" }}>
+        <Alert severity={error ? "error" : "success"} variant="filled" onClose={() => dispatch(clearStudentFeeNotice())} sx={{ fontSize: "11.5px", borderRadius: R.btn }}>
           {error || success}
         </Alert>
       </Snackbar>

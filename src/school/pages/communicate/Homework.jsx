@@ -172,7 +172,7 @@ export default function Homework() {
         <CardContent sx={{ p: { xs: 1.5, md: 2 }, "&:last-child": { pb: { xs: 1.5, md: 2 } } }}>
           <FilterBar>
             <TextField size="small" placeholder="Search homework..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} sx={{ minWidth: 220, flex: 1 }}
-              InputProps={{ startAdornment: <InputAdornment position="start"><Search sx={{ fontSize: 17, color: "#8b95b3" }} /></InputAdornment> }} />
+              InputProps={{ startAdornment: <InputAdornment position="start"><Search sx={{ fontSize: 16, color: "#8b95b3" }} /></InputAdornment> }} />
             <FormControl size="small" sx={{ minWidth: 170 }}>
               <InputLabel>Filter by Class</InputLabel>
               <Select value={filterClass} label="Filter by Class" onChange={(e) => setFilterClass(e.target.value)}>
@@ -195,7 +195,7 @@ export default function Homework() {
           {loading ? (
             <Stack gap={1} sx={{ py: 1 }}>{[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} variant="rectangular" height={36} sx={{ opacity: 1 - i * 0.16 }} />)}</Stack>
           ) : (
-            <TableContainer sx={{ border: "1px solid #e8ebf4", borderRadius: "6px", bgcolor: "#fff", maxHeight: "60vh", animation: "cmFadeUp .65s cubic-bezier(.22,1,.36,1) .25s backwards" }}>
+            <TableContainer sx={{ border: "1px solid #e8ebf4", borderRadius: "5px", bgcolor: "#fff", maxHeight: "60vh", animation: "cmFadeUp .65s cubic-bezier(.22,1,.36,1) .25s backwards" }}>
               <Table size="small" stickyHeader>
                 <TableHead>
                   <TableRow>

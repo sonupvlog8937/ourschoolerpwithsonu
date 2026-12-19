@@ -1,5 +1,2 @@
-Inter font load karne ke liye index.html ke <head> me ye lines daalo (ek baar):
-
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+Koi extra font install karne ki zaroorat nahi hai.
+Ye module ab aapke app ka apna font (inherit) use karta hai, isliye baaki app jaisa hi dikhega.

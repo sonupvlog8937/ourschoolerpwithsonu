@@ -85,7 +85,7 @@ export default function AcademicCalendar() {
   return (
     <CommunicateShell accent={ACCENT}>
       <Card sx={{ maxWidth: 1100, mx: "auto" }}>
-        <CardContent sx={{ p: { xs: 2, md: 2.5 } }}>
+        <CardContent sx={{ p: { xs: 1.5, md: 2 } }}>
           <PageHeader
             title="Academic Calendar" subtitle="Term-wise events, exams and holidays" accent={ACCENT} icon={EventNote}
             actions={<>
@@ -102,7 +102,7 @@ export default function AcademicCalendar() {
             <IconButton size="small" aria-label="Next month" onClick={next}><ChevronRight /></IconButton>
             <Button size="small" onClick={goToday}>Today</Button>
             <TextField placeholder="Search" value={search} onChange={(e) => setSearch(e.target.value)} sx={{ minWidth: 180, ml: "auto !important" }}
-              InputProps={{ startAdornment: <InputAdornment position="start"><Search sx={{ fontSize: 17, color: "#8b95b3" }} /></InputAdornment> }} />
+              InputProps={{ startAdornment: <InputAdornment position="start"><Search sx={{ fontSize: 16, color: "#8b95b3" }} /></InputAdornment> }} />
             <TextField select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} SelectProps={{ displayEmpty: true }} sx={{ minWidth: 130 }}>
               <MenuItem value="">All types</MenuItem>
               {types.map((t) => <MenuItem key={t} value={t}>{t}</MenuItem>)}
@@ -134,7 +134,7 @@ export default function AcademicCalendar() {
                   return (
                     <Box key={i} sx={{ minHeight: { xs: 64, md: 96 }, p: 0.6, borderRight: `1px solid ${lineColor}`, borderBottom: `1px solid ${lineColor}`, bgcolor: weekend ? "#fbf9ff" : "#fff", transition: "background-color .25s", "&:hover": d ? { bgcolor: alpha(ACCENT, 0.06) } : undefined }}>
                       {d && <>
-                        <Box sx={{ display: "inline-grid", placeItems: "center", minWidth: 22, height: 22, borderRadius: "4px", fontSize: "0.7rem", fontWeight: isToday ? 800 : 500, color: isToday ? "#fff" : "text.primary", background: isToday ? "linear-gradient(135deg,#8b5cf6,#ec4899)" : "transparent", boxShadow: isToday ? "0 6px 12px -6px #8b5cf6" : "none" }}>{d}</Box>
+                        <Box sx={{ display: "inline-grid", placeItems: "center", minWidth: 22, height: 22, borderRadius: "3px", fontSize: "0.7rem", fontWeight: isToday ? 800 : 500, color: isToday ? "#fff" : "text.primary", background: isToday ? "linear-gradient(135deg,#8b5cf6,#ec4899)" : "transparent", boxShadow: isToday ? "0 6px 12px -6px #8b5cf6" : "none" }}>{d}</Box>
                         {items.slice(0, 2).map((it, j) => {
                           const c = typeColors[it.type] || typeColors.Other;
                           return <Box key={j} title={it.title} sx={{ mt: 0.4, px: 0.6, py: 0.1, fontSize: 10, fontWeight: 600, borderRadius: "3px", borderLeft: `3px solid ${c}`, bgcolor: alpha(c, 0.14), color: darken(c, 0.3), whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", animation: `cmBadgeIn .4s ${ease} backwards` }}>{it.title}</Box>;

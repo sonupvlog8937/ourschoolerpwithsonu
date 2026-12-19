@@ -5,8 +5,11 @@ import {
   Alert, Box, Button, Card, CardContent, Chip, Collapse, Dialog, DialogActions, DialogContent,
   DialogTitle, GlobalStyles, Grid, Stack, TextField, Typography,
 } from "@mui/material";
-import { Close, ExpandLess, ExpandMore, Print, Refresh, Settings, Visibility } from "@mui/icons-material";
+import {
+  Close, ExpandLess, ExpandMore, Print, Refresh, Search, Settings, Visibility, FilterAlt, People, Description,
+} from "@mui/icons-material";
 import { useDispatch, useSelector } from "react-redux";
+import { useNavigate } from "react-router-dom";
 import {
   ExamNotices, ExamPageShell, FSelect, useExamResource,
 } from "./examShared";
@@ -14,6 +17,59 @@ import { fetchExam, fetchReportCardConfig, fetchReportCardData } from "../../../
 import { FORMATS, ReportCardPage, scopeExams } from "./reportCardFormats";
 import ReportCardSettingsForm, { RC_DEFAULTS, deepMergeConfig } from "./reportCardSettingsForm";
 import StudentDetailsModal from "./StudentDetailsModal";
+
+/* ------------------------------------------------------------------ */
+/* Design tokens: multi-colour palette, small fonts, minimal radius    */
+/* ------------------------------------------------------------------ */
+const RADIUS = "2px";
+const RAINBOW = "linear-gradient(90deg,#6366f1,#8b5cf6,#ec4899,#f59e0b,#10b981,#06b6d4)";
+const C = {
+  indigo: "#4f46e5", violet: "#7c3aed", pink: "#db2777", amber: "#d97706",
+  teal: "#0d9488", sky: "#0284c7", slate: "#475569", line: "#e2e8f0", soft: "#f8fafc",
+};
+const FORMAT_COLORS = [C.teal, C.indigo, C.pink, C.amber, C.sky, C.violet];
+const AVATAR_COLORS = ["#6366f1", "#ec4899", "#10b981", "#f59e0b", "#06b6d4", "#8b5cf6", "#ef4444", "#14b8a6"];
+
+const ease = "all .22s cubic-bezier(.4,0,.2,1)";
+
+const cardSx = (accent) => ({
+  mb: 1.5,
+  borderRadius: RADIUS,
+  border: `1px solid ${C.line}`,
+  borderTop: `3px solid ${accent}`,
+  boxShadow: "0 1px 3px rgba(15,23,42,.06)",
+  transition: ease,
+  "&:hover": { boxShadow: "0 4px 14px rgba(15,23,42,.09)" },
+  animation: "rcFadeIn .35s ease both",
+});
+
+const th = {
+  padding: "7px 9px", textAlign: "left", fontSize: 10.5, fontWeight: 700, whiteSpace: "nowrap",
+  color: "#312e81", borderBottom: `2px solid #c7d2fe`,
+  background: "linear-gradient(90deg,#eef2ff,#fdf2f8)",
+};
+const td = { padding: "6px 9px", borderBottom: "1px solid #f1f5f9", fontSize: 11.5 };
+
+const initials = (name) => String(name || "?").trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
+
+function SectionTitle({ icon, color, children, extra }) {
+  return (
+    <Stack direction="row" alignItems="center" spacing={0.8} sx={{ mb: 1 }}>
+      <Box sx={{
+        width: 22, height: 22, display: "grid", placeItems: "center", color: "#fff",
+        background: color, borderRadius: RADIUS,
+      }}
+      >
+        {icon}
+      </Box>
+      <Typography sx={{ fontSize: 12, fontWeight: 700, color: "#1e293b" }}>{children}</Typography>
+      {extra}
+    </Stack>
+  );
+}
+SectionTitle.propTypes = {
+  icon: PropTypes.node, color: PropTypes.string, children: PropTypes.node, extra: PropTypes.node,
+};
 
 // Print fix:
 // - report cards are rendered in a portal directly under <body> (.report-print-root)
@@ -49,8 +105,19 @@ const printStyles = {
   },
 };
 
+// screen-only helpers (animation + scrollbar + reduced motion)
+const screenStyles = {
+  "@keyframes rcFadeIn": { from: { opacity: 0, transform: "translateY(6px)" }, to: { opacity: 1, transform: "none" } },
+  "@keyframes rcShine": { "0%": { backgroundPosition: "0% 50%" }, "100%": { backgroundPosition: "200% 50%" } },
+  ".rc-scroll::-webkit-scrollbar": { width: 7, height: 7 },
+  ".rc-scroll::-webkit-scrollbar-thumb": { background: "#c7d2fe", borderRadius: 1 },
+  ".rc-row": { transition: "background .15s ease" },
+  "@media (prefers-reduced-motion: reduce)": { "*": { animation: "none !important", transition: "none !important" } },
+};
+
 export default function ReportCard() {
   const { error, success, optionList, refresh, dispatch } = useExamResource("report-card");
+  const navigate = useNavigate();
   const reduxDispatch = useDispatch();
   const [filters, setFilters] = useState({ classId: "", section: "", examName: "", examType: "", term: "", session: "", attendanceTerm: "" });
   const [payload, setPayload] = useState(null);
@@ -135,7 +202,7 @@ export default function ReportCard() {
   const chosenExams = useMemo(() => (effectivePayload ? scopeExams(effectivePayload, filters) : []), [effectivePayload, filters]);
   const enabledFormats = FORMATS.filter((f) => liveConfig?.formats?.[f.id] !== false);
 
-  const visibleStudents = filteredStudents.slice(0, visibleCount);
+  const visibleStudents = filteredStudents;
   const isSel = (s) => selectedIds.includes(s.value);
   const selectedStudents = students.filter((s) => selectedIds.includes(s.value));
   const allFilteredSelected = filteredStudents.length > 0 && filteredStudents.every(isSel);
@@ -167,16 +234,61 @@ export default function ReportCard() {
 
   const studentsToPrint = printListOverride || selectedStudents;
 
+  const formatColor = (id) => {
+    const idx = Math.max(0, FORMATS.findIndex((f) => f.id === id));
+    return FORMAT_COLORS[idx % FORMAT_COLORS.length];
+  };
+
+  const formatChipSx = (id, active, disabled) => {
+    const col = formatColor(id);
+    return {
+      fontSize: 10.5,
+      fontWeight: 600,
+      height: 22,
+      borderRadius: RADIUS,
+      transition: ease,
+      border: `1px solid ${active ? col : `${col}55`}`,
+      background: active ? col : `${col}12`,
+      color: active ? "#fff" : col,
+      opacity: disabled ? 0.5 : 1,
+      "&:hover": { background: active ? col : `${col}26`, transform: disabled ? "none" : "translateY(-1px)" },
+    };
+  };
+
+  const stat = (label, value, color) => (
+    <Box sx={{
+      px: 1.2, py: 0.5, borderRadius: RADIUS, background: `${color}14`, borderLeft: `3px solid ${color}`, minWidth: 82,
+    }}
+    >
+      <Typography sx={{ fontSize: 9.5, color: C.slate, lineHeight: 1.2 }}>{label}</Typography>
+      <Typography sx={{ fontSize: 13, fontWeight: 800, color, lineHeight: 1.3 }}>{value}</Typography>
+    </Box>
+  );
+
+  const primaryBtn = {
+    textTransform: "none", fontSize: 11.5, fontWeight: 700, borderRadius: RADIUS, transition: ease,
+    background: "linear-gradient(90deg,#4f46e5,#7c3aed,#db2777)", backgroundSize: "200% 100%",
+    "&:hover": { backgroundPosition: "100% 0", transform: "translateY(-1px)", boxShadow: "0 4px 12px rgba(79,70,229,.3)" },
+    "&.Mui-disabled": { background: "#e2e8f0", color: "#94a3b8" },
+  };
+
   return (
     <>
+      <GlobalStyles styles={screenStyles} />
       <ExamPageShell
         title="Term-wise Report Card"
         description="Report card & progress report — select students, customize settings dynamically, preview & print CBSE Pattern."
         onRefresh={() => { refresh(); reduxDispatch(fetchExam("schedule")); }}
       >
+        {/* Rainbow strip */}
+        <Box sx={{ height: 3, mb: 1.2, background: RAINBOW, backgroundSize: "200% 100%", animation: "rcShine 6s linear infinite", borderRadius: RADIUS }} />
+
         {/* Filter bar */}
-        <Card sx={{ mb: 1.5, borderRadius: "3px", border: "1px solid #e2e8f0" }}>
-          <CardContent sx={{ p: 1.5, "&:last-child": { pb: 1.5 } }}>
+        <Card sx={cardSx(C.indigo)}>
+          <CardContent sx={{ p: 1.5, "&:last-child": { pb: 1.5 }, background: "linear-gradient(180deg,#f5f3ff 0%,#fff 60%)" }}>
+            <SectionTitle icon={<FilterAlt sx={{ fontSize: 14 }} />} color={C.indigo}>
+              Step 1 · Choose class &amp; exam
+            </SectionTitle>
             <Grid container spacing={1.2} alignItems="center">
               <FSelect label="Session" value={filters.session} onChange={setF("session")} options={optionList("sessions")} />
               <FSelect label="Class *" required value={filters.classId} onChange={setF("classId")} options={optionList("classes")} />
@@ -195,7 +307,7 @@ export default function ReportCard() {
                     startIcon={<Refresh sx={{ fontSize: 14 }} />}
                     onClick={load}
                     disabled={loadingData}
-                    sx={{ textTransform: "none", fontSize: 11.5, fontWeight: 600 }}
+                    sx={primaryBtn}
                   >
                     {loadingData ? "Loading…" : "Load Students"}
                   </Button>
@@ -205,19 +317,22 @@ export default function ReportCard() {
                     startIcon={<Settings sx={{ fontSize: 14 }} />}
                     endIcon={settingsOpen ? <ExpandLess sx={{ fontSize: 15 }} /> : <ExpandMore sx={{ fontSize: 15 }} />}
                     onClick={() => setSettingsOpen((o) => !o)}
-                    sx={{ textTransform: "none", fontSize: 11.5, whiteSpace: "nowrap", color: "#4f46e5", borderColor: "#c7d2fe" }}
+                    sx={{
+                      textTransform: "none", fontSize: 11.5, whiteSpace: "nowrap", color: C.violet, borderColor: "#c4b5fd",
+                      borderRadius: RADIUS, transition: ease, "&:hover": { background: "#f5f3ff", borderColor: C.violet },
+                    }}
                   >
                     Settings
                   </Button>
                 </Stack>
               </Grid>
             </Grid>
-            {loadError ? <Alert severity="error" sx={{ mt: 1, fontSize: 11.5 }}>{loadError}</Alert> : null}
+            {loadError ? <Alert severity="error" sx={{ mt: 1, fontSize: 11.5, py: 0, borderRadius: RADIUS }}>{loadError}</Alert> : null}
           </CardContent>
         </Card>
 
         {/* Dynamic Report Card Settings Panel (matches settings screenshot) */}
-        <Collapse in={settingsOpen} sx={{ mb: 1.5 }}>
+        <Collapse in={settingsOpen} timeout={280} sx={{ mb: settingsOpen ? 1.5 : 0 }}>
           <ReportCardSettingsForm
             embedded
             skipInitialFetch
@@ -232,121 +347,162 @@ export default function ReportCard() {
 
         {effectivePayload ? (
           <>
-            <Card sx={{ mb: 1.5, borderRadius: "3px", border: "1px solid #e2e8f0" }}>
+            <Card sx={cardSx(C.teal)}>
               <CardContent sx={{ p: 1.5, "&:last-child": { pb: 1.5 } }}>
-                <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }} flexWrap="wrap" spacing={1}>
-                  <Stack direction="row" spacing={1} alignItems="center">
-                    <Typography sx={{ fontSize: 11.5, fontWeight: 700 }}>Students ({students.length})</Typography>
-                    {selectedStudents.length ? (
-                      <Chip label={`${selectedStudents.length} selected`} size="small" sx={{ fontSize: 10.5, fontWeight: 700, background: "#ccfbf1", color: "#0f766e" }} />
-                    ) : null}
-                    {selectedStudents.length ? (
-                      <Button
-                        size="small"
-                        variant="outlined"
-                        startIcon={<Visibility sx={{ fontSize: 13 }} />}
-                        onClick={() => setBulkPreviewOpen(true)}
-                        sx={{ textTransform: "none", fontSize: 11, py: 0.2, color: "#0d9488", borderColor: "#99f6e4" }}
-                      >
-                        Preview Selected ({selectedStudents.length})
-                      </Button>
-                    ) : null}
-                  </Stack>
-                  <Stack direction="row" spacing={0.6} flexWrap="wrap" alignItems="center">
-                    {enabledFormats.map((f) => (
-                      <Chip
-                        key={f.id}
-                        label={f.label}
-                        size="small"
-                        clickable={Boolean(selectedStudents.length)}
-                        disabled={!selectedStudents.length}
-                        onClick={() => pickFormatAndPreview(f.id)}
-                        sx={{
-                          fontSize: 10.5,
-                          fontWeight: 600,
-                          background: formatId === f.id ? "#0d9488" : "#f1f5f9",
-                          color: formatId === f.id ? "#fff" : "#475569",
-                        }}
-                      />
-                    ))}
-                  </Stack>
+                <Stack direction="row" justifyContent="space-between" alignItems="flex-start" sx={{ mb: 1.2 }} flexWrap="wrap" gap={1}>
+                  <Box>
+                    <SectionTitle icon={<People sx={{ fontSize: 14 }} />} color={C.teal}>
+                      Step 2 · Select students
+                    </SectionTitle>
+                    <Stack direction="row" spacing={0.8} flexWrap="wrap" useFlexGap>
+                      {stat("Total", students.length, C.indigo)}
+                      {stat("Showing", filteredStudents.length, C.sky)}
+                      {stat("Selected", selectedStudents.length, C.pink)}
+                    </Stack>
+                  </Box>
+
+                  <Box>
+                    <SectionTitle icon={<Description sx={{ fontSize: 14 }} />} color={C.amber}>
+                      Step 3 · Pick a format to preview
+                    </SectionTitle>
+                    <Stack direction="row" spacing={0.6} flexWrap="wrap" alignItems="center" useFlexGap>
+                      {enabledFormats.map((f) => (
+                        <Chip
+                          key={f.id}
+                          label={f.label}
+                          size="small"
+                          clickable={Boolean(selectedStudents.length)}
+                          disabled={!selectedStudents.length}
+                          onClick={() => pickFormatAndPreview(f.id)}
+                          sx={formatChipSx(f.id, formatId === f.id, !selectedStudents.length)}
+                        />
+                      ))}
+                      {selectedStudents.length ? (
+                        <Button
+                          size="small"
+                          variant="contained"
+                          disableElevation
+                          startIcon={<Visibility sx={{ fontSize: 13 }} />}
+                          onClick={() => setBulkPreviewOpen(true)}
+                          sx={{ ...primaryBtn, fontSize: 11, py: 0.25 }}
+                        >
+                          Preview ({selectedStudents.length})
+                        </Button>
+                      ) : null}
+                    </Stack>
+                  </Box>
                 </Stack>
-                <Box sx={{ overflow: "auto", border: "1px solid #e2e8f0", borderRadius: "3px", maxHeight: "55vh" }}>
-                  <TextField
-                    fullWidth
-                    size="small"
-                    placeholder="Search students by name, username, admission no, roll no, contact or father name"
-                    value={studentQuery}
-                    onChange={(event) => { setStudentQuery(event.target.value); setVisibleCount(15); }}
-                    sx={{ p: 1, "& .MuiInputBase-root": { fontSize: 11.5 } }}
-                  />
+
+                <Box className="rc-scroll" sx={{ overflow: "auto", border: `1px solid ${C.line}`, borderRadius: RADIUS, maxHeight: "55vh" }}>
+                  <Box sx={{ position: "sticky", top: 0, zIndex: 2, background: "#fff", p: 1, borderBottom: `1px solid ${C.line}` }}>
+                    <TextField
+                      fullWidth
+                      size="small"
+                      placeholder="Search by name, username, admission no, roll no, contact or father name"
+                      value={studentQuery}
+                      onChange={(event) => { setStudentQuery(event.target.value); setVisibleCount(15); }}
+                      InputProps={{ startAdornment: <Search sx={{ fontSize: 16, color: C.indigo, mr: 0.6 }} /> }}
+                      sx={{
+                        "& .MuiInputBase-root": {
+                          fontSize: 11.5, borderRadius: RADIUS, background: C.soft, transition: ease,
+                        },
+                        "& .MuiOutlinedInput-notchedOutline": { borderColor: "#c7d2fe" },
+                        "& .Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: C.indigo, borderWidth: 1.5 },
+                      }}
+                    />
+                  </Box>
                   <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11.5 }}>
                     <thead>
-                      <tr style={{ background: "#f1f5f9", position: "sticky", top: 0 }}>
-                        <th style={{ padding: "6px 8px", borderBottom: "1px solid #e2e8f0", width: 34 }}>
+                      <tr style={{ position: "sticky", top: 51, zIndex: 1 }}>
+                        <th style={{ ...th, width: 34 }}>
                           <input
                             type="checkbox"
                             checked={allFilteredSelected}
                             onChange={toggleAll}
-                            style={{ cursor: "pointer" }}
+                            style={{ cursor: "pointer", accentColor: C.indigo }}
                           />
                         </th>
                         {["S.No", "Username", "Class", "Section", "Roll No", "Name", "Contact No", "Father Name", "Action"].map((h) => (
-                          <th key={h} style={{ padding: "6px 8px", textAlign: "left", borderBottom: "1px solid #e2e8f0", fontSize: 10.5, whiteSpace: "nowrap" }}>{h}</th>
+                          <th key={h} style={th}>{h}</th>
                         ))}
                       </tr>
                     </thead>
                     <tbody>
                       {visibleStudents.map((s, i) => {
                         const sel = isSel(s);
+                        const rowBg = sel ? "#ecfeff" : i % 2 ? "#fafaff" : "#fff";
                         return (
                           <tr
                             key={s.value || s.admissionNo || i}
-                            style={{ background: sel ? "#f0fdfa" : "#fff" }}
-                            onMouseEnter={(e) => { if (!sel) e.currentTarget.style.background = "#f8fafc"; }}
-                            onMouseLeave={(e) => { e.currentTarget.style.background = sel ? "#f0fdfa" : "#fff"; }}
+                            className="rc-row"
+                            style={{ background: rowBg, boxShadow: sel ? `inset 3px 0 0 ${C.teal}` : "none", cursor: "pointer" }}
+                            onClick={() => toggleStudent(s)}
+                            onMouseEnter={(e) => { if (!sel) e.currentTarget.style.background = "#eef2ff"; }}
+                            onMouseLeave={(e) => { e.currentTarget.style.background = rowBg; }}
                           >
-                            <td style={{ padding: "5px 8px", borderBottom: "1px solid #f1f5f9" }} onClick={(e) => e.stopPropagation()}>
-                              <input type="checkbox" checked={sel} onChange={() => toggleStudent(s)} style={{ cursor: "pointer" }} />
+                            <td style={td} onClick={(e) => e.stopPropagation()}>
+                              <input type="checkbox" checked={sel} onChange={() => toggleStudent(s)} style={{ cursor: "pointer", accentColor: C.teal }} />
                             </td>
-                            <td style={{ padding: "5px 8px", borderBottom: "1px solid #f1f5f9" }}>{i + 1}</td>
-                            <td style={{ padding: "5px 8px", borderBottom: "1px solid #f1f5f9" }}>{s.username || "-"}</td>
-                            <td style={{ padding: "5px 8px", borderBottom: "1px solid #f1f5f9" }}>{s.className || "-"}</td>
-                            <td style={{ padding: "5px 8px", borderBottom: "1px solid #f1f5f9" }}>{s.section || "-"}</td>
-                            <td style={{ padding: "5px 8px", borderBottom: "1px solid #f1f5f9" }}>{s.rollNumber || "-"}</td>
-                            <td style={{ padding: "5px 8px", borderBottom: "1px solid #f1f5f9", fontWeight: 600 }}>{s.studentName}</td>
-                            <td style={{ padding: "5px 8px", borderBottom: "1px solid #f1f5f9" }}>{s.mobile || "-"}</td>
-                            <td style={{ padding: "5px 8px", borderBottom: "1px solid #f1f5f9" }}>{s.fatherName || "-"}</td>
-                            <td style={{ padding: "5px 8px", borderBottom: "1px solid #f1f5f9" }}>
-                              <Button
-                                size="small"
-                                variant="outlined"
-                                startIcon={<Visibility sx={{ fontSize: 13 }} />}
-                                onClick={() => setPreviewStudent(s)}
-                                sx={{ textTransform: "none", fontSize: 10.5, py: 0.2, px: 0.8, whiteSpace: "nowrap" }}
-                              >
-                                View Details
-                              </Button>
+                            <td style={{ ...td, color: "#94a3b8" }}>{i + 1}</td>
+                            <td style={{ ...td, color: C.sky }}>{s.username || "-"}</td>
+                            <td style={td}>
+                              <span style={{ background: "#ede9fe", color: "#6d28d9", padding: "1px 6px", borderRadius: 2, fontSize: 10.5, fontWeight: 600 }}>{s.className || "-"}</span>
+                            </td>
+                            <td style={td}>
+                              <span style={{ background: "#fce7f3", color: "#be185d", padding: "1px 6px", borderRadius: 2, fontSize: 10.5, fontWeight: 600 }}>{s.section || "-"}</span>
+                            </td>
+                            <td style={td}>{s.rollNumber || "-"}</td>
+                            <td style={{ ...td, fontWeight: 600 }}>
+                              <span style={{ display: "inline-flex", alignItems: "center", gap: 7 }}>
+                                <span
+                                  style={{
+                                    width: 20, height: 20, display: "inline-grid", placeItems: "center", color: "#fff",
+                                    fontSize: 9, fontWeight: 700, borderRadius: 2, background: AVATAR_COLORS[i % AVATAR_COLORS.length],
+                                  }}
+                                >
+                                  {initials(s.studentName)}
+                                </span>
+                                {s.studentName}
+                              </span>
+                            </td>
+                            <td style={td}>{s.mobile || "-"}</td>
+                            <td style={td}>{s.fatherName || "-"}</td>
+                            <td style={td} onClick={(e) => e.stopPropagation()}>
+                              <Stack direction="row" spacing={0.6}>
+                                <Button
+                                  size="small"
+                                  variant="outlined"
+                                  startIcon={<Visibility sx={{ fontSize: 13 }} />}
+                                  onClick={() => setPreviewStudent(s)}
+                                  sx={{
+                                    textTransform: "none", fontSize: 10.5, py: 0.1, px: 0.8, whiteSpace: "nowrap", borderRadius: RADIUS,
+                                    color: C.teal, borderColor: "#99f6e4", transition: ease, "&:hover": { background: "#f0fdfa", borderColor: C.teal },
+                                  }}
+                                >
+                                  Preview
+                                </Button>
+                                <Button
+                                  size="small"
+                                  variant="outlined"
+                                  onClick={() => navigate(`/school/students/admission/view/${s.value || s.studentId || s._id}`)}
+                                  sx={{
+                                    textTransform: "none", fontSize: 10.5, py: 0.1, px: 0.8, whiteSpace: "nowrap", borderRadius: RADIUS,
+                                    color: C.indigo, borderColor: "#c7d2fe", transition: ease, "&:hover": { background: "#eef2ff", borderColor: C.indigo },
+                                  }}
+                                >
+                                  View Details
+                                </Button>
+                              </Stack>
                             </td>
                           </tr>
                         );
                       })}
                       {!filteredStudents.length ? (
-                        <tr><td colSpan={10} style={{ padding: 20, textAlign: "center", color: "#64748b" }}>No students match this search</td></tr>
+                        <tr><td colSpan={10} style={{ padding: 24, textAlign: "center", color: "#64748b" }}>No students match this search</td></tr>
                       ) : null}
                     </tbody>
                   </table>
                 </Box>
-                {filteredStudents.length > visibleCount ? (
-                  <Button
-                    size="small"
-                    fullWidth
-                    onClick={() => setVisibleCount((c) => c + 15)}
-                    sx={{ mt: 0.8, textTransform: "none", fontSize: 11, color: "#0d9488" }}
-                  >
-                    Load More ({filteredStudents.length - visibleCount} remaining)
-                  </Button>
-                ) : null}
               </CardContent>
             </Card>
 
@@ -390,12 +546,25 @@ export default function ReportCard() {
       />
 
       {/* Selected students format preview modal */}
-      <Dialog open={bulkPreviewOpen} onClose={() => setBulkPreviewOpen(false)} maxWidth="md" fullWidth scroll="paper">
-        <DialogTitle sx={{ fontSize: 13, fontWeight: 700, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
+      <Dialog
+        open={bulkPreviewOpen}
+        onClose={() => setBulkPreviewOpen(false)}
+        maxWidth="md"
+        fullWidth
+        scroll="paper"
+        PaperProps={{ sx: { borderRadius: RADIUS, overflow: "hidden" } }}
+      >
+        <Box sx={{ height: 3, background: RAINBOW }} />
+        <DialogTitle
+          sx={{
+            fontSize: 13, fontWeight: 700, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1, flexWrap: "wrap",
+            background: "linear-gradient(90deg,#eef2ff,#fdf2f8)", color: "#312e81", py: 1.2,
+          }}
+        >
           <span>
             {FORMATS.find((f) => f.id === formatId)?.label || "Report Card"} — Preview ({selectedStudents.length})
           </span>
-          <Stack direction="row" spacing={0.8} alignItems="center" flexWrap="wrap">
+          <Stack direction="row" spacing={0.8} alignItems="center" flexWrap="wrap" useFlexGap>
             {enabledFormats.map((f) => (
               <Chip
                 key={f.id}
@@ -403,18 +572,15 @@ export default function ReportCard() {
                 size="small"
                 clickable
                 onClick={() => setFormatId(f.id)}
-                sx={{
-                  fontSize: 10.5,
-                  fontWeight: 600,
-                  background: formatId === f.id ? "#0d9488" : "#f1f5f9",
-                  color: formatId === f.id ? "#fff" : "#475569",
-                }}
+                sx={formatChipSx(f.id, formatId === f.id, false)}
               />
             ))}
-            <Button size="small" onClick={() => setBulkPreviewOpen(false)} sx={{ minWidth: 0, p: 0.5 }}><Close sx={{ fontSize: 17 }} /></Button>
+            <Button size="small" onClick={() => setBulkPreviewOpen(false)} sx={{ minWidth: 0, p: 0.5, color: C.pink, borderRadius: RADIUS }}>
+              <Close sx={{ fontSize: 17 }} />
+            </Button>
           </Stack>
         </DialogTitle>
-        <DialogContent dividers sx={{ bgcolor: "#f1f5f9", display: "flex", flexDirection: "column", gap: 2 }}>
+        <DialogContent className="rc-scroll" dividers sx={{ bgcolor: "#eef2f7", display: "flex", flexDirection: "column", gap: 2 }}>
           {effectivePayload && selectedStudents.map((s) => (
             <ReportCardPage
               key={s.value}
@@ -426,12 +592,15 @@ export default function ReportCard() {
             />
           ))}
         </DialogContent>
-        <DialogActions sx={{ px: 2.5, py: 1.25, bgcolor: "#f8fafc", justifyContent: "flex-end", gap: 1 }}>
+        <DialogActions sx={{ px: 2.5, py: 1.25, bgcolor: C.soft, justifyContent: "flex-end", gap: 1 }}>
           <Button
             size="small"
             variant="outlined"
             onClick={() => setBulkPreviewOpen(false)}
-            sx={{ textTransform: "none", fontSize: 12, fontWeight: 600, color: "#64748b", borderColor: "#cbd5e1" }}
+            sx={{
+              textTransform: "none", fontSize: 12, fontWeight: 600, color: "#64748b", borderColor: "#cbd5e1", borderRadius: RADIUS,
+              transition: ease, "&:hover": { background: "#f1f5f9" },
+            }}
           >
             Close
           </Button>
@@ -441,7 +610,7 @@ export default function ReportCard() {
             disableElevation
             startIcon={<Print sx={{ fontSize: 15 }} />}
             onClick={() => triggerPrint(formatId, selectedStudents)}
-            sx={{ textTransform: "none", fontSize: 12, fontWeight: 700, px: 2.2, bgcolor: "#0d9488", "&:hover": { bgcolor: "#0f766e" } }}
+            sx={{ ...primaryBtn, fontSize: 12, px: 2.2 }}
           >
             Print / Save PDF ({selectedStudents.length})
           </Button>
@@ -456,28 +625,29 @@ export default function ReportCard() {
 function ExamMiniTable({ records, loading }) {
   if (loading) return <Typography sx={{ fontSize: 11.5, color: "#64748b" }}>Loading…</Typography>;
   if (!records?.length) return <Typography sx={{ fontSize: 11.5, color: "#94a3b8" }}>No generated report cards yet</Typography>;
+  const resultColor = (r) => (String(r).toLowerCase().startsWith("pass") ? "#059669" : "#dc2626");
   return (
-    <Box sx={{ overflow: "auto", border: "1px solid #e2e8f0", borderRadius: "3px" }}>
+    <Box className="rc-scroll" sx={{ overflow: "auto", border: `1px solid ${C.line}`, borderRadius: RADIUS }}>
       <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11.5 }}>
         <thead>
-          <tr style={{ background: "#f1f5f9" }}>
+          <tr>
             {["Student", "Adm No", "Class", "Term", "Exam", "Total", "%", "Grade", "Result"].map((h) => (
-              <th key={h} style={{ padding: "6px 8px", textAlign: "left", borderBottom: "1px solid #e2e8f0" }}>{h}</th>
+              <th key={h} style={th}>{h}</th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {records.slice(0, 50).map((r) => (
-            <tr key={r._id}>
-              <td style={{ padding: "5px 8px", borderBottom: "1px solid #f1f5f9" }}>{r.studentName}</td>
-              <td style={{ padding: "5px 8px", borderBottom: "1px solid #f1f5f9" }}>{r.admissionNo}</td>
-              <td style={{ padding: "5px 8px", borderBottom: "1px solid #f1f5f9" }}>{r.className}</td>
-              <td style={{ padding: "5px 8px", borderBottom: "1px solid #f1f5f9" }}>{r.term}</td>
-              <td style={{ padding: "5px 8px", borderBottom: "1px solid #f1f5f9" }}>{r.examName}</td>
-              <td style={{ padding: "5px 8px", borderBottom: "1px solid #f1f5f9" }}>{r.totalMarks}</td>
-              <td style={{ padding: "5px 8px", borderBottom: "1px solid #f1f5f9" }}>{r.percentage}%</td>
-              <td style={{ padding: "5px 8px", borderBottom: "1px solid #f1f5f9" }}>{r.grade}</td>
-              <td style={{ padding: "5px 8px", borderBottom: "1px solid #f1f5f9" }}>{r.result}</td>
+          {records.slice(0, 50).map((r, i) => (
+            <tr key={r._id} style={{ background: i % 2 ? "#fafaff" : "#fff" }}>
+              <td style={{ ...td, fontWeight: 600 }}>{r.studentName}</td>
+              <td style={td}>{r.admissionNo}</td>
+              <td style={td}>{r.className}</td>
+              <td style={td}>{r.term}</td>
+              <td style={td}>{r.examName}</td>
+              <td style={{ ...td, color: C.indigo, fontWeight: 600 }}>{r.totalMarks}</td>
+              <td style={{ ...td, color: C.sky, fontWeight: 600 }}>{r.percentage}%</td>
+              <td style={{ ...td, color: C.amber, fontWeight: 700 }}>{r.grade}</td>
+              <td style={{ ...td, color: resultColor(r.result), fontWeight: 700 }}>{r.result}</td>
             </tr>
           ))}
         </tbody>
