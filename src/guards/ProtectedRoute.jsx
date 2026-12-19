@@ -8,6 +8,7 @@ import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import { AuthContext } from "../context/AuthContext";
 import PageLoader from "../components/system/PageLoader";
 import { canAccessRoute } from "../utils/rbacUtils";
+import { getRoleHomePath } from "../utils/authUtils";
 
 const ProtectedRoute = ({ children, allowedRoles }) => {
   const { user, loading, authenticated } = useContext(AuthContext);
@@ -37,7 +38,6 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
     authenticated &&
     myPermissionsLoaded &&
     myPermissions &&
-    location.pathname.startsWith("/school") &&
     !canAccessRoute(myPermissions, location.pathname, catalog)
   ) {
     return (
@@ -69,7 +69,7 @@ const ProtectedRoute = ({ children, allowedRoles }) => {
           </Typography>
           <Button
             variant="contained"
-            onClick={() => navigate("/school", { replace: true })}
+            onClick={() => navigate(getRoleHomePath(user?.role), { replace: true })}
             sx={{ textTransform: "none", bgcolor: "#f26522", "&:hover": { bgcolor: "#d9531e" } }}
           >
             Go to Dashboard

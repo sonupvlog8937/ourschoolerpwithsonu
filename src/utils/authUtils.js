@@ -66,3 +66,23 @@ export const getSessionInfo = () => {
     isValid: isSessionValid()
   };
 };
+
+const ROLE_HOME_PATHS = {
+  SCHOOL: "/school",
+  STUDENT: "/student",
+  TEACHER: "/teacher",
+  ACCOUNTANT: "/accountant",
+  LIBRARIAN: "/librarian",
+  RECEPTIONIST: "/receptionist",
+  PARENT: "/parent",
+  SUPERADMIN: "/super-admin",
+  VICEADMIN: "/vice-admin",
+};
+
+/**
+ * Returns the default module route for a given user role.
+ */
+export const getRoleHomePath = (role) => {
+  const key = String(role || "").trim().toUpperCase();
+  return ROLE_HOME_PATHS[key] || "/school";
+};

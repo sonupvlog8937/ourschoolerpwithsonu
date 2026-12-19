@@ -166,8 +166,10 @@ export default function Subjects() {
     <Box
       sx={{
         minHeight: "100vh",
+        width: "100%",
+        overflowX: "hidden",
         background: "linear-gradient(160deg,#f5f7ff 0%,#f8fafc 45%,#f0fdfa 100%)",
-        p: { xs: 2, md: 3 },
+        p: { xs: 1.5, sm: 2, md: 2.5 },
       }}
     >
       <style>{`
@@ -181,9 +183,17 @@ export default function Subjects() {
         }
       `}</style>
 
-      <Grid container spacing={2.5} sx={{ maxWidth: 1280, mx: "auto" }}>
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: { xs: "1fr", lg: "320px minmax(0, 1fr)" },
+          gap: { xs: 2, md: 2.5 },
+          width: "100%",
+          alignItems: "start",
+        }}
+      >
         {/* Left Panel - Form */}
-        <Grid item xs={12} md={3}>
+        <Box sx={{ minWidth: 0 }}>
           <Card
             sx={{
               borderRadius: "4px",
@@ -194,7 +204,7 @@ export default function Subjects() {
               "&:hover": { boxShadow: "0 8px 28px rgba(99,102,241,0.14)" },
             }}
           >
-            <CardContent sx={{ p: 2.5 }}>
+            <CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
               <Typography
                 sx={{
                   background: "linear-gradient(90deg,#6366f1,#8b5cf6)",
@@ -368,10 +378,10 @@ export default function Subjects() {
               </Box>
             </CardContent>
           </Card>
-        </Grid>
+        </Box>
 
         {/* Right Panel - List */}
-        <Grid item xs={12} md={9}>
+        <Box sx={{ minWidth: 0 }}>
           <Card
             sx={{
               borderRadius: "4px",
@@ -381,8 +391,8 @@ export default function Subjects() {
             }}
           >
             <CardContent sx={{ p: 0 }}>
-              <Box sx={{ p: 2.5, borderBottom: "1px solid #f1f3f9" }}>
-                <Stack direction="row" justifyContent="space-between" alignItems="center">
+              <Box sx={{ p: { xs: 2, sm: 2.5 }, borderBottom: "1px solid #f1f3f9" }}>
+                <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" alignItems={{ xs: "flex-start", sm: "center" }} spacing={1.5}>
                   <Typography
                     sx={{
                       background: "linear-gradient(90deg,#14b8a6,#06b6d4)",
@@ -395,7 +405,7 @@ export default function Subjects() {
                   >
                     Subject list
                   </Typography>
-                  <Box sx={{ display: "flex", gap: 1 }}>
+                  <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
                     <Button
                       size="small"
                       variant="contained"
@@ -448,8 +458,8 @@ export default function Subjects() {
                   <CircularProgress size={24} sx={{ color: "#8b5cf6" }} />
                 </Box>
               ) : (
-                <Box sx={{ overflowX: "auto" }}>
-                  <Table>
+                <Box sx={{ width: "100%", overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
+                  <Table size="small" sx={{ minWidth: 640 }}>
                     <TableHead>
                       <TableRow sx={{ bgcolor: "#f4f5fb" }}>
                         <TableCell sx={{ fontWeight: 700, fontSize: 10.5, color: "#4c4f6b" }}>Subject</TableCell>
@@ -616,8 +626,8 @@ export default function Subjects() {
               )}
             </CardContent>
           </Card>
-        </Grid>
-      </Grid>
+        </Box>
+      </Box>
     </Box>
   );
 }

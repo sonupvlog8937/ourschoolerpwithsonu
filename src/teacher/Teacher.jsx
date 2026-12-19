@@ -1,4 +1,6 @@
 import * as React from "react";
+import { useSelector } from "react-redux";
+import { filterNavItemsByPermissions } from "../utils/rbacUtils";
 import { styled, useTheme, alpha } from "@mui/material/styles";
 import Box from "@mui/material/Box";
 import MuiDrawer from "@mui/material/Drawer";
@@ -154,14 +156,23 @@ export default function Teacher() {
     user?.school?.name ||
     APP_NAME;
 
-  const navArr = [
-    { link: "/teacher/details", component: "Details", icon: TheatersIcon },
-    { link: "/teacher/periods", component: "Periods", icon: CalendarMonthIcon },
-    { link: "/teacher/attendance", component: "Attendance", icon: RecentActorsIcon },
-    { link: "/teacher/examinations", component: "Examinations", icon: ExplicitIcon },
-    { link: "/teacher/notice", component: "Notice", icon: CircleNotificationsIcon },
-    { link: "/logout", component: "Log Out", icon: LogoutIcon },
-  ];
+  const { myPermissions, catalog } = useSelector((state) => state.rbac || {});
+  const navArr = React.useMemo(
+    () =>
+      filterNavItemsByPermissions(
+        [
+          { link: "/teacher/details", component: "Details", icon: TheatersIcon },
+          { link: "/teacher/periods", component: "Periods", icon: CalendarMonthIcon },
+          { link: "/teacher/attendance", component: "Attendance", icon: RecentActorsIcon },
+          { link: "/teacher/examinations", component: "Examinations", icon: ExplicitIcon },
+          { link: "/teacher/notice", component: "Notice", icon: CircleNotificationsIcon },
+          { link: "/logout", component: "Log Out", icon: LogoutIcon },
+        ],
+        myPermissions,
+        catalog
+      ),
+    [myPermissions, catalog]
+  );
 
   const isActive = (link) => {
     if (!link || link === "/logout") return false;

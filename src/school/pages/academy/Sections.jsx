@@ -50,8 +50,10 @@ export default function Sections() {
 		<Box
 			sx={{
 				minHeight: "100vh",
+				width: "100%",
+				overflowX: "hidden",
 				background: "linear-gradient(160deg,#f5f7ff 0%,#f8fafc 45%,#f0fdfa 100%)",
-				p: { xs: 2, md: 3 },
+				p: { xs: 1.5, sm: 2, md: 2.5 },
 			}}
 		>
 			<style>{`
@@ -65,8 +67,16 @@ export default function Sections() {
 				}
 			`}</style>
 
-			<Grid container spacing={2.5} sx={{ maxWidth: 1280, mx: "auto" }}>
-				<Grid item xs={12} md={3}>
+			<Box
+				sx={{
+					display: "grid",
+					gridTemplateColumns: { xs: "1fr", lg: "320px minmax(0, 1fr)" },
+					gap: { xs: 2, md: 2.5 },
+					width: "100%",
+					alignItems: "start",
+				}}
+			>
+				<Box sx={{ minWidth: 0 }}>
 					<Card
 						sx={{
 							borderRadius: "4px",
@@ -77,7 +87,7 @@ export default function Sections() {
 							"&:hover": { boxShadow: "0 8px 28px rgba(99,102,241,0.14)" },
 						}}
 					>
-						<CardContent sx={{ p: 2.5 }}>
+						<CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
 							<Typography
 								sx={{
 									background: "linear-gradient(90deg,#6366f1,#8b5cf6)",
@@ -165,9 +175,9 @@ export default function Sections() {
 							</Box>
 						</CardContent>
 					</Card>
-				</Grid>
+				</Box>
 
-				<Grid item xs={12} md={9}>
+				<Box sx={{ minWidth: 0 }}>
 					<Card
 						sx={{
 							borderRadius: "4px",
@@ -176,8 +186,8 @@ export default function Sections() {
 							animation: "popIn 0.4s ease",
 						}}
 					>
-						<CardContent sx={{ p: 2.5 }}>
-							<Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
+						<CardContent sx={{ p: { xs: 2, sm: 2.5 } }}>
+							<Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 1.5, mb: 2 }}>
 								<Typography
 									sx={{
 										background: "linear-gradient(90deg,#14b8a6,#06b6d4)",
@@ -190,7 +200,7 @@ export default function Sections() {
 								>
 									Section list
 								</Typography>
-								<Box sx={{ display: "flex", gap: 1 }}>
+								<Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
 									<Button
 										size="small"
 										startIcon={<SaveOutlinedIcon sx={{ fontSize: 16 }} />}
@@ -249,8 +259,8 @@ export default function Sections() {
 									<CircularProgress size={26} sx={{ color: "#8b5cf6" }} />
 								</Box>
 							) : (
-								<Box sx={{ overflowX: "auto" }}>
-									<Table size="small">
+								<Box sx={{ width: "100%", overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
+									<Table size="small" sx={{ minWidth: 480 }}>
 										<TableHead>
 											<TableRow>
 												{["Section name", "Position", "Status", "Action"].map((head) => (
@@ -399,8 +409,8 @@ export default function Sections() {
 							)}
 						</CardContent>
 					</Card>
-				</Grid>
-			</Grid>
+				</Box>
+			</Box>
 		</Box>
 	);
 }

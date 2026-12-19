@@ -5,7 +5,7 @@ const config = {
   title: "DESIGNATION",
   fields: [
     field("name", "Designation Name", { required: true }),
-    field("department", "Department"),
+    field("department", "Department", { type: "select", dynamicSource: "departments" }),
     field("level", "Level", { type: "select", options: ["Junior", "Middle", "Senior", "Management", "Teaching", "Non-Teaching"] }),
     field("active", "Active", { boolean: true }),
     field("description", "Description", { multiline: true }),

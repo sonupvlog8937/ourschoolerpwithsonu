@@ -1,4 +1,6 @@
 import * as React from "react";
+import { useSelector } from "react-redux";
+import { filterNavItemsByPermissions } from "../utils/rbacUtils";
 import { styled, useTheme, alpha } from "@mui/material/styles";
 import Box from "@mui/material/Box";
 import MuiDrawer from "@mui/material/Drawer";
@@ -49,6 +51,8 @@ export default function Librarian() {
   useDocumentTitle("Librarian");
   const [open, setOpen] = React.useState(false);
   const { user } = React.useContext(AuthContext);
+  const { myPermissions, catalog } = useSelector((state) => state.rbac || {});
+  const visibleNav = React.useMemo(() => filterNavItemsByPermissions(NAV, myPermissions, catalog), [myPermissions, catalog]);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -76,7 +80,7 @@ export default function Librarian() {
         </DrawerHeader>
         <Divider />
         <List sx={{ height: "100%", px: open ? 1 : 0.5 }}>
-          {NAV.map((item) => {
+          {visibleNav.map((item) => {
             const active = isActive(item.link);
             const isLogout = item.link === "/logout";
             const btn = (<ListItemButton selected={active} onClick={() => navigate(item.link)} sx={{ minHeight: 44, px: open ? 1.5 : 1.2, mb: 0.5, borderRadius: 2, justifyContent: open ? "initial" : "center", color: isLogout ? "error.main" : "text.primary", "&.Mui-selected": { bgcolor: alpha(theme.palette.primary.main, 0.12), color: theme.palette.primary.main, "& .MuiListItemIcon-root": { color: theme.palette.primary.main } }, "&:hover": { bgcolor: alpha(isLogout ? theme.palette.error.main : theme.palette.primary.main, 0.1) } }}><ListItemIcon sx={{ minWidth: 0, mr: open ? 1.5 : "auto", justifyContent: "center", color: isLogout ? "error.main" : "text.secondary" }}><item.icon /></ListItemIcon><ListItemText primary={item.label} sx={{ opacity: open ? 1 : 0 }} /></ListItemButton>);

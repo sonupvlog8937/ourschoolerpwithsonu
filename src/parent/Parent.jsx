@@ -1,4 +1,6 @@
 import * as React from "react";
+import { useSelector } from "react-redux";
+import { filterNavItemsByPermissions } from "../utils/rbacUtils";
 import { styled, useTheme, alpha } from "@mui/material/styles";
 import Box from "@mui/material/Box";
 import MuiDrawer from "@mui/material/Drawer";
@@ -78,6 +80,8 @@ export default function Parent() {
   useDocumentTitle("Parent");
   const [open, setOpen] = React.useState(false);
   const { user } = React.useContext(AuthContext);
+  const { myPermissions, catalog } = useSelector((state) => state.rbac || {});
+  const visibleNav = React.useMemo(() => filterNavItemsByPermissions(NAV, myPermissions, catalog), [myPermissions, catalog]);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -122,7 +126,7 @@ export default function Parent() {
         </DrawerHeader>
         <Divider />
         <List sx={{ height: "100%", px: open ? 1 : 0.5 }}>
-          {NAV.map((item) => {
+          {visibleNav.map((item) => {
             const active = isActive(item.link);
             const isLogout = item.link === "/logout";
             const btn = (

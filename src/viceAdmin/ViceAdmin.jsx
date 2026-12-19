@@ -1,4 +1,6 @@
 import * as React from "react";
+import { useSelector } from "react-redux";
+import { filterNavItemsByPermissions } from "../utils/rbacUtils";
 import { styled, useTheme, alpha } from "@mui/material/styles";
 import Box from "@mui/material/Box";
 import MuiDrawer from "@mui/material/Drawer";
@@ -94,13 +96,23 @@ export default function ViceAdmin() {
   const location = useLocation();
 
   const permissions = user?.permissions || {};
+  const { myPermissions, catalog } = useSelector((state) => state.rbac || {});
 
-  // Filter nav items based on permissions
-  const visibleNav = NAV_ITEMS.filter((item) => {
-    if (item.section) return true;
-    if (!item.permKey) return true;
-    return permissions[item.permKey] !== false;
-  });
+  // Filter nav items based on RBAC permissions and legacy user.permissions
+  const visibleNav = React.useMemo(() => {
+    const rbacFiltered = filterNavItemsByPermissions(
+      NAV_ITEMS.filter((item) => !item.section),
+      myPermissions,
+      catalog
+    );
+    const allowedLinks = new Set(rbacFiltered.map((i) => i.link));
+    return NAV_ITEMS.filter((item) => {
+      if (item.section) return true;
+      if (!allowedLinks.has(item.link)) return false;
+      if (!item.permKey) return true;
+      return permissions[item.permKey] !== false;
+    });
+  }, [myPermissions, catalog, permissions]);
 
   const isActive = (link) => {
     if (!link || link === "/logout") return false;

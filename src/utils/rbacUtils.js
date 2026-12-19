@@ -39,6 +39,46 @@ const ROUTE_MODULE_MAP = [
   { prefix: "/school/parent-accounts", moduleKey: "parent_accounts" },
   { prefix: "/school/website", moduleKey: "website_configuration" },
   { prefix: "/school/behaviour", moduleKey: "behaviour" },
+  // Teacher portal
+  { prefix: "/teacher/periods", moduleKey: "timetable" },
+  { prefix: "/teacher/attendance", moduleKey: "student_info" },
+  { prefix: "/teacher/examinations", moduleKey: "exam" },
+  { prefix: "/teacher/notice", moduleKey: "communicate" },
+  // Student portal
+  { prefix: "/student/periods", moduleKey: "timetable" },
+  { prefix: "/student/attendance", moduleKey: "student_info" },
+  { prefix: "/student/examinations", moduleKey: "exam" },
+  { prefix: "/student/notice", moduleKey: "communicate" },
+  // Parent portal
+  { prefix: "/parent/children", moduleKey: "student_info" },
+  { prefix: "/parent/attendance", moduleKey: "student_info" },
+  { prefix: "/parent/homework", moduleKey: "academic_content" },
+  { prefix: "/parent/exams", moduleKey: "exam" },
+  { prefix: "/parent/fees", moduleKey: "student_fee" },
+  { prefix: "/parent/notice", moduleKey: "communicate" },
+  // Accountant portal
+  { prefix: "/accountant/fees", moduleKey: "student_fee" },
+  { prefix: "/accountant/income", moduleKey: "accounts" },
+  { prefix: "/accountant/expenses", moduleKey: "accounts" },
+  { prefix: "/accountant/notice", moduleKey: "communicate" },
+  // Librarian portal
+  { prefix: "/librarian/books", moduleKey: "library" },
+  { prefix: "/librarian/issue", moduleKey: "library" },
+  { prefix: "/librarian/notice", moduleKey: "communicate" },
+  // Receptionist portal
+  { prefix: "/receptionist/admission-enquiry", moduleKey: "school_activity" },
+  { prefix: "/receptionist/visitor-book", moduleKey: "school_activity" },
+  { prefix: "/receptionist/complaint", moduleKey: "school_activity" },
+  { prefix: "/receptionist/notice", moduleKey: "communicate" },
+  // Vice Admin portal
+  { prefix: "/vice-admin/students", moduleKey: "student_info" },
+  { prefix: "/vice-admin/teachers", moduleKey: "human_resource" },
+  { prefix: "/vice-admin/classes", moduleKey: "academics" },
+  { prefix: "/vice-admin/subjects", moduleKey: "academics" },
+  { prefix: "/vice-admin/attendance", moduleKey: "student_info" },
+  { prefix: "/vice-admin/exams", moduleKey: "exam" },
+  { prefix: "/vice-admin/notice", moduleKey: "communicate" },
+  { prefix: "/vice-admin/reports", moduleKey: "report" },
 ];
 
 export function hasPermission(myPermissions, targetKey, action = "view") {
@@ -49,6 +89,30 @@ export function hasPermission(myPermissions, targetKey, action = "view") {
   return false;
 }
 
+const ALWAYS_ALLOWED_ROUTES = new Set([
+  "/school",
+  "/school/myprofile",
+  "/school/profile",
+  "/teacher",
+  "/teacher/details",
+  "/student",
+  "/student/student-details",
+  "/student/profile",
+  "/parent",
+  "/parent/details",
+  "/accountant",
+  "/accountant/details",
+  "/librarian",
+  "/librarian/details",
+  "/receptionist",
+  "/receptionist/details",
+  "/vice-admin",
+  "/vice-admin/dashboard",
+  "/vice-admin/profile",
+  "/super-admin",
+  "/super-admin/dashboard",
+]);
+
 export function canAccessRoute(myPermissions, pathname = "", catalog = []) {
   if (!myPermissions) return true;
   if (myPermissions.isSuperAdmin) return true;
@@ -58,7 +122,7 @@ export function canAccessRoute(myPermissions, pathname = "", catalog = []) {
   ) {
     return false;
   }
-  if (!pathname || pathname === "/school" || pathname === "/school/myprofile" || pathname === "/school/profile") {
+  if (!pathname || ALWAYS_ALLOWED_ROUTES.has(pathname)) {
     return true;
   }
 

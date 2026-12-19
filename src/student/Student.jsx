@@ -1,4 +1,6 @@
 import * as React from 'react';
+import { useSelector } from 'react-redux';
+import { filterNavItemsByPermissions } from '../utils/rbacUtils';
 import { styled, useTheme } from '@mui/material/styles';
 import Box from '@mui/material/Box';
 import MuiDrawer from '@mui/material/Drawer';
@@ -127,16 +129,24 @@ export default function Student() {
     useDocumentTitle("Student", STUDENT_DOC_TITLE_MAP);
     const [open, setOpen] = React.useState(false);
 
-    const navArr = [
-        // { link: "/student", component: "Dashboard", icon: DashboardIcon },
-        { link: "/student/student-details", component: "Your Details", icon: DashboardIcon },
-        { link: "/student/periods", component: "Periods", icon: CalendarMonthIcon },
-        { link: "/student/attendance", component: "Attendance", icon:GradingIcon },
-        { link: "/student/examinations", component: "Examination", icon: ExplicitIcon },
-        { link: "/student/profile", component: "My Profile", icon: TheatersIcon },
-        {link:"/student/notice", component:"Notice", icon:CircleNotificationsIcon},
-        {link:"/logout", component:"Log Out", icon: LogoutIcon}
-    ]
+    const { myPermissions, catalog } = useSelector((state) => state.rbac || {});
+    const navArr = React.useMemo(
+        () =>
+            filterNavItemsByPermissions(
+                [
+                    { link: "/student/student-details", component: "Your Details", icon: DashboardIcon },
+                    { link: "/student/periods", component: "Periods", icon: CalendarMonthIcon },
+                    { link: "/student/attendance", component: "Attendance", icon: GradingIcon },
+                    { link: "/student/examinations", component: "Examination", icon: ExplicitIcon },
+                    { link: "/student/profile", component: "My Profile", icon: TheatersIcon },
+                    { link: "/student/notice", component: "Notice", icon: CircleNotificationsIcon },
+                    { link: "/logout", component: "Log Out", icon: LogoutIcon },
+                ],
+                myPermissions,
+                catalog
+            ),
+        [myPermissions, catalog]
+    );
    
     const navigate = useNavigate();
     const handleNavigation = (link) => {

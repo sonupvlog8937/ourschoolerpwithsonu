@@ -1,6 +1,7 @@
 import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router-dom";
 import ProtectedRoute from "./guards/ProtectedRoute";
+import RedirectIfAuthenticated from "./guards/RedirectIfAuthenticated";
 import PageLoader from "./components/system/PageLoader";
 import NotFound from "./components/system/NotFound";
 
@@ -805,10 +806,10 @@ export default function AppRoutes() {
         </Route>
 
         <Route path="/" element={<Client />}>
-          <Route index element={<Home />} />
-          <Route path="home" element={<Home />} />
+          <Route index element={<RedirectIfAuthenticated><Home /></RedirectIfAuthenticated>} />
+          <Route path="home" element={<RedirectIfAuthenticated><Home /></RedirectIfAuthenticated>} />
           <Route path="contact" element={<Contact />} />
-          <Route path="login" element={<Login />} />
+          <Route path="login" element={<RedirectIfAuthenticated><Login /></RedirectIfAuthenticated>} />
           <Route path="register" element={<Register />} />
           <Route path="logout" element={<Logout />} />
           <Route path="forgot-password" element={<ForgotPassword />} />
