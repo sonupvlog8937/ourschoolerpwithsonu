@@ -425,8 +425,6 @@ const NAV_ITEMS = [
         label: 'Dashboard Center', icon: DashboardIcon,
         children: [
             { link: '/school', label: 'Overview' },
-            // { link: '/school/dashboard/common', label: 'General Overview' },
-            // { link: '/school/dashboard/analytics', label: 'Performance Analytics' },
             { link: '/school/dashboard/hostel', label: 'Hostel Overview' },
             { link: '/school/dashboard/staff', label: 'Staff Overview' },
             { link: '/school/dashboard/accounts', label: 'Finance Overview' },
