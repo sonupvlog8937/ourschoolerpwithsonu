@@ -142,7 +142,7 @@ function StudentProfileDashboardInner() {
           sx={{
             p: 2.5,
             borderRadius: "4px",
-            border: "1px solid #e2e8f0", borderTop: "3px solid #0ea5e9",
+            border: "1px solid #e2e8f0",
             borderTop: "4px solid #f97316",
             textAlign: "center",
             background: "#ffffff",
@@ -172,7 +172,7 @@ function StudentProfileDashboardInner() {
           sx={{
             p: 2.5,
             borderRadius: "4px",
-            border: "1px solid #e2e8f0", borderTop: "3px solid #14b8a6",
+            border: "1px solid #e2e8f0",
             borderTop: "4px solid #eab308",
             textAlign: "center",
             background: "#ffffff",
@@ -197,7 +197,7 @@ function StudentProfileDashboardInner() {
           sx={{
             p: 2.5,
             borderRadius: "4px",
-            border: "1px solid #e2e8f0", borderTop: "3px solid #f59e0b",
+            border: "1px solid #e2e8f0",
             borderTop: "4px solid #ef4444",
             textAlign: "center",
             background: "#ffffff",
@@ -222,7 +222,7 @@ function StudentProfileDashboardInner() {
           sx={{
             p: 2.5,
             borderRadius: "4px",
-            border: "1px solid #e2e8f0", borderTop: "3px solid #ec4899",
+            border: "1px solid #e2e8f0",
             borderTop: "4px solid #16a34a",
             textAlign: "center",
             background: "#ffffff",
