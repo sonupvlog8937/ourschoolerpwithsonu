@@ -78,7 +78,9 @@ export default function AssignClassTeacher() {
   useEffect(() => {
     dispatch(fetchAcademicModule({ module: "class-teacher", page, limit: pageSize, status: showInactive ? "all" : "Active" }));
     dispatch(fetchClassesForDropdown());
-    dispatch(fetchTeachersForDropdown());
+    dispatch(fetchTeachersForDropdown()).then((result) => {
+      console.log("Teachers fetched:", result.payload);
+    });
     dispatch(fetchSectionsForDropdown());
   }, [dispatch, page, showInactive]);
 
@@ -543,13 +545,24 @@ export default function AssignClassTeacher() {
                   required
                   sx={{ borderRadius: "3px", fontSize: 12 }}
                 >
-                  {teachers.map((teacher) => (
-                    <MenuItem key={teacher._id} value={teacher._id} sx={{ fontSize: 12 }}>
-                      {teacher.name}
+                  {teachers.length === 0 ? (
+                    <MenuItem disabled sx={{ fontSize: 11, color: "#94a3b8" }}>
+                      No teachers available
                     </MenuItem>
-                  ))}
+                  ) : (
+                    teachers.map((teacher) => (
+                      <MenuItem key={teacher._id} value={teacher._id} sx={{ fontSize: 12 }}>
+                        {teacher.name}
+                      </MenuItem>
+                    ))
+                  )}
                 </Select>
               </FormControl>
+              {teachers.length === 0 && (
+                <Typography sx={{ fontSize: 10, color: "#f43f5e", mt: 0.5, fontStyle: "italic" }}>
+                  Please add teachers in Human Capital Management module first
+                </Typography>
+              )}
             </Grid>
 
             <Grid item xs={12}>
