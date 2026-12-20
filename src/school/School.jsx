@@ -477,6 +477,7 @@ const NAV_ITEMS = [
             { link: '/school/communicate/particular-student', label: 'Student Messaging' },
             { link: '/school/communicate/particular-staff', label: 'Staff Messaging' },
             { link: '/school/communicate/particular-number-sms', label: 'Direct SMS' },
+            { link: '/school/communicate/sms-templates', label: 'SMS Templates' },
             { link: '/school/communicate/particular-email', label: 'Direct Email' },
             { link: '/school/communicate/homework', label: 'Homework Updates' },
             { link: '/school/communicate/holidays', label: 'Holiday Management' },
@@ -498,6 +499,7 @@ const NAV_ITEMS = [
         label: 'Campus Updates', icon: WebIcon,
         children: [
             { link: '/school/campus-feed', label: 'Campus News Feed' },
+            { link: '/school/reports/campus-feed-engagement', label: 'Campus Engagement Report' },
         ],
     },
 
@@ -723,7 +725,6 @@ const NAV_ITEMS = [
         label: 'Reports & Analytics', icon: BarChartIcon,
         children: [
             { link: '/school/reports/downloads', label: 'Exported Reports' },
-            { link: '/school/reports/campus-feed-engagement', label: 'Campus Engagement Analytics' },
             { link: '/school/reports/student-leave', label: 'Student Leave Summary' },
             { link: '/school/reports/student-leave-consumption', label: 'Student Leave Utilization' },
             { link: '/school/reports/receipt-wise-fee', label: 'Receipt-wise Fee Collection' },

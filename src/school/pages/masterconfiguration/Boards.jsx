@@ -3,6 +3,7 @@ import { field } from "./configHelpers";
 
 const config = {
   title: "BOARDS",
+  defaultKey: "isDefault",
   fields: [
     field("shortCode", "Short Code", { required: true }),
     field("name", "Name", { required: true }),

@@ -42,6 +42,7 @@ import {
   createMasterConfig,
   updateMasterConfig,
   deleteMasterConfig,
+  setMasterConfigDefault,
 } from "../../../state/masterConfigurationSlice";
 
 /* ---------- Animations ---------- */
@@ -170,9 +171,13 @@ export default function SessionManagement() {
       setFormError("Please fill all required fields");
       return;
     }
+    if (formData.endDate.isBefore?.(formData.startDate, "day")) {
+      setFormError("End date cannot be before start date");
+      return;
+    }
 
     const payload = {
-      name: formData.name,
+      name: formData.name.trim(),
       data: {
         startDate: formData.startDate?.toDate ? formData.startDate.toDate() : formData.startDate,
         endDate: formData.endDate?.toDate ? formData.endDate.toDate() : formData.endDate,
@@ -192,7 +197,7 @@ export default function SessionManagement() {
       dispatch(fetchAllMasterSettings());
     } catch (error) {
       console.error("Error saving session:", error);
-      setFormError("Failed to save session");
+      setFormError(typeof error === "string" ? error : "Failed to save session");
     }
   };
 
@@ -215,7 +220,7 @@ export default function SessionManagement() {
         updateMasterConfig({
           module: "session",
           id: session._id,
-          data: { ...session, active: !session.active },
+          data: { active: session.active === false },
         })
       ).unwrap();
       dispatch(fetchMasterConfig("session"));
@@ -227,16 +232,23 @@ export default function SessionManagement() {
 
   const handleToggleCurrentSession = async (session) => {
     try {
-      await dispatch(
-        updateMasterConfig({
-          module: "session",
-          id: session._id,
-          data: {
-            ...session,
-            data: { ...session.data, isCurrentSession: !session.data?.isCurrentSession },
-          },
-        })
-      ).unwrap();
+      if (session.data?.isCurrentSession) {
+        await dispatch(
+          updateMasterConfig({
+            module: "session",
+            id: session._id,
+            data: { data: { ...session.data, isCurrentSession: false } },
+          })
+        ).unwrap();
+      } else {
+        await dispatch(
+          setMasterConfigDefault({
+            module: "session",
+            id: session._id,
+            key: "isCurrentSession",
+          })
+        ).unwrap();
+      }
       dispatch(fetchMasterConfig("session"));
       dispatch(fetchAllMasterSettings());
     } catch (error) {
@@ -670,7 +682,7 @@ export default function SessionManagement() {
           <Stack spacing={2.25}>
             <TextField
               label="Session name"
-              placeholder="e.g., 2026-2027"
+              placeholder="Enter session name"
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
               fullWidth

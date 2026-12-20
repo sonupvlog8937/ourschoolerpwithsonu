@@ -1,2 +1,5 @@
-import ParticularMessage from "./ParticularMessage";
-export default function ParticularStaff() { return <ParticularMessage resource="particular-staff" />; }
+import ParticularMessageComposer from "./ParticularMessageComposer";
+
+export default function ParticularStaff() {
+  return <ParticularMessageComposer recipientType="staff" />;
+}

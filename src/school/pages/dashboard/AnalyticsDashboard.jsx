@@ -1,16 +1,16 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import {
   Box,
   Button,
-  Card,
-  CardContent,
   Chip,
   CircularProgress,
-  Divider,
   Grid,
+  InputAdornment,
+  LinearProgress,
   Stack,
+  TextField,
   Typography,
 } from "@mui/material";
 import { keyframes } from "@mui/material/styles";
@@ -40,34 +40,42 @@ import {
   BeachAccess as LeaveIcon,
   ContactMail as EnquiryIcon,
   Male as MaleIcon,
-  Female as FemaleIcon,
+  Search as SearchIcon,
+  InboxOutlined as EmptyIcon,
 } from "@mui/icons-material";
 import { Chart as ChartJS, CategoryScale, LinearScale, BarElement, LineElement, PointElement, ArcElement, Tooltip, Legend, Filler } from "chart.js";
 import { Bar, Line, Doughnut } from "react-chartjs-2";
 import { fetchSchoolDashboard } from "../../../state/schoolDashboardsSlice";
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, LineElement, PointElement, ArcElement, Tooltip, Legend, Filler);
+ChartJS.defaults.font.size = 10;
+ChartJS.defaults.color = "#64748b";
 
-/* ---------- animations ---------- */
+/* ---------- design tokens ---------- */
+const R = "3px"; // poore page ka radius (kam rounded)
+const LINE = "#e3e8f2";
+const TEXT = "#1e293b";
+const MUTED = "#64748b";
+
+const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 const fadeUp = keyframes`
-  from { opacity: 0; transform: translateY(14px); }
+  from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: translateY(0); }
 `;
-const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 const NO_MOTION = { "@media (prefers-reduced-motion: reduce)": { animation: "none", transition: "none" } };
-const enter = (ms = 0) => ({ animation: `${fadeUp} .5s ${EASE} ${ms}ms backwards`, ...NO_MOTION });
-const smooth = `all .25s ${EASE}`;
+const enter = (ms = 0) => ({ animation: `${fadeUp} .4s ${EASE} ${Math.min(ms, 450)}ms backwards`, ...NO_MOTION });
+const smooth = `all .2s ${EASE}`;
+
+const tint = (hex, a = 0.1) => {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+};
 
 const inr = (n) => `₹${(Number(n) || 0).toLocaleString("en-IN")}`;
 const num = (n) => (Number(n) || 0).toLocaleString("en-IN");
 
-const SECTION_TITLES = {
-  academics: "Academics",
-  attendance: "Attendance",
-  fees: "Fees",
-  examinations: "Examinations & Events",
-  operations: "Operations",
-};
+const BAR_COLORS = ["#4f46e5", "#0ea5e9", "#0d9488", "#f59e0b", "#f4512c", "#db2777"];
+const LEGEND = { position: "bottom", labels: { boxWidth: 8, boxHeight: 8, font: { size: 10 } } };
 
 const QUICK_MODULES = [
   ["Students", "/school/students/current", PeopleIcon, "#4f46e5"],
@@ -92,39 +100,75 @@ const QUICK_MODULES = [
   ["Communicate", "/school/communicate/group-message", CampaignIcon, "#f97316"],
 ];
 
+/* ---------- small components ---------- */
 const KPI = ({ label, value, icon: Icon, color, sub, delay }) => (
-  <Card sx={{ borderRadius: "10px", border: `1px solid ${color}26`, boxShadow: `0 4px 16px ${color}14`, transition: smooth, "&:hover": { transform: "translateY(-2px)", boxShadow: `0 10px 24px ${color}26` }, ...enter(delay) }}>
-    <CardContent sx={{ p: 1.6, "&:last-child": { pb: 1.6 } }}>
-      <Stack direction="row" alignItems="center" spacing={1}>
-        <Box sx={{ width: 34, height: 34, borderRadius: "9px", display: "flex", alignItems: "center", justifyContent: "center", bgcolor: `${color}14`, color }}>
-          <Icon sx={{ fontSize: 18 }} />
-        </Box>
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontSize: 10, fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: 0.4 }}>{label}</Typography>
-          <Typography sx={{ fontSize: 17, fontWeight: 800, color: "#1e293b", lineHeight: 1.2 }}>{value}</Typography>
-          {sub && <Typography sx={{ fontSize: 9.5, color: "#94a3b8" }}>{sub}</Typography>}
-        </Box>
-      </Stack>
-    </CardContent>
-  </Card>
+  <Box
+    sx={{
+      height: "100%",
+      bgcolor: "#fff",
+      background: `linear-gradient(135deg, ${tint(color, 0.07)} 0%, #fff 70%)`,
+      border: `1px solid ${LINE}`,
+      borderLeft: `3px solid ${color}`,
+      borderRadius: R,
+      p: 1.2,
+      transition: smooth,
+      "&:hover": { transform: "translateY(-1px)", borderColor: tint(color, 0.5), boxShadow: `0 4px 12px ${tint(color, 0.16)}` },
+      ...enter(delay),
+    }}
+  >
+    <Stack direction="row" alignItems="center" spacing={1}>
+      <Box sx={{ width: 30, height: 30, borderRadius: R, display: "grid", placeItems: "center", bgcolor: tint(color, 0.14), color, flexShrink: 0 }}>
+        <Icon sx={{ fontSize: 17 }} />
+      </Box>
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Typography noWrap sx={{ fontSize: 10.5, fontWeight: 600, color: MUTED }}>{label}</Typography>
+        <Typography sx={{ fontSize: 16, fontWeight: 800, color: TEXT, lineHeight: 1.25 }}>{value}</Typography>
+        {sub && <Typography noWrap sx={{ fontSize: 9.5, color }}>{sub}</Typography>}
+      </Box>
+    </Stack>
+  </Box>
 );
 
-const Panel = ({ title, children, delay = 0, action }) => (
-  <Card sx={{ borderRadius: "10px", border: "1px solid rgba(148,163,184,.18)", boxShadow: "0 6px 20px rgba(15,23,42,.05)", height: "100%", ...enter(delay) }}>
-    <CardContent sx={{ p: 2 }}>
-      <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 1.5 }}>
-        <Typography sx={{ fontWeight: 800, fontSize: 13, color: "#1e293b" }}>{title}</Typography>
-        {action}
-      </Stack>
-      {children}
-    </CardContent>
-  </Card>
+const SectionTitle = ({ children, color, delay }) => (
+  <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1, ...enter(delay) }}>
+    <Box sx={{ width: 4, height: 14, bgcolor: color, borderRadius: "1px" }} />
+    <Typography sx={{ fontWeight: 800, fontSize: 12.5, color: TEXT }}>{children}</Typography>
+    <Box sx={{ flex: 1, height: "1px", bgcolor: LINE }} />
+  </Stack>
 );
 
+const Panel = ({ title, children, delay = 0, color = "#4f46e5" }) => (
+  <Box
+    sx={{
+      height: "100%",
+      bgcolor: "#fff",
+      border: `1px solid ${LINE}`,
+      borderTop: `3px solid ${color}`,
+      borderRadius: R,
+      p: 1.6,
+      ...enter(delay),
+    }}
+  >
+    <Typography sx={{ fontWeight: 800, fontSize: 12.5, color: TEXT, mb: 1.2 }}>{title}</Typography>
+    {children}
+  </Box>
+);
+
+const ChartBox = ({ height = 220, children }) => <Box sx={{ position: "relative", height }}>{children}</Box>;
+
+const Empty = ({ text = "No data yet" }) => (
+  <Stack alignItems="center" justifyContent="center" spacing={0.5} sx={{ height: 190, color: "#94a3b8" }}>
+    <EmptyIcon sx={{ fontSize: 26 }} />
+    <Typography sx={{ fontSize: 11.5 }}>{text}</Typography>
+  </Stack>
+);
+
+/* ---------- page ---------- */
 export default function AnalyticsDashboard() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { data, loading } = useSelector((state) => state.schoolDashboards.analytics || {});
+  const [moduleSearch, setModuleSearch] = useState("");
 
   useEffect(() => {
     dispatch(fetchSchoolDashboard({ type: "analytics" }));
@@ -132,21 +176,25 @@ export default function AnalyticsDashboard() {
 
   const refresh = () => dispatch(fetchSchoolDashboard({ type: "analytics" }));
 
-  const feeTrend = useMemo(() => ({
-    labels: (data?.fees?.monthlyTrend || []).map((m) => m._id),
-    datasets: [{
-      label: "Fee Collection",
-      data: (data?.fees?.monthlyTrend || []).map((m) => m.total),
-      backgroundColor: "rgba(79,70,229,.75)",
-      borderRadius: 6,
-    }],
-  }), [data]);
+  const feeTrend = useMemo(() => {
+    const rows = data?.fees?.monthlyTrend || [];
+    return {
+      labels: rows.map((m) => m._id),
+      datasets: [{
+        label: "Fee Collection",
+        data: rows.map((m) => m.total),
+        backgroundColor: rows.map((_, i) => BAR_COLORS[i % BAR_COLORS.length]),
+        borderRadius: 2,
+        maxBarThickness: 38,
+      }],
+    };
+  }, [data]);
 
   const attendanceTrend = useMemo(() => ({
     labels: (data?.attendance?.weekly || []).map((d) => d._id.slice(5)),
     datasets: [
-      { label: "Present", data: (data?.attendance?.weekly || []).map((d) => d.present), borderColor: "#16a34a", backgroundColor: "rgba(22,163,74,.12)", fill: true, tension: 0.35, pointRadius: 3 },
-      { label: "Absent", data: (data?.attendance?.weekly || []).map((d) => d.absent), borderColor: "#e11d48", backgroundColor: "rgba(225,29,72,.08)", fill: true, tension: 0.35, pointRadius: 3 },
+      { label: "Present", data: (data?.attendance?.weekly || []).map((d) => d.present), borderColor: "#16a34a", backgroundColor: "rgba(22,163,74,.14)", fill: true, tension: 0.35, pointRadius: 3, borderWidth: 2 },
+      { label: "Absent", data: (data?.attendance?.weekly || []).map((d) => d.absent), borderColor: "#e11d48", backgroundColor: "rgba(225,29,72,.10)", fill: true, tension: 0.35, pointRadius: 3, borderWidth: 2 },
     ],
   }), [data]);
 
@@ -155,7 +203,8 @@ export default function AnalyticsDashboard() {
     datasets: [{
       data: [data?.academics?.maleStudents || 0, data?.academics?.femaleStudents || 0, Math.max((data?.academics?.totalStudents || 0) - (data?.academics?.maleStudents || 0) - (data?.academics?.femaleStudents || 0), 0)],
       backgroundColor: ["#3b82f6", "#ec4899", "#94a3b8"],
-      borderWidth: 0,
+      borderWidth: 2,
+      borderColor: "#fff",
     }],
   }), [data]);
 
@@ -164,12 +213,18 @@ export default function AnalyticsDashboard() {
     datasets: [{
       data: (data?.examinations?.byType || []).map((e) => e.count),
       backgroundColor: ["#4f46e5", "#0ea5e9", "#f59e0b", "#10b981", "#e11d48", "#8b5cf6"],
-      borderWidth: 0,
+      borderWidth: 2,
+      borderColor: "#fff",
     }],
   }), [data]);
 
+  const visibleModules = useMemo(() => {
+    const q = moduleSearch.trim().toLowerCase();
+    return q ? QUICK_MODULES.filter(([label]) => label.toLowerCase().includes(q)) : QUICK_MODULES;
+  }, [moduleSearch]);
+
   if (loading && !data) {
-    return <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}><CircularProgress /></Box>;
+    return <Box sx={{ display: "flex", justifyContent: "center", py: 10 }}><CircularProgress size={28} /></Box>;
   }
 
   const a = data?.academics || {};
@@ -178,147 +233,255 @@ export default function AnalyticsDashboard() {
   const ex = data?.examinations || {};
   const op = data?.operations || {};
 
+  const kpiGrid = (items) => (
+    <Grid container spacing={1} sx={{ mb: 2.2 }}>
+      {items.map((p) => (
+        <Grid item xs={6} sm={4} md={2.4} lg={2} key={p.label}>
+          <KPI {...p} />
+        </Grid>
+      ))}
+    </Grid>
+  );
+
   return (
-    <Box sx={{ minHeight: "100vh", p: { xs: 1.5, md: 2.5 }, background: "radial-gradient(900px 420px at 0% 0%, #4f46e51f 0%, transparent 60%), radial-gradient(800px 420px at 100% 0%, #ec48991f 0%, transparent 60%), #f8fafc" }}>
+    <Box
+      sx={{
+        minHeight: "100vh",
+        p: { xs: 1.5, md: 2.2 },
+        fontSize: 12,
+        background: "radial-gradient(800px 380px at 0% 0%, #4f46e51c 0%, transparent 60%), radial-gradient(700px 380px at 100% 0%, #f4512c18 0%, transparent 60%), #f4f6fb",
+      }}
+    >
       {/* header */}
-      <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 2, ...enter(0) }}>
-        <Box>
-          <Typography sx={{ fontWeight: 800, fontSize: 18, color: "#1e293b" }}>Analytics Dashboard</Typography>
-          <Typography sx={{ fontSize: 11.5, color: "#64748b" }}>Saare modules ka ek nazar — students, attendance, fees, exams & operations</Typography>
-        </Box>
-        <Button size="small" startIcon={<RefreshIcon />} onClick={refresh} disabled={loading}
-          sx={{ textTransform: "none", fontSize: 11.5, fontWeight: 600, borderRadius: "6px", color: "#4f46e5", border: "1px solid #4f46e540", "&:hover": { bgcolor: "#4f46e50f" } }}>
-          Refresh
-        </Button>
-      </Stack>
+      <Box sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: R, overflow: "hidden", mb: 1.8, ...enter(0) }}>
+        <Box sx={{ height: 3, background: "linear-gradient(90deg,#f4512c,#f59e0b,#0d9488,#4f46e5,#db2777)" }} />
+        {loading && <LinearProgress sx={{ height: 2 }} />}
+        <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1} sx={{ p: 1.4 }}>
+          <Box>
+            <Typography sx={{ fontWeight: 800, fontSize: 16, color: TEXT }}>Analytics dashboard</Typography>
+            <Typography sx={{ fontSize: 11, color: MUTED }}>
+              Students, attendance, fees, exams aur operations ek hi jagah
+              {" · "}
+              {new Date().toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}
+            </Typography>
+          </Box>
+          <Button
+            size="small"
+            startIcon={<RefreshIcon sx={{ fontSize: "15px !important" }} />}
+            onClick={refresh}
+            disabled={loading}
+            sx={{
+              textTransform: "none", fontSize: 11.5, fontWeight: 700, borderRadius: R, px: 1.5,
+              color: "#4f46e5", bgcolor: tint("#4f46e5", 0.1), "&:hover": { bgcolor: tint("#4f46e5", 0.2) },
+            }}
+          >
+            {loading ? "Refreshing..." : "Refresh"}
+          </Button>
+        </Stack>
+      </Box>
 
-      {/* ── ACADEMICS KPIs ── */}
-      <Typography sx={{ fontWeight: 800, fontSize: 12, color: "#4f46e5", letterSpacing: 0.5, textTransform: "uppercase", mb: 1, ...enter(40) }}>{SECTION_TITLES.academics}</Typography>
-      <Grid container spacing={1.2} sx={{ mb: 2.5 }}>
-        <Grid item xs={6} sm={4} md={2}><KPI label="Total Students" value={num(a.totalStudents)} icon={PeopleIcon} color="#4f46e5" sub={`${num(a.newAdmissions)} new (30d)`} delay={50} /></Grid>
-        <Grid item xs={6} sm={4} md={2}><KPI label="Teachers" value={num(a.totalTeachers)} icon={IdIcon} color="#0d9488" delay={80} /></Grid>
-        <Grid item xs={6} sm={4} md={2}><KPI label="Classes" value={num(a.totalClasses)} icon={ClassIcon} color="#2563eb" delay={110} /></Grid>
-        <Grid item xs={6} sm={4} md={2}><KPI label="Sections" value={num(a.totalSections)} icon={SchoolIcon} color="#0891b2" delay={140} /></Grid>
-        <Grid item xs={6} sm={4} md={2}><KPI label="Boys / Girls" value={`${num(a.maleStudents)} / ${num(a.femaleStudents)}`} icon={MaleIcon} color="#3b82f6" delay={170} /></Grid>
-        <Grid item xs={6} sm={4} md={2}><KPI label="Birthdays Today" value={num(a.birthdaysToday)} icon={CakeIcon} color="#db2777" delay={200} /></Grid>
-      </Grid>
+      {/* academics */}
+      <SectionTitle color="#4f46e5" delay={40}>Academics</SectionTitle>
+      {kpiGrid([
+        { label: "Total students", value: num(a.totalStudents), icon: PeopleIcon, color: "#4f46e5", sub: `${num(a.newAdmissions)} new (30d)`, delay: 50 },
+        { label: "Teachers", value: num(a.totalTeachers), icon: IdIcon, color: "#0d9488", delay: 70 },
+        { label: "Classes", value: num(a.totalClasses), icon: ClassIcon, color: "#2563eb", delay: 90 },
+        { label: "Sections", value: num(a.totalSections), icon: SchoolIcon, color: "#0891b2", delay: 110 },
+        { label: "Boys / Girls", value: `${num(a.maleStudents)} / ${num(a.femaleStudents)}`, icon: MaleIcon, color: "#3b82f6", delay: 130 },
+        { label: "Birthdays today", value: num(a.birthdaysToday), icon: CakeIcon, color: "#db2777", delay: 150 },
+      ])}
 
-      {/* ── ATTENDANCE + FEES KPIs ── */}
-      <Typography sx={{ fontWeight: 800, fontSize: 12, color: "#16a34a", letterSpacing: 0.5, textTransform: "uppercase", mb: 1, ...enter(220) }}>{SECTION_TITLES.attendance} & {SECTION_TITLES.fees}</Typography>
-      <Grid container spacing={1.2} sx={{ mb: 2.5 }}>
-        <Grid item xs={6} sm={4} md={2}><KPI label="Present Today" value={num(at.todayPresent)} icon={AttendanceIcon} color="#16a34a" sub={`of ${num(at.todayTotal)}`} delay={230} /></Grid>
-        <Grid item xs={6} sm={4} md={2}><KPI label="Absent Today" value={num(at.todayAbsent)} icon={WarningIcon} color="#e11d48" delay={255} /></Grid>
-        <Grid item xs={6} sm={4} md={2}><KPI label="Attendance Rate" value={`${at.rate || 0}%`} icon={RateIcon} color="#0ea5e9" delay={280} /></Grid>
-        <Grid item xs={6} sm={4} md={2}><KPI label="Fee Today" value={inr(f.today)} icon={RupeeIcon} color="#f59e0b" delay={305} /></Grid>
-        <Grid item xs={6} sm={4} md={2}><KPI label="Fee This Month" value={inr(f.month)} icon={AccountIcon} color="#d97706" delay={330} /></Grid>
-        <Grid item xs={6} sm={4} md={2}><KPI label="Pending Dues" value={inr(f.pendingAmount)} icon={WarningIcon} color="#dc2626" sub={`${num(f.pendingStudents)} students`} delay={355} /></Grid>
-      </Grid>
+      {/* attendance + fees */}
+      <SectionTitle color="#16a34a" delay={170}>Attendance and fees</SectionTitle>
+      {kpiGrid([
+        { label: "Present today", value: num(at.todayPresent), icon: AttendanceIcon, color: "#16a34a", sub: `of ${num(at.todayTotal)}`, delay: 180 },
+        { label: "Absent today", value: num(at.todayAbsent), icon: WarningIcon, color: "#e11d48", delay: 200 },
+        { label: "Attendance rate", value: `${at.rate || 0}%`, icon: RateIcon, color: "#0ea5e9", delay: 220 },
+        { label: "Fee today", value: inr(f.today), icon: RupeeIcon, color: "#f59e0b", delay: 240 },
+        { label: "Fee this month", value: inr(f.month), icon: AccountIcon, color: "#d97706", delay: 260 },
+        { label: "Pending dues", value: inr(f.pendingAmount), icon: WarningIcon, color: "#dc2626", sub: `${num(f.pendingStudents)} students`, delay: 280 },
+      ])}
 
-      {/* ── OPERATIONS KPIs ── */}
-      <Typography sx={{ fontWeight: 800, fontSize: 12, color: "#0891b2", letterSpacing: 0.5, textTransform: "uppercase", mb: 1, ...enter(380) }}>{SECTION_TITLES.operations}</Typography>
-      <Grid container spacing={1.2} sx={{ mb: 2.5 }}>
-        <Grid item xs={6} sm={4} md={2}><KPI label="Open Complaints" value={num(op.complaintsOpen)} icon={ComplaintIcon} color="#e11d48" sub={`${num(op.complaintsTotal)} total`} delay={390} /></Grid>
-        <Grid item xs={6} sm={4} md={2}><KPI label="Visitors Today" value={num(op.visitorsToday)} icon={ReportIcon} color="#0ea5e9" sub={`${num(op.visitorsInside)} inside`} delay={410} /></Grid>
-        <Grid item xs={6} sm={4} md={2}><KPI label="Books Issued" value={num(op.booksIssued)} icon={LibraryIcon} color="#b45309" sub={`${num(op.libraryBooks)} titles`} delay={430} /></Grid>
-        <Grid item xs={6} sm={4} md={2}><KPI label="Inventory Items" value={num(op.inventoryItems)} icon={InventoryIcon} color="#475569" sub={`${num(op.lowStockItems)} low stock`} delay={450} /></Grid>
-        <Grid item xs={6} sm={4} md={2}><KPI label="Transport" value={num(op.transportRoutes)} icon={BusIcon} color="#0369a1" sub={`${num(op.transportStudents)} students`} delay={470} /></Grid>
-        <Grid item xs={6} sm={4} md={2}><KPI label="Pending Actions" value={num((op.pendingLeaves || 0) + (op.pendingEnquiries || 0))} icon={EnquiryIcon} color="#db2777" sub={`${num(op.pendingLeaves)} leaves · ${num(op.pendingEnquiries)} enquiries`} delay={490} /></Grid>
-        <Grid item xs={6} sm={4} md={2}><KPI label="Active Homework" value={num(op.activeHomework)} icon={HomeworkIcon} color="#7c3aed" delay={510} /></Grid>
-        <Grid item xs={6} sm={4} md={2}><KPI label="Notices" value={num(op.recentNotices)} icon={NoticeIcon} color="#0891b2" delay={530} /></Grid>
-        <Grid item xs={6} sm={4} md={2}><KPI label="Upcoming Events" value={num(ex.upcomingEvents)} icon={EventIcon} color="#ea580c" delay={550} /></Grid>
-        <Grid item xs={6} sm={4} md={2}><KPI label="Exams" value={num(ex.total)} icon={RateIcon} color="#dc2626" delay={570} /></Grid>
-      </Grid>
+      {/* operations */}
+      <SectionTitle color="#0891b2" delay={300}>Operations</SectionTitle>
+      {kpiGrid([
+        { label: "Open complaints", value: num(op.complaintsOpen), icon: ComplaintIcon, color: "#e11d48", sub: `${num(op.complaintsTotal)} total`, delay: 310 },
+        { label: "Visitors today", value: num(op.visitorsToday), icon: ReportIcon, color: "#0ea5e9", sub: `${num(op.visitorsInside)} inside`, delay: 325 },
+        { label: "Books issued", value: num(op.booksIssued), icon: LibraryIcon, color: "#b45309", sub: `${num(op.libraryBooks)} titles`, delay: 340 },
+        { label: "Inventory items", value: num(op.inventoryItems), icon: InventoryIcon, color: "#475569", sub: `${num(op.lowStockItems)} low stock`, delay: 355 },
+        { label: "Transport routes", value: num(op.transportRoutes), icon: BusIcon, color: "#0369a1", sub: `${num(op.transportStudents)} students`, delay: 370 },
+        { label: "Pending actions", value: num((op.pendingLeaves || 0) + (op.pendingEnquiries || 0)), icon: EnquiryIcon, color: "#db2777", sub: `${num(op.pendingLeaves)} leaves · ${num(op.pendingEnquiries)} enquiries`, delay: 385 },
+        { label: "Active homework", value: num(op.activeHomework), icon: HomeworkIcon, color: "#7c3aed", delay: 400 },
+        { label: "Notices", value: num(op.recentNotices), icon: NoticeIcon, color: "#0891b2", delay: 410 },
+        { label: "Upcoming events", value: num(ex.upcomingEvents), icon: EventIcon, color: "#ea580c", delay: 420 },
+        { label: "Exams", value: num(ex.total), icon: RateIcon, color: "#dc2626", delay: 430 },
+      ])}
 
-      {/* ── CHARTS ── */}
-      <Grid container spacing={1.5} sx={{ mb: 2.5 }}>
+      {/* charts */}
+      <SectionTitle color="#f59e0b" delay={440}>Trends and breakdown</SectionTitle>
+      <Grid container spacing={1.2} sx={{ mb: 2.2 }}>
         <Grid item xs={12} lg={7}>
-          <Panel title="Fee Collection — Last 6 Months" delay={590}>
-            {f.monthlyTrend?.length ? <Bar data={feeTrend} options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { callback: (v) => `₹${(v / 1000).toFixed(0)}k` } } } }} height={220} /> : <Empty />}
+          <Panel title="Fee collection, last 6 months" color="#4f46e5" delay={450}>
+            {f.monthlyTrend?.length ? (
+              <ChartBox>
+                <Bar
+                  data={feeTrend}
+                  options={{
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => ` ${inr(c.parsed.y)}` } } },
+                    scales: {
+                      x: { grid: { display: false } },
+                      y: { beginAtZero: true, grid: { color: "#eef1f6" }, ticks: { callback: (v) => `₹${(v / 1000).toFixed(0)}k` } },
+                    },
+                  }}
+                />
+              </ChartBox>
+            ) : <Empty />}
           </Panel>
         </Grid>
         <Grid item xs={12} lg={5}>
-          <Panel title="Attendance — Last 7 Days" delay={620}>
-            {at.weekly?.length ? <Line data={attendanceTrend} options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 10 } } } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }} height={220} /> : <Empty />}
+          <Panel title="Attendance, last 7 days" color="#16a34a" delay={460}>
+            {at.weekly?.length ? (
+              <ChartBox>
+                <Line
+                  data={attendanceTrend}
+                  options={{
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: "index", intersect: false },
+                    plugins: { legend: LEGEND },
+                    scales: { x: { grid: { display: false } }, y: { beginAtZero: true, grid: { color: "#eef1f6" }, ticks: { precision: 0 } } },
+                  }}
+                />
+              </ChartBox>
+            ) : <Empty />}
           </Panel>
         </Grid>
         <Grid item xs={12} sm={6} lg={3}>
-          <Panel title="Gender Distribution" delay={650}>
-            <Doughnut data={genderData} options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 10 } } } } }} height={190} />
+          <Panel title="Gender distribution" color="#ec4899" delay={470}>
+            <ChartBox height={190}>
+              <Doughnut data={genderData} options={{ responsive: true, maintainAspectRatio: false, cutout: "62%", plugins: { legend: LEGEND } }} />
+            </ChartBox>
           </Panel>
         </Grid>
         <Grid item xs={12} sm={6} lg={3}>
-          <Panel title="Exams by Type" delay={680}>
-            {ex.byType?.length ? <Doughnut data={examTypeData} options={{ responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 10 } } } } }} height={190} /> : <Empty />}
+          <Panel title="Exams by type" color="#f59e0b" delay={480}>
+            {ex.byType?.length ? (
+              <ChartBox height={190}>
+                <Doughnut data={examTypeData} options={{ responsive: true, maintainAspectRatio: false, cutout: "62%", plugins: { legend: LEGEND } }} />
+              </ChartBox>
+            ) : <Empty />}
           </Panel>
         </Grid>
         <Grid item xs={12} lg={6}>
-          <Panel title="Collection Rate" delay={710}>
-            <Stack spacing={1.5} sx={{ pt: 1 }}>
+          <Panel title="Collection rate" color="#0d9488" delay={490}>
+            <Stack spacing={1.5} sx={{ pt: 0.5 }}>
               <Box>
-                <Stack direction="row" justifyContent="space-between" sx={{ mb: 0.5 }}>
-                  <Typography sx={{ fontSize: 11, color: "#64748b" }}>Collected (Session)</Typography>
-                  <Typography sx={{ fontSize: 11, fontWeight: 700 }}>{f.collectionRate || 0}%</Typography>
+                <Stack direction="row" justifyContent="space-between" sx={{ mb: 0.6 }}>
+                  <Typography sx={{ fontSize: 11, color: MUTED }}>Collected (session)</Typography>
+                  <Typography sx={{ fontSize: 12, fontWeight: 800, color: "#0d9488" }}>{f.collectionRate || 0}%</Typography>
                 </Stack>
-                <Box sx={{ height: 10, borderRadius: 5, bgcolor: "#e2e8f0", overflow: "hidden" }}>
-                  <Box sx={{ height: "100%", width: `${f.collectionRate || 0}%`, borderRadius: 5, background: "linear-gradient(90deg,#16a34a,#4f46e5)", transition: `width 1s ${EASE}` }} />
+                <Box sx={{ height: 9, borderRadius: "2px", bgcolor: "#e8ecf4", overflow: "hidden" }}>
+                  <Box sx={{ height: "100%", width: `${Math.min(f.collectionRate || 0, 100)}%`, background: "linear-gradient(90deg,#16a34a,#0d9488,#4f46e5)", transition: `width 1s ${EASE}` }} />
                 </Box>
               </Box>
-              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-                <Chip size="small" label={`Session: ${inr(f.session)}`} sx={{ fontSize: 10.5, bgcolor: "#eef2ff", color: "#4f46e5" }} />
-                <Chip size="small" label={`Pending: ${inr(f.pendingAmount)}`} sx={{ fontSize: 10.5, bgcolor: "#fef2f2", color: "#dc2626" }} />
-                <Chip size="small" label={`${num(f.pendingStudents)} students due`} sx={{ fontSize: 10.5, bgcolor: "#fff7ed", color: "#ea580c" }} />
+              <Stack direction="row" spacing={0.8} flexWrap="wrap" useFlexGap>
+                <Chip size="small" label={`Session: ${inr(f.session)}`} sx={{ height: 20, fontSize: 10.5, fontWeight: 600, borderRadius: "2px", bgcolor: "#eef2ff", color: "#4f46e5" }} />
+                <Chip size="small" label={`Pending: ${inr(f.pendingAmount)}`} sx={{ height: 20, fontSize: 10.5, fontWeight: 600, borderRadius: "2px", bgcolor: "#fef2f2", color: "#dc2626" }} />
+                <Chip size="small" label={`${num(f.pendingStudents)} students due`} sx={{ height: 20, fontSize: 10.5, fontWeight: 600, borderRadius: "2px", bgcolor: "#fff7ed", color: "#ea580c" }} />
               </Stack>
             </Stack>
           </Panel>
         </Grid>
         <Grid item xs={12} lg={6}>
-          <Panel title="Upcoming Events" delay={740}>
+          <Panel title="Upcoming events" color="#ea580c" delay={500}>
             {ex.eventsList?.length ? (
-              <Stack spacing={0.8}>
-                {ex.eventsList.map((ev, i) => (
-                  <Stack key={i} direction="row" alignItems="center" spacing={1} sx={{ py: 0.4, borderBottom: i < ex.eventsList.length - 1 ? "1px solid #f1f5f9" : "none" }}>
-                    <EventIcon sx={{ fontSize: 15, color: "#ea580c" }} />
-                    <Typography sx={{ fontSize: 11.5, fontWeight: 600, color: "#1e293b", flex: 1 }}>{ev.title}</Typography>
-                    <Typography sx={{ fontSize: 10, color: "#64748b" }}>{ev.date ? new Date(ev.date).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : ""}</Typography>
-                  </Stack>
-                ))}
+              <Stack>
+                {ex.eventsList.map((ev, i) => {
+                  const c = BAR_COLORS[i % BAR_COLORS.length];
+                  return (
+                    <Stack
+                      key={i}
+                      direction="row"
+                      alignItems="center"
+                      spacing={1}
+                      sx={{ py: 0.7, px: 0.8, borderLeft: `3px solid ${c}`, mb: 0.6, bgcolor: tint(c, 0.05), borderRadius: "2px", transition: smooth, "&:hover": { bgcolor: tint(c, 0.11) } }}
+                    >
+                      <EventIcon sx={{ fontSize: 14, color: c }} />
+                      <Typography sx={{ fontSize: 11.5, fontWeight: 600, color: TEXT, flex: 1 }}>{ev.title}</Typography>
+                      <Chip
+                        size="small"
+                        label={ev.date ? new Date(ev.date).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "-"}
+                        sx={{ height: 18, fontSize: 10, fontWeight: 700, borderRadius: "2px", color: c, bgcolor: tint(c, 0.14) }}
+                      />
+                    </Stack>
+                  );
+                })}
               </Stack>
             ) : <Empty text="No upcoming events" />}
           </Panel>
         </Grid>
       </Grid>
 
-      {/* ── QUICK MODULE ACCESS ── */}
-      <Typography sx={{ fontWeight: 800, fontSize: 12, color: "#4f46e5", letterSpacing: 0.5, textTransform: "uppercase", mb: 1, ...enter(770) }}>Quick Module Access</Typography>
+      {/* quick module access */}
+      <Stack direction={{ xs: "column", sm: "row" }} alignItems={{ sm: "center" }} justifyContent="space-between" spacing={1} sx={{ mb: 1 }}>
+        <SectionTitle color="#f4512c" delay={510}>Quick module access</SectionTitle>
+        <TextField
+          size="small"
+          placeholder="Module search karein"
+          value={moduleSearch}
+          onChange={(e) => setModuleSearch(e.target.value)}
+          sx={{
+            minWidth: 220,
+            mb: 1,
+            "& .MuiInputBase-root": { fontSize: 12, borderRadius: R, bgcolor: "#fff", height: 30 },
+            "& .MuiOutlinedInput-notchedOutline": { borderColor: LINE },
+            "& .Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: "#4f46e5" },
+          }}
+          InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon sx={{ fontSize: 16, color: MUTED }} /></InputAdornment> }}
+        />
+      </Stack>
       <Grid container spacing={1} sx={{ mb: 2 }}>
-        {QUICK_MODULES.map(([label, link, Icon, color], i) => (
+        {visibleModules.map(([label, link, Icon, color], i) => (
           <Grid item xs={6} sm={4} md={3} lg={2} key={link}>
-            <Card
+            <Box
+              role="button"
+              tabIndex={0}
               onClick={() => navigate(link)}
-              sx={{ borderRadius: "8px", border: `1px solid ${color}22`, cursor: "pointer", transition: smooth, "&:hover": { transform: "translateY(-2px)", boxShadow: `0 8px 20px ${color}26`, borderColor: `${color}55` }, ...enter(780 + i * 20) }}
+              onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && navigate(link)}
+              sx={{
+                bgcolor: "#fff",
+                border: `1px solid ${LINE}`,
+                borderBottom: `2px solid ${color}`,
+                borderRadius: R,
+                p: 1,
+                cursor: "pointer",
+                transition: smooth,
+                outline: "none",
+                "&:hover, &:focus-visible": { transform: "translateY(-1px)", bgcolor: tint(color, 0.06), borderColor: tint(color, 0.5), boxShadow: `0 4px 12px ${tint(color, 0.18)}` },
+                "&:hover .go, &:focus-visible .go": { transform: "translateX(2px)", color },
+                ...enter(520 + i * 10),
+              }}
             >
-              <CardContent sx={{ p: 1.2, "&:last-child": { pb: 1.2 } }}>
-                <Stack direction="row" alignItems="center" spacing={0.8}>
-                  <Box sx={{ width: 26, height: 26, borderRadius: "7px", display: "flex", alignItems: "center", justifyContent: "center", bgcolor: `${color}14`, color }}>
-                    <Icon sx={{ fontSize: 14 }} />
-                  </Box>
-                  <Typography sx={{ fontSize: 11, fontWeight: 700, color: "#1e293b", flex: 1 }}>{label}</Typography>
-                  <ArrowIcon sx={{ fontSize: 12, color: "#94a3b8" }} />
-                </Stack>
-              </CardContent>
-            </Card>
+              <Stack direction="row" alignItems="center" spacing={0.8}>
+                <Box sx={{ width: 24, height: 24, borderRadius: "2px", display: "grid", placeItems: "center", bgcolor: tint(color, 0.14), color }}>
+                  <Icon sx={{ fontSize: 14 }} />
+                </Box>
+                <Typography sx={{ fontSize: 11.5, fontWeight: 700, color: TEXT, flex: 1 }}>{label}</Typography>
+                <ArrowIcon className="go" sx={{ fontSize: 12, color: "#94a3b8", transition: smooth }} />
+              </Stack>
+            </Box>
           </Grid>
         ))}
+        {visibleModules.length === 0 && (
+          <Grid item xs={12}><Typography sx={{ fontSize: 12, color: MUTED, py: 1 }}>Koi module match nahi hua.</Typography></Grid>
+        )}
       </Grid>
 
-      <Divider sx={{ borderColor: "#e2e8f0" }} />
-      <Typography sx={{ fontSize: 10, color: "#94a3b8", textAlign: "center", py: 1.5 }}>
-        Analytics Dashboard · Data refreshes on demand · {new Date().toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+      <Typography sx={{ fontSize: 10, color: "#94a3b8", textAlign: "center", py: 1, borderTop: `1px solid ${LINE}` }}>
+        Data sirf Refresh dabane par update hota hai
       </Typography>
     </Box>
   );
 }
-
-const Empty = ({ text = "No data yet" }) => (
-  <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", height: 190, color: "#94a3b8", fontSize: 11.5 }}>{text}</Box>
-);

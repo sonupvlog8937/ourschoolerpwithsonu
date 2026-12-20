@@ -470,6 +470,20 @@ export default function VisitorBook() {
           variant="contained"
           startIcon={<Add />}
           onClick={openAdd}
+          sx={{
+            "&&": {
+              background: `linear-gradient(135deg, ${C.purple} 0%, ${C.purpleDark} 100%) !important`,
+              backgroundImage: "none !important",
+              color: "#ffffff !important",
+            },
+            "& .MuiButton-startIcon": { color: "#ffffff !important" },
+            "&:hover": {
+              background: `linear-gradient(135deg, #8B2FDB 0%, #6D28D9 100%) !important`,
+              backgroundImage: "none !important",
+              color: "#ffffff !important",
+            },
+            "&:hover .MuiButton-startIcon": { color: "#ffffff !important" },
+          }}
         >
           Add Visitor
         </PrimaryBtn>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
+  Alert,
   Box,
   Button,
   Card,
@@ -67,7 +68,6 @@ export default function ChangeTimeArrangement() {
   const teachers = dropdownData.teachers || [];
   const sections = dropdownData.sections || [];
 
-  const [openDialog, setOpenDialog] = useState(false);
   const [editing, setEditing] = useState(null);
   const [formData, setFormData] = useState({
     class: "",
@@ -78,7 +78,8 @@ export default function ChangeTimeArrangement() {
     status: "Active",
   });
   const [showInactive, setShowInactive] = useState(false);
-  const [filterClass, setFilterClass] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [actionError, setActionError] = useState("");
 
   useEffect(() => {
     dispatch(fetchAcademicModule("change-arrangement"));
@@ -87,51 +88,52 @@ export default function ChangeTimeArrangement() {
     dispatch(fetchSectionsForDropdown());
   }, [dispatch]);
 
-  // Debug: Check what data we're getting
-  useEffect(() => {
-    console.log("Change Arrangements Data:", changeArrangements);
-    if (changeArrangements.length > 0) {
-      console.log("First record:", changeArrangements[0]);
-      console.log("Sections in first record:", changeArrangements[0]?.sections);
-    }
-  }, [changeArrangements]);
-
-  const handleOpenDialog = () => {
-    setFormData({ class: "", sections: [], absentTeacher: "", assignTeacher: "", date: "", status: "Active" });
-    setEditing(null);
-    setOpenDialog(true);
-  };
-
-  const handleCloseDialog = () => {
-    setOpenDialog(false);
-    setEditing(null);
-  };
+  const selectedClass = classes.find((item) => item._id === formData.class);
+  const classSectionId = selectedClass?.section?._id || selectedClass?.section;
+  const availableSections = classSectionId
+    ? sections.filter((section) => section._id === classSectionId)
+    : sections;
 
   const handleEdit = (record) => {
     setFormData({
       class: record.class?._id || "",
-      sections: record.sections?.map((s) => s._id) || [],
+      sections: record.sections?.map((section) => section?._id || section) || [],
       absentTeacher: record.absentTeacher?._id || "",
       assignTeacher: record.assignTeacher?._id || "",
       date: record.date || "",
       status: record.status || "Active",
     });
+    setActionError("");
     setEditing(record);
-    setOpenDialog(true);
   };
 
-  const handleDelete = (id) => {
+  const handleDelete = async (id) => {
     if (window.confirm("Are you sure you want to delete this arrangement?")) {
-      dispatch(deleteAcademicRecord({ module: "change-arrangement", id }));
+      setActionError("");
+      try {
+        await dispatch(deleteAcademicRecord({ module: "change-arrangement", id })).unwrap();
+        if (editing?._id === id) {
+          setEditing(null);
+          setFormData({ class: "", sections: [], absentTeacher: "", assignTeacher: "", date: "", status: "Active" });
+        }
+      } catch (error) {
+        setActionError(typeof error === "string" ? error : "Unable to delete arrangement");
+      }
     }
   };
 
-  const handleSubmit = () => {
-    if (!formData.class || !formData.absentTeacher || !formData.assignTeacher || !formData.date) {
-      alert("Please fill all required fields");
+  const handleSubmit = async () => {
+    if (!formData.class || !formData.sections.length || !formData.absentTeacher || !formData.assignTeacher || !formData.date) {
+      setActionError("Please fill all required fields");
+      return;
+    }
+    if (formData.absentTeacher === formData.assignTeacher) {
+      setActionError("Absent teacher and assigned teacher must be different");
       return;
     }
 
+    setActionError("");
+    setSaving(true);
     const payload = {
       class: formData.class,
       sections: formData.sections,
@@ -141,27 +143,25 @@ export default function ChangeTimeArrangement() {
       status: formData.status,
     };
 
-    if (editing) {
-      dispatch(updateAcademicRecord({ module: "change-arrangement", id: editing._id, payload })).then((result) => {
-        if (result.type.includes("fulfilled")) {
-          setFormData({ class: "", sections: [], absentTeacher: "", assignTeacher: "", date: "", status: "Active" });
-          setEditing(null);
-          dispatch(fetchAcademicModule("change-arrangement"));
-        }
-      });
-    } else {
-      dispatch(createAcademicRecord({ module: "change-arrangement", payload })).then((result) => {
-        if (result.type.includes("fulfilled")) {
-          setFormData({ class: "", sections: [], absentTeacher: "", assignTeacher: "", date: "", status: "Active" });
-          dispatch(fetchAcademicModule("change-arrangement"));
-        }
-      });
+    try {
+      if (editing) {
+        await dispatch(updateAcademicRecord({ module: "change-arrangement", id: editing._id, payload })).unwrap();
+      } else {
+        await dispatch(createAcademicRecord({ module: "change-arrangement", payload })).unwrap();
+      }
+      setFormData({ class: "", sections: [], absentTeacher: "", assignTeacher: "", date: "", status: "Active" });
+      setEditing(null);
+      dispatch(fetchAcademicModule("change-arrangement"));
+    } catch (error) {
+      setActionError(typeof error === "string" ? error : "Unable to save arrangement");
+    } finally {
+      setSaving(false);
     }
   };
 
   const handleClassChange = (e) => {
     const classId = e.target.value;
-    setFormData({ ...formData, class: classId, sections: [] });
+    setFormData((previous) => ({ ...previous, class: classId, sections: [] }));
     if (classId) {
       dispatch(fetchSectionsForDropdown(classId));
     }
@@ -172,13 +172,32 @@ export default function ChangeTimeArrangement() {
     setFormData({ ...formData, sections: typeof value === "string" ? value.split(",") : value });
   };
 
-  const filteredArrangements = showInactive
-    ? changeArrangements
-    : changeArrangements.filter((ca) => ca.status === "Active");
+  const filteredArrangements = changeArrangements.filter((arrangement) =>
+    showInactive ? arrangement.status === "Inactive" : arrangement.status !== "Inactive"
+  );
 
-  const filteredByClass = filterClass
-    ? filteredArrangements.filter((ca) => ca.class?._id === filterClass)
-    : filteredArrangements;
+  const handleStatusChange = async (row, checked) => {
+    setActionError("");
+    const payload = {
+      class: row.class?._id,
+      sections: row.sections?.map((section) => section?._id || section) || [],
+      absentTeacher: row.absentTeacher?._id,
+      assignTeacher: row.assignTeacher?._id,
+      date: row.date,
+      status: checked ? "Active" : "Inactive",
+    };
+    try {
+      await dispatch(updateAcademicRecord({ module: "change-arrangement", id: row._id, payload })).unwrap();
+    } catch (error) {
+      setActionError(typeof error === "string" ? error : "Unable to update arrangement status");
+    }
+  };
+
+  const formatDate = (value) => {
+    if (!value) return "-";
+    const [year, month, day] = value.slice(0, 10).split("-");
+    return year && month && day ? `${day}-${month}-${year}` : value;
+  };
 
   return (
     <Box
@@ -196,9 +215,14 @@ export default function ChangeTimeArrangement() {
         },
       }}
     >
+      {actionError && (
+        <Alert severity="error" onClose={() => setActionError("")} sx={{ mb: 2 }}>
+          {actionError}
+        </Alert>
+      )}
       <Grid container spacing={2.5}>
         {/* Left Side - Form */}
-        <Grid item xs={12} md={4}>
+        <Grid item xs={12} md={3}>
           <Grow in timeout={400}>
             <Card
               sx={{
@@ -248,9 +272,9 @@ export default function ChangeTimeArrangement() {
 
                   <Grid item xs={12}>
                     <FormControl fullWidth size="small" sx={selectSx}>
-                      <InputLabel>Section</InputLabel>
-                      <Select multiple value={formData.sections} label="Section" onChange={handleSectionChange} sx={{ fontSize: 13 }}>
-                        {sections.map((section) => (
+                      <InputLabel>Section *</InputLabel>
+                      <Select multiple value={formData.sections} label="Section *" onChange={handleSectionChange} required sx={{ fontSize: 13 }}>
+                        {availableSections.map((section) => (
                           <MenuItem key={section._id} value={section._id} sx={{ fontSize: 13 }}>
                             {section.name}
                           </MenuItem>
@@ -269,7 +293,7 @@ export default function ChangeTimeArrangement() {
                         required
                         sx={{ fontSize: 13 }}
                       >
-                        {teachers.map((teacher) => (
+                        {teachers.filter((teacher) => teacher._id !== formData.assignTeacher || teacher._id === formData.absentTeacher).map((teacher) => (
                           <MenuItem key={teacher._id} value={teacher._id} sx={{ fontSize: 13 }}>
                             {teacher.name}
                           </MenuItem>
@@ -288,7 +312,7 @@ export default function ChangeTimeArrangement() {
                         required
                         sx={{ fontSize: 13 }}
                       >
-                        {teachers.map((teacher) => (
+                        {teachers.filter((teacher) => teacher._id !== formData.absentTeacher).map((teacher) => (
                           <MenuItem key={teacher._id} value={teacher._id} sx={{ fontSize: 13 }}>
                             {teacher.name}
                           </MenuItem>
@@ -312,26 +336,23 @@ export default function ChangeTimeArrangement() {
                   </Grid>
 
                   <Grid item xs={12}>
-                    <FormControl fullWidth size="small" sx={selectSx}>
-                      <InputLabel>Status</InputLabel>
-                      <Select
-                        value={formData.status}
-                        label="Status"
-                        onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-                        sx={{ fontSize: 13 }}
+                    <Stack direction="row" justifyContent="flex-end" spacing={1}>
+                    {editing && (
+                      <Button
+                        variant="outlined"
+                        onClick={() => {
+                          setEditing(null);
+                          setFormData({ class: "", sections: [], absentTeacher: "", assignTeacher: "", date: "", status: "Active" });
+                        }}
+                        sx={{ textTransform: "none", fontSize: 13 }}
                       >
-                        <MenuItem value="Active" sx={{ fontSize: 13 }}>Active</MenuItem>
-                        <MenuItem value="Inactive" sx={{ fontSize: 13 }}>Inactive</MenuItem>
-                      </Select>
-                    </FormControl>
-                  </Grid>
-
-                  <Grid item xs={12}>
+                        Cancel
+                      </Button>
+                    )}
                     <Button
-                      fullWidth
                       variant="contained"
                       onClick={handleSubmit}
-                      disabled={!formData.class || !formData.absentTeacher || !formData.assignTeacher || !formData.date}
+                      disabled={saving || !formData.class || !formData.sections.length || !formData.absentTeacher || !formData.assignTeacher || !formData.date}
                       sx={{
                         background: "linear-gradient(135deg, #7c3aed, #06b6d4)",
                         color: "#fff",
@@ -350,8 +371,9 @@ export default function ChangeTimeArrangement() {
                         "&:disabled": { background: "#e2e8f0", color: "#94a3b8", boxShadow: "none" },
                       }}
                     >
-                      Submit
+                      {saving ? "Saving..." : editing ? "Update" : "Submit"}
                     </Button>
+                    </Stack>
                   </Grid>
                 </Grid>
               </CardContent>
@@ -360,7 +382,7 @@ export default function ChangeTimeArrangement() {
         </Grid>
 
         {/* Right Side - Table */}
-        <Grid item xs={12} md={8}>
+        <Grid item xs={12} md={9}>
           <Grow in timeout={550}>
             <Card
               sx={{
@@ -382,42 +404,23 @@ export default function ChangeTimeArrangement() {
                     variant="contained"
                     onClick={() => setShowInactive(!showInactive)}
                     sx={{
-                      background: showInactive ? "linear-gradient(135deg, #ec4899, #f472b6)" : "#e2e8f0",
-                      color: showInactive ? "#fff" : "#64748b",
+                      background: "linear-gradient(135deg, #f97316, #fb923c)",
+                      color: "#fff",
                       textTransform: "none",
                       fontSize: 11.5,
                       fontWeight: 600,
                       borderRadius: "3px",
-                      boxShadow: showInactive ? "0 3px 8px rgba(236,72,153,0.3)" : "none",
+                      boxShadow: "0 3px 8px rgba(249,115,22,0.3)",
                       transition: "transform 0.15s ease",
                       "&:hover": {
-                        background: showInactive ? "linear-gradient(135deg, #db2777, #ec4899)" : "#cbd5e1",
+                        background: "linear-gradient(135deg, #ea580c, #f97316)",
                         transform: "translateY(-1px)",
                       },
                     }}
                   >
-                    Inactive
+                    {showInactive ? "Active" : "Inactive"}
                   </Button>
                 </Stack>
-
-                <Box sx={{ mb: 2 }}>
-                  <FormControl fullWidth size="small" sx={selectSx}>
-                    <InputLabel>Filter by Class</InputLabel>
-                    <Select
-                      value={filterClass}
-                      label="Filter by Class"
-                      onChange={(e) => setFilterClass(e.target.value)}
-                      sx={{ fontSize: 13 }}
-                    >
-                      <MenuItem value="" sx={{ fontSize: 13 }}>All Classes</MenuItem>
-                      {classes.map((cls) => (
-                        <MenuItem key={cls._id} value={cls._id} sx={{ fontSize: 13 }}>
-                          {cls.class_text}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
-                </Box>
 
                 {loading ? (
                   <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
@@ -431,15 +434,15 @@ export default function ChangeTimeArrangement() {
                           <TableCell sx={{ fontWeight: 700, fontSize: 11, color: "#475569", py: 1.2 }}>Class</TableCell>
                           <TableCell sx={{ fontWeight: 700, fontSize: 11, color: "#475569", py: 1.2 }}>Section</TableCell>
                           <TableCell sx={{ fontWeight: 700, fontSize: 11, color: "#475569", py: 1.2 }}>Absent Teacher</TableCell>
-                          <TableCell sx={{ fontWeight: 700, fontSize: 11, color: "#475569", py: 1.2 }}>Assign Teacher</TableCell>
+                          <TableCell sx={{ fontWeight: 700, fontSize: 11, color: "#475569", py: 1.2 }}>Assigned Teacher</TableCell>
                           <TableCell sx={{ fontWeight: 700, fontSize: 11, color: "#475569", py: 1.2 }}>Date</TableCell>
                           <TableCell sx={{ fontWeight: 700, fontSize: 11, color: "#475569", py: 1.2 }}>Status</TableCell>
                           <TableCell sx={{ fontWeight: 700, fontSize: 11, color: "#475569", py: 1.2 }}>Action</TableCell>
                         </TableRow>
                       </TableHead>
                       <TableBody>
-                        {filteredByClass.length > 0 ? (
-                          filteredByClass.map((row, idx) => {
+                        {filteredArrangements.length > 0 ? (
+                          filteredArrangements.map((row, idx) => {
                             const accent = ROW_ACCENTS[idx % ROW_ACCENTS.length];
                             return (
                               <TableRow
@@ -478,13 +481,14 @@ export default function ChangeTimeArrangement() {
                                   {row.assignTeacher?.name || "-"}
                                 </TableCell>
                                 <TableCell sx={{ fontSize: 12, color: "#334155", py: 1.1 }}>
-                                  {row.date || "-"}
+                                  {formatDate(row.date)}
                                 </TableCell>
                                 <TableCell sx={{ py: 1.1 }}>
                                   <Stack direction="row" alignItems="center" spacing={0.8}>
                                     <Switch
                                       checked={row.status === "Active"}
                                       size="small"
+                                      onChange={(event) => handleStatusChange(row, event.target.checked)}
                                       sx={{
                                         "& .MuiSwitch-switchBase.Mui-checked": { color: "#16a34a" },
                                         "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track": { bgcolor: "#86efac" },

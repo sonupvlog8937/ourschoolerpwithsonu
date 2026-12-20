@@ -25,6 +25,7 @@ import {
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { fetchDropdownOptions } from '../../../state/studentAdmissionSlice';
+import { fetchAllMasterSettings } from '../../../state/masterConfigurationSlice';
 import {
   dateWithWords, exportLeavingCertificatesExcel, fmtDateDash, fmtDateTime, printLeavingCertificate,
 } from './leavingCertificatePrint';
@@ -188,6 +189,7 @@ export default function LeavingCertificatePage() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const dropdownOptions = useSelector((s) => s.studentAdmission?.dropdownOptions || {});
+  const allMasterSettings = useSelector((s) => s.masterConfiguration?.allSettings || {});
 
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [appliedFilters, setAppliedFilters] = useState(INITIAL_FILTERS);
@@ -195,6 +197,7 @@ export default function LeavingCertificatePage() {
 
   const [records, setRecords] = useState([]);
   const [schoolInfo, setSchoolInfo] = useState(null);
+  const [certificateTemplate, setCertificateTemplate] = useState(null);
   const [hasApplied, setHasApplied] = useState(false);
   const [applyTrigger, setApplyTrigger] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -215,7 +218,16 @@ export default function LeavingCertificatePage() {
 
   useEffect(() => {
     dispatch(fetchDropdownOptions());
+    dispatch(fetchAllMasterSettings());
   }, [dispatch]);
+
+  useEffect(() => {
+    if (certificateTemplate) return;
+    const templates = allMasterSettings?.modules?.["certificate-settings"] || [];
+    const activeTemplates = templates.filter((template) => template.active !== false);
+    const defaultTemplate = activeTemplates.find((template) => template.data?.isDefault) || activeTemplates[0];
+    if (defaultTemplate) setCertificateTemplate({ name: defaultTemplate.name, ...defaultTemplate.data });
+  }, [allMasterSettings, certificateTemplate]);
 
   // Compute dynamic short code for heading e.g. "School Leaving Certificate Report (WWPS)"
   const schoolShortCode = useMemo(() => {
@@ -324,6 +336,7 @@ export default function LeavingCertificatePage() {
     try {
       const res = await axios.get(`/api/student-info/leaving-certificates/student-prefill/${studentObj._id}`);
       if (res.data?.school) setSchoolInfo(res.data.school);
+      setCertificateTemplate(res.data?.certificateTemplate || null);
       if (res.data?.data) {
         setForm((prev) => ({ ...prev, ...res.data.data, updateStudentStatus: prev.updateStudentStatus || 'PASSOUT' }));
       }
@@ -359,7 +372,7 @@ export default function LeavingCertificatePage() {
       setHasApplied(true);
       setApplyTrigger((n) => n + 1);
       if (andPrint && savedRecord) {
-        printLeavingCertificate(savedRecord, effectiveSchoolBranding);
+        printLeavingCertificate(savedRecord, effectiveSchoolBranding, certificateTemplate);
       }
     } catch (err) {
       notify(err.response?.data?.message || 'Unable to save leaving certificate', 'error');
@@ -727,7 +740,7 @@ export default function LeavingCertificatePage() {
                         }}>
                           <Stack direction="row" spacing={0.4} justifyContent="center">
                             <Tooltip title="Print School Leaving / Transfer Certificate">
-                              <IconButton size="small" onClick={() => printLeavingCertificate(rec, effectiveSchoolBranding)}
+                              <IconButton size="small" onClick={() => printLeavingCertificate(rec, effectiveSchoolBranding, certificateTemplate)}
                                 sx={{ color: '#7c3aed', bgcolor: '#f5f3ff', border: '1px solid #ede9fe', borderRadius: R, p: 0.45, '&:hover': { bgcolor: '#7c3aed', color: '#fff' } }}>
                                 <PrintIcon sx={{ fontSize: 14 }} />
                               </IconButton>

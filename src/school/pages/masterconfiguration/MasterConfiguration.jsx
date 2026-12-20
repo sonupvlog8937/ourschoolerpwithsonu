@@ -35,6 +35,7 @@ import {
   fetchMasterConfig,
   setMasterConfigDefault,
   updateMasterConfig,
+  testMailConfiguration,
 } from "../../../state/masterConfigurationSlice";
 import { simple } from "./configHelpers";
 import { getTheme } from "./configThemes";
@@ -95,6 +96,7 @@ export default function MasterConfiguration({ fixedModule, config: configProp })
   const [editingId, setEditingId] = useState(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [mailTest, setMailTest] = useState({ loading: false, message: "", error: false });
 
   useEffect(() => {
     dispatch(fetchMasterConfig(activeModule));
@@ -121,11 +123,41 @@ export default function MasterConfiguration({ fixedModule, config: configProp })
 
   const setValue = (key, value) => setForm((current) => ({ ...current, [key]: value }));
 
+  const testMail = async () => {
+    if (activeModule !== "mail-settings") return;
+    setMailTest({ loading: true, message: "", error: false });
+    try {
+      const result = await dispatch(testMailConfiguration({
+        id: editingId || undefined,
+        recipient: form.testEmail || form.fromEmail || form.username,
+      })).unwrap();
+      setMailTest({ loading: false, message: result.message || "Test email sent", error: false });
+    } catch (error) {
+      setMailTest({ loading: false, message: typeof error === "string" ? error : "Mail test failed", error: true });
+    }
+  };
+
   const submit = async (event) => {
     event.preventDefault();
     const first = config.fields.find((item) => !item.boolean);
     const recordName = form.name || form.platform || form.shortCode || (first && form[first.key]) || "Configuration";
-    const data = { name: String(recordName), data: form, active: form.active !== false };
+    const fileKeys = config.fields.filter((item) => item.type === "file").map((item) => item.key);
+    const hasFiles = fileKeys.some((key) => form[key] instanceof File);
+    let data;
+    if (hasFiles) {
+      data = new FormData();
+      data.append("name", String(recordName));
+      data.append("active", String(form.active !== false));
+      data.append("data", JSON.stringify({
+        ...form,
+        ...Object.fromEntries(fileKeys.map((key) => [key, typeof form[key] === "string" ? form[key] : undefined]).filter(([, value]) => value !== undefined)),
+      }));
+      fileKeys.forEach((key) => {
+        if (form[key] instanceof File) data.append(key, form[key], form[key].name);
+      });
+    } else {
+      data = { name: String(recordName), data: form, active: form.active !== false };
+    }
     if (editingId) await dispatch(updateMasterConfig({ module: activeModule, id: editingId, data }));
     else await dispatch(createMasterConfig({ module: activeModule, data }));
     setForm({});
@@ -224,7 +256,26 @@ export default function MasterConfiguration({ fixedModule, config: configProp })
                     ? Array.from(new Set([...(dynamicOptions[item.dynamicSource] || []), ...(item.options || [])]))
                     : item.options || [];
                   const useSelect = item.type === "select" && (resolvedOptions.length > 0 || !item.dynamicSource);
-                  return item.boolean ? (
+                  return item.type === "file" ? (
+                    <Box key={item.key} sx={{ mb: 1.5, ...enter(60 + i * 40) }}>
+                      <Typography sx={{ mb: 0.6, fontSize: 11.5, color: ink, fontWeight: 600 }}>
+                        {item.required && <Box component="span" sx={{ color: status.rose }}>* </Box>}
+                        {item.label}
+                      </Typography>
+                      <Button component="label" variant="outlined" fullWidth sx={{ justifyContent: "flex-start", textTransform: "none", fontSize: 11.5, color: accent, borderColor: `${accent}55`, borderRadius: "5px" }}>
+                        Choose File
+                        <input
+                          hidden
+                          type="file"
+                          accept={item.accept || "image/*"}
+                          onChange={(event) => setValue(item.key, event.target.files?.[0] || "")}
+                        />
+                      </Button>
+                      {typeof form[item.key] === "string" && form[item.key] && (
+                        <Box component="img" src={form[item.key]} alt={item.label} sx={{ mt: 1, maxHeight: 90, maxWidth: "100%", objectFit: "contain", borderRadius: "5px" }} />
+                      )}
+                    </Box>
+                  ) : item.boolean ? (
                     <Box
                       key={item.key}
                       sx={{
@@ -331,6 +382,12 @@ export default function MasterConfiguration({ fixedModule, config: configProp })
 
                 <Divider sx={{ my: 1.8, borderColor: `${c1}22` }} />
 
+                {activeModule === "mail-settings" && mailTest.message && (
+                  <Typography sx={{ mb: 1, fontSize: 10.5, fontWeight: 600, color: mailTest.error ? status.rose : status.green }}>
+                    {mailTest.message}
+                  </Typography>
+                )}
+
                 <Box sx={{ display: "flex", gap: 1 }}>
                   <Button
                     type="submit"
@@ -352,6 +409,23 @@ export default function MasterConfiguration({ fixedModule, config: configProp })
                   >
                     {editingId ? "Update" : "Submit"}
                   </Button>
+                  {activeModule === "mail-settings" && (
+                    <Button
+                      type="button"
+                      onClick={testMail}
+                      disabled={mailTest.loading}
+                      sx={{
+                        fontSize: 11.5,
+                        textTransform: "none",
+                        borderRadius: "5px",
+                        color: c2,
+                        border: `1px solid ${c2}55`,
+                        transition: smooth,
+                      }}
+                    >
+                      {mailTest.loading ? "Testing..." : "Test Mail"}
+                    </Button>
+                  )}
                   {editingId && (
                     <Button
                       onClick={() => {

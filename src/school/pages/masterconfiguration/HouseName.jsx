@@ -1,6 +1,15 @@
 import MasterConfiguration from "./MasterConfiguration";
-import { simple } from "./configHelpers";
+import { field } from "./configHelpers";
 
-const config = simple("HOUSE NAME", "House Name");
+const config = {
+  title: "HOUSE NAME",
+  fields: [
+    field("name", "House Name", { required: true }),
+    field("active", "Active", { boolean: true }),
+  ],
+  columns: [
+    field("name", "House Name"),
+  ],
+};
 
 export default function HouseName() { return <MasterConfiguration fixedModule="house-name" config={config} />; }

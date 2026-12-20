@@ -188,6 +188,8 @@ export const fetchRbacAuditLogs = createAsyncThunk(
 const initialState = {
   myPermissions: null,
   myPermissionsLoaded: false,
+  myPermissionsError: null,
+  myPermissionsRequestId: null,
   catalog: [],
   actions: ["view", "add", "edit", "delete", "approve", "reject", "export", "import", "print"],
   roles: [],
@@ -212,20 +214,37 @@ const rbacSlice = createSlice({
     clearMyPermissions: (state) => {
       state.myPermissions = null;
       state.myPermissionsLoaded = false;
+      state.myPermissionsError = null;
+      state.myPermissionsRequestId = null;
     },
   },
   extraReducers: (builder) => {
     builder
+      .addCase(fetchMyPermissions.pending, (state, action) => {
+        state.myPermissionsRequestId = action.meta.requestId;
+        state.myPermissionsError = null;
+        if (!state.myPermissions) {
+          state.myPermissionsLoaded = false;
+        }
+      })
       .addCase(fetchMyPermissions.fulfilled, (state, action) => {
+        if (state.myPermissionsRequestId !== action.meta.requestId) return;
         const payload = action.payload || null;
         state.myPermissions = payload;
+        state.myPermissionsError = null;
+        state.myPermissionsLoaded = true;
+        state.myPermissionsRequestId = null;
         if (Array.isArray(payload?.catalog) && payload.catalog.length > 0) {
           state.catalog = payload.catalog;
         }
-        state.myPermissionsLoaded = true;
       })
-      .addCase(fetchMyPermissions.rejected, (state) => {
+      .addCase(fetchMyPermissions.rejected, (state, action) => {
+        if (state.myPermissionsRequestId !== action.meta.requestId) return;
+        state.myPermissions = null;
         state.myPermissionsLoaded = true;
+        state.myPermissionsRequestId = null;
+        state.myPermissionsError =
+          action.payload || "Failed to verify your permissions. Please try again.";
       })
       .addCase(fetchRbacBootstrap.pending, (state) => {
         state.loading = true;

@@ -3,23 +3,18 @@ import { field } from "./configHelpers";
 
 const config = {
   title: "SMS TEMPLATE",
-  defaultKey: "isDefault",
   fields: [
-    field("smsName", "Template Name", { required: true }),
-    field("channel", "Channel", {
-      type: "select",
-      options: ["SMS", "Email", "WhatsApp", "Notification"],
-    }),
-    field("smsContent", "Message Content", { multiline: true, required: true }),
-    field("variables", "Available Variables (one per line, e.g. {studentName})", { multiline: true }),
-    field("isDefault", "Default Template", { boolean: true }),
-    field("active", "Active", { boolean: true }),
+    field("smsName", "SMS Name", { required: true }),
+    field("smsContent", "SMS Content", { required: true, multiline: true }),
+    field("dltTemplateId", "DLT Template ID"),
   ],
   columns: [
-    field("smsName", "Template"),
-    field("channel", "Channel"),
-    field("isDefault", "Default"),
+    field("smsName", "SMS Name"),
+    field("smsContent", "SMS Content"),
+    field("dltTemplateId", "DLT Template ID"),
   ],
 };
 
-export default function SmsTemplate() { return <MasterConfiguration fixedModule="sms-template" config={config} />; }
+export default function SmsTemplate() {
+  return <MasterConfiguration fixedModule="sms-template" config={config} />;
+}

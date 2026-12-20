@@ -4,10 +4,9 @@ import { useNavigate } from "react-router-dom";
 import {
   Box,
   Button,
-  Card,
-  CardContent,
   CircularProgress,
   Grid,
+  LinearProgress,
   MenuItem,
   Select,
   Stack,
@@ -38,28 +37,34 @@ import SearchOffIcon from "@mui/icons-material/SearchOff";
 import { fetchSchoolDashboard } from "../../../state/schoolDashboardsSlice";
 import { fetchEnquiries } from "../../../state/admissionEnquirySlice";
 
-/* ---------- Animations & tokens ---------- */
+/* ---------- Design tokens ---------- */
+const R = "3px"; // poore page ka radius (kam rounded)
+const LINE = "#e3e8f2";
+const TEXT = "#17233b";
+const MUTED = "#64748b";
+const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+
 const fadeUp = keyframes`
-  from { opacity: 0; transform: translateY(16px); }
+  from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: translateY(0); }
 `;
 const rowIn = keyframes`
-  from { opacity: 0; transform: translateX(-10px); }
+  from { opacity: 0; transform: translateX(-6px); }
   to   { opacity: 1; transform: translateX(0); }
-`;
-const floaty = keyframes`
-  0%, 100% { transform: translateY(0); }
-  50%      { transform: translateY(-6px); }
 `;
 const shift = keyframes`
   0%   { background-position: 0% 50%; }
   50%  { background-position: 100% 50%; }
   100% { background-position: 0% 50%; }
 `;
-const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
-const NO_MOTION = { "@media (prefers-reduced-motion: reduce)": { animation: "none" } };
+const NO_MOTION = { "@media (prefers-reduced-motion: reduce)": { animation: "none", transition: "none" } };
 // "backwards" fill so hover transforms keep working after the entrance ends
-const enter = (ms = 0) => ({ animation: `${fadeUp} .5s ${EASE} ${ms}ms backwards`, ...NO_MOTION });
+const enter = (ms = 0) => ({ animation: `${fadeUp} .4s ${EASE} ${Math.min(ms, 400)}ms backwards`, ...NO_MOTION });
+
+const tint = (hex, a = 0.1) => {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+};
 
 const GRADS = [
   ["#f472b6", "#db2777"],
@@ -70,42 +75,47 @@ const GRADS = [
   ["#a78bfa", "#7c3aed"],
 ];
 
-const cardSx = {
-  borderRadius: "10px",
-  border: "1px solid rgba(148,163,184,.18)",
-  boxShadow: "0 6px 20px rgba(15,23,42,.05)",
-  transition: `transform .35s ${EASE}, box-shadow .35s ${EASE}`,
-  "&:hover": { transform: "translateY(-2px)", boxShadow: "0 14px 30px rgba(15,23,42,.09)" },
-};
-
 const fieldSx = {
-  "& .MuiInputBase-input": { fontSize: 12.5 },
-  "& .MuiInputLabel-root": { fontSize: 12.5 },
+  "& .MuiInputBase-input": { fontSize: 12 },
+  "& .MuiInputLabel-root": { fontSize: 12 },
   "& .MuiOutlinedInput-root": {
-    borderRadius: "6px",
+    borderRadius: R,
     bgcolor: "#fff",
-    transition: "box-shadow .25s ease",
-    "&.Mui-focused": { boxShadow: "0 0 0 3px rgba(236,72,153,.15)" },
+    transition: "box-shadow .2s ease",
+    "&.Mui-focused": { boxShadow: "0 0 0 2px rgba(236,72,153,.15)" },
     "&.Mui-focused fieldset": { borderColor: "#ec4899" },
   },
   "& .MuiInputLabel-root.Mui-focused": { color: "#ec4899" },
 };
 
+// Select khud OutlinedInput root hota hai, isliye alag sx
+const selectSx = {
+  fontSize: 12,
+  borderRadius: R,
+  bgcolor: "#fff",
+  "& .MuiOutlinedInput-notchedOutline": { borderColor: "rgba(0,0,0,.23)" },
+  "&.Mui-focused": { boxShadow: "0 0 0 2px rgba(236,72,153,.15)" },
+  "&.Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: "#ec4899", borderWidth: 1 },
+};
+
+const menuProps = { PaperProps: { sx: { borderRadius: R } } };
+
 const headSx = {
   "& th": {
     background: "linear-gradient(90deg,#fdf2f8,#eef2ff)",
     fontWeight: 700,
-    fontSize: 11.5,
+    fontSize: 11,
     color: "#475569",
-    borderBottom: "2px solid #e2e8f0",
+    borderBottom: "2px solid #ec4899",
     whiteSpace: "nowrap",
+    py: 0.9,
   },
 };
 
 const formatDate = (dateString) => {
   if (!dateString) return "-";
   const date = new Date(dateString);
-  return date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  return date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 };
 
 // overdue = red, today = amber, upcoming = green
@@ -131,7 +141,7 @@ function CountUp({ value }) {
     let start;
     const step = (t) => {
       if (start === undefined) start = t;
-      const p = Math.min((t - start) / 900, 1);
+      const p = Math.min((t - start) / 800, 1);
       setN(target * (1 - Math.pow(1 - p, 3)));
       if (p < 1) raf = requestAnimationFrame(step);
     };
@@ -143,55 +153,57 @@ function CountUp({ value }) {
 
 function StatCard({ label, value, icon: Icon, g, delay }) {
   return (
-    <Card
+    <Box
       sx={{
-        ...cardSx,
         ...enter(delay),
         position: "relative",
         overflow: "hidden",
         color: "#fff",
-        border: "none",
-        minHeight: 118,
+        borderRadius: R,
+        p: 1.5,
+        height: "100%",
         background: `linear-gradient(135deg,${g[0]},${g[1]})`,
-        boxShadow: `0 10px 24px ${g[1]}40`,
-        "&:hover": { transform: "translateY(-4px)", boxShadow: `0 16px 32px ${g[1]}59` },
+        transition: `transform .2s ${EASE}, box-shadow .2s ${EASE}`,
+        "&:hover": { transform: "translateY(-2px)", boxShadow: `0 8px 18px ${g[1]}55` },
       }}
     >
-      <Box sx={{ position: "absolute", top: -26, right: -26, width: 84, height: 84, borderRadius: "50%", bgcolor: "rgba(255,255,255,.16)" }} />
-      <Box sx={{ position: "absolute", bottom: -34, left: -10, width: 60, height: 60, borderRadius: "50%", bgcolor: "rgba(255,255,255,.10)" }} />
-      <CardContent sx={{ position: "relative", p: 2, "&:last-child": { pb: 2 } }}>
-        <Box sx={{ width: 34, height: 34, display: "grid", placeItems: "center", borderRadius: "7px", bgcolor: "rgba(255,255,255,.22)", mb: 1.25 }}>
+      <Box sx={{ position: "absolute", top: -20, right: -14, width: 70, height: 70, bgcolor: "rgba(255,255,255,.14)", transform: "rotate(30deg)", borderRadius: "4px" }} />
+      <Box sx={{ position: "absolute", bottom: -26, right: 30, width: 46, height: 46, bgcolor: "rgba(255,255,255,.09)", transform: "rotate(30deg)", borderRadius: R }} />
+      <Box sx={{ position: "relative", display: "flex", alignItems: "center", gap: 1.2 }}>
+        <Box sx={{ width: 34, height: 34, flexShrink: 0, display: "grid", placeItems: "center", borderRadius: R, bgcolor: "rgba(255,255,255,.22)" }}>
           <Icon sx={{ fontSize: 19 }} />
         </Box>
-        <Typography sx={{ fontSize: 22, fontWeight: 800, lineHeight: 1.1, letterSpacing: "-0.02em" }}>
-          <CountUp value={value} />
-        </Typography>
-        <Typography sx={{ fontSize: 11, mt: 0.4, fontWeight: 600, opacity: 0.94 }}>{label}</Typography>
-      </CardContent>
-    </Card>
-  );
-}
-
-function PanelHeader({ icon: Icon, color, title }) {
-  return (
-    <Box sx={{ px: 2, py: 1.5, display: "flex", alignItems: "center", gap: 1.25, borderBottom: "1px solid #edf0f2", background: `linear-gradient(90deg,${color}14,transparent)` }}>
-      <Box sx={{ width: 28, height: 28, display: "grid", placeItems: "center", borderRadius: "6px", bgcolor: `${color}22`, color }}>
-        <Icon sx={{ fontSize: 16 }} />
+        <Box sx={{ minWidth: 0 }}>
+          <Typography noWrap sx={{ fontSize: 10.5, fontWeight: 600, opacity: 0.95 }}>{label}</Typography>
+          <Typography sx={{ fontSize: 19, fontWeight: 800, lineHeight: 1.15, letterSpacing: "-0.01em" }}>
+            <CountUp value={value} />
+          </Typography>
+        </Box>
       </Box>
-      <Typography sx={{ fontWeight: 700, fontSize: 14, color: "#17233b" }}>{title}</Typography>
     </Box>
   );
 }
 
-function FileSearchIcon({ size, color, sx }) {
-  return <SearchOffIcon sx={{ fontSize: size, color, animation: `${floaty} 3s ease-in-out infinite`, ...NO_MOTION, ...sx }} />;
+function Panel({ icon: Icon, color, title, delay, count, children }) {
+  return (
+    <Box sx={{ ...enter(delay), height: "100%", minHeight: 200, overflow: "hidden", bgcolor: "#fff", border: `1px solid ${LINE}`, borderTop: `3px solid ${color}`, borderRadius: R }}>
+      <Box sx={{ px: 1.8, py: 1.1, display: "flex", alignItems: "center", gap: 1, borderBottom: `1px solid ${LINE}`, background: `linear-gradient(90deg,${tint(color, 0.09)},transparent)` }}>
+        <Box sx={{ width: 24, height: 24, display: "grid", placeItems: "center", borderRadius: R, bgcolor: tint(color, 0.16), color }}>
+          <Icon sx={{ fontSize: 15 }} />
+        </Box>
+        <Typography sx={{ fontWeight: 800, fontSize: 12.5, color: TEXT, flex: 1 }}>{title}</Typography>
+        {count > 0 && <Pill label={count} color={color} />}
+      </Box>
+      <Box sx={{ p: 1.4, maxHeight: 320, overflowY: "auto" }}>{children}</Box>
+    </Box>
+  );
 }
 
-function EmptyState({ size = 44, text = "No Data" }) {
+function EmptyState({ size = 40, text = "Koi data nahi mila" }) {
   return (
     <Box sx={{ textAlign: "center" }}>
-      <FileSearchIcon size={size} color="#cbd5e1" />
-      <Typography sx={{ color: "#94a3b8", fontSize: 12.5, mt: 1 }}>{text}</Typography>
+      <SearchOffIcon sx={{ fontSize: size, color: "#cbd5e1" }} />
+      <Typography sx={{ color: "#94a3b8", fontSize: 12, mt: 0.6 }}>{text}</Typography>
     </Box>
   );
 }
@@ -202,16 +214,14 @@ function Pill({ label, color }) {
       component="span"
       sx={{
         display: "inline-block",
-        px: 1,
-        py: 0.2,
-        borderRadius: "5px",
-        bgcolor: `${color}1A`,
+        px: 0.9,
+        py: 0.15,
+        borderRadius: "2px",
+        bgcolor: tint(color, 0.12),
         color,
-        fontSize: 11,
+        fontSize: 10.5,
         fontWeight: 700,
         whiteSpace: "nowrap",
-        transition: "transform .2s ease",
-        "&:hover": { transform: "scale(1.08)" },
       }}
     >
       {label}
@@ -219,23 +229,55 @@ function Pill({ label, color }) {
   );
 }
 
-function Initial({ text, g, size = 26 }) {
+function Initial({ text, g, size = 24 }) {
   return (
     <Box
       sx={{
         width: size,
         height: size,
         flexShrink: 0,
-        borderRadius: "6px",
+        borderRadius: R,
         display: "grid",
         placeItems: "center",
         color: "#fff",
-        fontSize: size * 0.42,
+        fontSize: size * 0.44,
         fontWeight: 700,
         background: `linear-gradient(135deg,${g[0]},${g[1]})`,
       }}
     >
       {String(text || "?").charAt(0).toUpperCase()}
+    </Box>
+  );
+}
+
+// header row + data rows ka simple grid-table (Class-wise aur PRM-wise dono ke liye)
+function MiniHeader({ cols }) {
+  return (
+    <Box sx={{ display: "flex", alignItems: "center", mb: 0.8, px: 1.1, py: 0.6, borderRadius: R, background: "linear-gradient(90deg,#fdf2f8,#eef2ff)" }}>
+      {cols.map(([label, flex, align]) => (
+        <Typography key={label} sx={{ flex, fontSize: 10.5, fontWeight: 700, color: MUTED, textAlign: align }}>{label}</Typography>
+      ))}
+    </Box>
+  );
+}
+
+function MiniRow({ index, accent, children }) {
+  return (
+    <Box
+      sx={{
+        display: "flex",
+        alignItems: "center",
+        px: 1.1,
+        py: 0.7,
+        mb: 0.5,
+        borderRadius: "2px",
+        borderLeft: `3px solid ${accent}`,
+        bgcolor: index % 2 === 0 ? "#fafbfe" : "transparent",
+        transition: "background .2s ease",
+        "&:hover": { bgcolor: tint(accent, 0.07) },
+      }}
+    >
+      {children}
     </Box>
   );
 }
@@ -260,6 +302,8 @@ export default function FollowUpDashboard() {
     dispatch(fetchSchoolDashboard("follow-up"));
     dispatch(fetchEnquiries({ page: 1, limit: 200 }));
   }, [dispatch]);
+
+  const refresh = () => dispatch(fetchSchoolDashboard("follow-up"));
 
   const dashboard = data || {};
   const enquiries = dashboard.enquiries || [];
@@ -334,22 +378,39 @@ export default function FollowUpDashboard() {
     return true;
   });
 
+  const isAllActive = ownerFilter === "all" && typeFilter === "all" && !dateFrom && !dateTo;
+  const isMineActive = ownerFilter === "mine";
+
   if (loading && !data) {
     return (
       <Box sx={{ minHeight: "70vh", display: "grid", placeItems: "center" }}>
-        <CircularProgress sx={{ color: "#ec4899" }} />
+        <CircularProgress size={28} sx={{ color: "#ec4899" }} />
       </Box>
     );
   }
+
+  const chipBtn = (active, color, hoverBg) => ({
+    textTransform: "none",
+    fontSize: 11.5,
+    fontWeight: 700,
+    borderRadius: R,
+    boxShadow: "none",
+    bgcolor: active ? color : "#fff",
+    color: active ? "#fff" : MUTED,
+    borderColor: active ? color : LINE,
+    transition: `all .2s ${EASE}`,
+    "&:hover": { bgcolor: active ? color : hoverBg, borderColor: color, boxShadow: "none" },
+  });
 
   return (
     <Box
       sx={{
         minHeight: "100vh",
-        p: { xs: 2, md: 3 },
+        p: { xs: 1.5, md: 2.2 },
+        fontSize: 12,
         fontFamily: "'Plus Jakarta Sans', sans-serif",
         background:
-          "radial-gradient(900px 420px at 0% 0%, rgba(236,72,153,.10), transparent 60%), radial-gradient(800px 420px at 100% 0%, rgba(99,102,241,.10), transparent 60%), radial-gradient(800px 500px at 50% 100%, rgba(16,185,129,.07), transparent 60%), #f8fafc",
+          "radial-gradient(800px 380px at 0% 0%, rgba(236,72,153,.12), transparent 60%), radial-gradient(700px 380px at 100% 0%, rgba(99,102,241,.12), transparent 60%), radial-gradient(700px 420px at 50% 100%, rgba(16,185,129,.08), transparent 60%), #f4f6fb",
       }}
     >
       {/* Header */}
@@ -357,205 +418,152 @@ export default function FollowUpDashboard() {
         sx={{
           position: "relative",
           overflow: "hidden",
-          mb: 3,
-          p: { xs: 2.5, md: 3 },
-          borderRadius: "10px",
+          mb: 1.8,
+          borderRadius: R,
           color: "#fff",
           background: "linear-gradient(120deg,#ec4899 0%,#a855f7 45%,#6366f1 80%,#0ea5e9 100%)",
           backgroundSize: "200% 200%",
-          animation: `${fadeUp} .5s ${EASE} backwards, ${shift} 12s ease infinite`,
-          boxShadow: "0 12px 28px rgba(168,85,247,.30)",
+          animation: `${fadeUp} .4s ${EASE} backwards, ${shift} 14s ease infinite`,
           ...NO_MOTION,
         }}
       >
-        <Box sx={{ position: "absolute", top: -40, right: 160, width: 120, height: 120, borderRadius: "50%", bgcolor: "rgba(255,255,255,.12)" }} />
-        <Box sx={{ position: "absolute", bottom: -50, right: -20, width: 130, height: 130, borderRadius: "50%", bgcolor: "rgba(255,255,255,.10)" }} />
+        <Box sx={{ position: "absolute", top: -34, right: 160, width: 90, height: 90, bgcolor: "rgba(255,255,255,.12)", transform: "rotate(30deg)", borderRadius: "4px" }} />
+        <Box sx={{ position: "absolute", bottom: -40, right: -14, width: 100, height: 100, bgcolor: "rgba(255,255,255,.10)", transform: "rotate(30deg)", borderRadius: "4px" }} />
         <Stack
           direction={{ xs: "column", sm: "row" }}
           justifyContent="space-between"
           alignItems={{ xs: "flex-start", sm: "center" }}
-          gap={2}
-          sx={{ position: "relative" }}
+          gap={1.5}
+          sx={{ position: "relative", p: 1.8 }}
         >
           <Box>
             <Button
-              startIcon={<ArrowBackIcon sx={{ fontSize: 16 }} />}
+              startIcon={<ArrowBackIcon sx={{ fontSize: "14px !important" }} />}
               onClick={() => navigate("/school")}
               sx={{
-                p: 0, mb: 1, minWidth: 0, color: "rgba(255,255,255,.9)", textTransform: "none", fontSize: 12,
-                "& .MuiButton-startIcon": { transition: `transform .25s ${EASE}` },
+                p: 0, mb: 0.6, minWidth: 0, color: "rgba(255,255,255,.9)", textTransform: "none", fontSize: 11.5,
+                "& .MuiButton-startIcon": { transition: `transform .2s ${EASE}` },
                 "&:hover": { bgcolor: "transparent", color: "#fff", "& .MuiButton-startIcon": { transform: "translateX(-3px)" } },
               }}
             >
-              Back to Dashboard
+              Back to dashboard
             </Button>
-            <Typography sx={{ fontWeight: 800, fontSize: { xs: 18, md: 22 }, letterSpacing: "-0.02em", display: "flex", alignItems: "center", gap: 1 }}>
-              <EditNoteIcon sx={{ fontSize: { xs: 22, md: 26 } }} />
-              Admission & Follow-up Dashboard
+            <Typography sx={{ fontWeight: 800, fontSize: { xs: 16, md: 18 }, letterSpacing: "-0.01em", display: "flex", alignItems: "center", gap: 0.8 }}>
+              <EditNoteIcon sx={{ fontSize: { xs: 20, md: 22 } }} />
+              Admission &amp; follow-up dashboard
             </Typography>
-            <Typography sx={{ mt: 0.4, fontSize: 12, opacity: 0.92 }}>Track admission queries, follow-ups, and PRM performance</Typography>
+            <Typography sx={{ mt: 0.2, fontSize: 11.5, opacity: 0.92 }}>Admission queries, follow-ups aur PRM performance ek jagah</Typography>
           </Box>
-          <Stack direction="row" gap={1.25}>
+          <Stack direction="row" gap={1}>
             <Button
               size="small"
-              startIcon={<RefreshIcon sx={{ fontSize: 16, transition: `transform .5s ${EASE}` }} />}
-              onClick={() => dispatch(fetchSchoolDashboard("follow-up"))}
+              startIcon={<RefreshIcon sx={{ fontSize: "15px !important", transition: `transform .4s ${EASE}` }} />}
+              onClick={refresh}
+              disabled={loading}
               sx={{
-                color: "#fff", textTransform: "none", fontWeight: 700, fontSize: 12, borderRadius: "6px",
-                bgcolor: "rgba(255,255,255,.18)", border: "1px solid rgba(255,255,255,.4)", backdropFilter: "blur(6px)",
-                transition: `all .25s ${EASE}`,
-                "&:hover": { bgcolor: "rgba(255,255,255,.3)", transform: "translateY(-2px)", "& svg": { transform: "rotate(180deg)" } },
+                color: "#fff", textTransform: "none", fontWeight: 600, fontSize: 11.5, borderRadius: R,
+                bgcolor: "rgba(255,255,255,.18)", border: "1px solid rgba(255,255,255,.4)",
+                transition: `all .2s ${EASE}`,
+                "&:hover": { bgcolor: "rgba(255,255,255,.3)", transform: "translateY(-1px)", "& svg": { transform: "rotate(180deg)" } },
+                "&.Mui-disabled": { color: "rgba(255,255,255,.7)" },
               }}
             >
-              Refresh
+              {loading ? "Refreshing..." : "Refresh"}
             </Button>
             <Button
               size="small"
-              onClick={() => navigate("/school/front-office/admission-enquiry")}
+              onClick={() => navigate("/school/activity/admission-query")}
               sx={{
-                bgcolor: "#fff", color: "#db2777", textTransform: "none", fontWeight: 700, fontSize: 12, borderRadius: "6px",
-                boxShadow: "0 6px 16px rgba(0,0,0,.15)", transition: `all .25s ${EASE}`,
-                "&:hover": { bgcolor: "#fdf2f8", transform: "translateY(-2px)", boxShadow: "0 10px 22px rgba(0,0,0,.2)" },
+                bgcolor: "#fff", color: "#db2777", textTransform: "none", fontWeight: 700, fontSize: 11.5, borderRadius: R, boxShadow: "none",
+                transition: `all .2s ${EASE}`,
+                "&:hover": { bgcolor: "#fdf2f8", transform: "translateY(-1px)", boxShadow: "0 4px 12px rgba(0,0,0,.18)" },
               }}
             >
-              All Queries
+              All queries
             </Button>
           </Stack>
         </Stack>
+        {loading && <LinearProgress sx={{ height: 2, bgcolor: "rgba(255,255,255,.25)", "& .MuiLinearProgress-bar": { bgcolor: "#fff" } }} />}
       </Box>
 
       {error && (
-        <Box sx={{ mb: 2, px: 2, py: 1, borderRadius: "8px", bgcolor: "#ef44441A", color: "#dc2626", fontSize: 12.5, fontWeight: 500 }}>
-          {error}
+        <Box sx={{ mb: 1.5, px: 1.5, py: 0.9, borderRadius: R, borderLeft: "3px solid #dc2626", bgcolor: "#ef44441A", color: "#dc2626", fontSize: 12, fontWeight: 600, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
+          <span>{error}</span>
+          <Button size="small" onClick={refresh} sx={{ textTransform: "none", fontSize: 11.5, fontWeight: 700, color: "#dc2626", borderRadius: R, minHeight: 24 }}>
+            Retry
+          </Button>
         </Box>
       )}
 
       {/* Stats Grid - 6 Cards */}
-      <Grid container spacing={2} sx={{ mb: 3 }}>
+      <Grid container spacing={1.2} sx={{ mb: 1.8 }}>
         {stats.map(({ key, ...rest }, i) => (
           <Grid item xs={6} sm={4} md={2} key={key}>
-            <StatCard {...rest} delay={60 + i * 60} />
+            <StatCard {...rest} delay={40 + i * 40} />
           </Grid>
         ))}
       </Grid>
 
       {/* Class-wise Breakdown & PRM-wise Performance */}
-      <Grid container spacing={2} sx={{ mb: 3 }}>
+      <Grid container spacing={1.5} sx={{ mb: 1.8 }}>
         <Grid item xs={12} md={6}>
-          <Card sx={{ ...cardSx, ...enter(420), minHeight: 200, height: "100%", overflow: "hidden" }}>
-            <PanelHeader icon={BarChartIcon} color="#ec4899" title="Class-wise Breakdown" />
-            <CardContent sx={{ p: 2 }}>
-              {classWiseBreakdown.length > 0 ? (
-                <>
-                  <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 1, px: 1.25, py: 0.75, borderRadius: "6px", background: "linear-gradient(90deg,#fdf2f8,#eef2ff)" }}>
-                    <Typography sx={{ flex: 1.5, fontSize: 11.5, fontWeight: 700, color: "#64748b" }}>Class</Typography>
-                    <Typography sx={{ flex: 1, fontSize: 11.5, fontWeight: 700, color: "#64748b", textAlign: "center" }}>Total</Typography>
-                    <Typography sx={{ flex: 1, fontSize: 11.5, fontWeight: 700, color: "#64748b", textAlign: "center" }}>Active</Typography>
-                    <Typography sx={{ flex: 1, fontSize: 11.5, fontWeight: 700, color: "#64748b", textAlign: "center" }}>Converted</Typography>
-                  </Box>
-                  {classWiseBreakdown.map((item, index) => (
-                    <Box
-                      key={index}
-                      sx={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        px: 1.25,
-                        py: 0.9,
-                        borderRadius: "6px",
-                        mb: 0.75,
-                        bgcolor: index % 2 === 0 ? "#fafbfc" : "transparent",
-                        transition: "all .25s ease",
-                        "&:hover": { bgcolor: "#fdf7fb", transform: "translateX(4px)" },
-                      }}
-                    >
-                      <Typography sx={{ flex: 1.5, fontSize: 12, fontWeight: 600, color: "#1e293b" }}>
-                        {item._id || "Not Specified"}
-                      </Typography>
-                      <Typography sx={{ flex: 1, fontSize: 12, fontWeight: 600, color: "#64748b", textAlign: "center" }}>
-                        {item.total || 0}
-                      </Typography>
-                      <Typography sx={{ flex: 1, fontSize: 12, fontWeight: 600, color: "#10b981", textAlign: "center" }}>
-                        {item.active || 0}
-                      </Typography>
-                      <Typography sx={{ flex: 1, fontSize: 12, fontWeight: 600, color: "#3b82f6", textAlign: "center" }}>
-                        {item.converted || 0}
-                      </Typography>
-                    </Box>
-                  ))}
-                </>
-              ) : (
-                <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 140 }}>
-                  <EmptyState size={48} />
-                </Box>
-              )}
-            </CardContent>
-          </Card>
+          <Panel icon={BarChartIcon} color="#ec4899" title="Class-wise breakdown" delay={280} count={classWiseBreakdown.length}>
+            {classWiseBreakdown.length > 0 ? (
+              <>
+                <MiniHeader cols={[["Class", 1.5, "left"], ["Total", 1, "center"], ["Active", 1, "center"], ["Converted", 1, "center"]]} />
+                {classWiseBreakdown.map((item, index) => (
+                  <MiniRow key={index} index={index} accent={GRADS[index % GRADS.length][1]}>
+                    <Typography sx={{ flex: 1.5, fontSize: 12, fontWeight: 700, color: TEXT }}>{item._id || "Not specified"}</Typography>
+                    <Box sx={{ flex: 1, textAlign: "center" }}><Pill label={item.total || 0} color="#64748b" /></Box>
+                    <Box sx={{ flex: 1, textAlign: "center" }}><Pill label={item.active || 0} color="#10b981" /></Box>
+                    <Box sx={{ flex: 1, textAlign: "center" }}><Pill label={item.converted || 0} color="#3b82f6" /></Box>
+                  </MiniRow>
+                ))}
+              </>
+            ) : (
+              <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 130 }}>
+                <EmptyState size={42} />
+              </Box>
+            )}
+          </Panel>
         </Grid>
         <Grid item xs={12} md={6}>
-          <Card sx={{ ...cardSx, ...enter(480), minHeight: 200, height: "100%", overflow: "hidden" }}>
-            <PanelHeader icon={ShowChartIcon} color="#6366f1" title="PRM-wise Performance" />
-            <CardContent sx={{ p: 2 }}>
-              {prmWisePerformance.length > 0 ? (
-                <>
-                  <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 1, px: 1.25, py: 0.75, borderRadius: "6px", background: "linear-gradient(90deg,#fdf2f8,#eef2ff)" }}>
-                    <Typography sx={{ flex: 2, fontSize: 11.5, fontWeight: 700, color: "#64748b" }}>PRM</Typography>
-                    <Typography sx={{ flex: 1, fontSize: 11.5, fontWeight: 700, color: "#64748b", textAlign: "center" }}>Assigned</Typography>
-                    <Typography sx={{ flex: 1, fontSize: 11.5, fontWeight: 700, color: "#64748b", textAlign: "center" }}>Converted</Typography>
-                  </Box>
-                  {prmWisePerformance.map((item, index) => (
-                    <Box
-                      key={index}
-                      sx={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        px: 1.25,
-                        py: 0.9,
-                        borderRadius: "6px",
-                        mb: 0.75,
-                        bgcolor: index % 2 === 0 ? "#fafbfc" : "transparent",
-                        transition: "all .25s ease",
-                        "&:hover": { bgcolor: "#f0f7ff", transform: "translateX(4px)" },
-                      }}
-                    >
-                      <Typography sx={{ flex: 2, fontSize: 12, fontWeight: 600, color: "#1e293b" }}>
-                        {item.prmName || "Unknown"}
-                      </Typography>
-                      <Typography sx={{ flex: 1, fontSize: 12, fontWeight: 600, color: "#64748b", textAlign: "center" }}>
-                        {item.assigned || 0}
-                      </Typography>
-                      <Typography sx={{ flex: 1, fontSize: 12, fontWeight: 600, color: "#3b82f6", textAlign: "center" }}>
-                        {item.converted || 0}
-                      </Typography>
-                    </Box>
-                  ))}
-                </>
-              ) : (
-                <Box sx={{ py: 3 }}>
-                  <EmptyState size={38} />
-                </Box>
-              )}
-            </CardContent>
-          </Card>
+          <Panel icon={ShowChartIcon} color="#6366f1" title="PRM-wise performance" delay={320} count={prmWisePerformance.length}>
+            {prmWisePerformance.length > 0 ? (
+              <>
+                <MiniHeader cols={[["PRM", 2, "left"], ["Assigned", 1, "center"], ["Converted", 1, "center"]]} />
+                {prmWisePerformance.map((item, index) => (
+                  <MiniRow key={index} index={index} accent={GRADS[(index + 2) % GRADS.length][1]}>
+                    <Typography sx={{ flex: 2, fontSize: 12, fontWeight: 700, color: TEXT }}>{item.prmName || "Unknown"}</Typography>
+                    <Box sx={{ flex: 1, textAlign: "center" }}><Pill label={item.assigned || 0} color="#64748b" /></Box>
+                    <Box sx={{ flex: 1, textAlign: "center" }}><Pill label={item.converted || 0} color="#3b82f6" /></Box>
+                  </MiniRow>
+                ))}
+              </>
+            ) : (
+              <Box sx={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: 130 }}>
+                <EmptyState size={42} />
+              </Box>
+            )}
+          </Panel>
         </Grid>
       </Grid>
 
       {/* Tabs and Table */}
-      <Card sx={{ ...cardSx, ...enter(540), overflow: "hidden" }}>
-        <Box sx={{ borderBottom: "1px solid #edf0f2" }}>
+      <Box sx={{ ...enter(360), overflow: "hidden", bgcolor: "#fff", border: `1px solid ${LINE}`, borderTop: "3px solid #a855f7", borderRadius: R }}>
+        <Box sx={{ borderBottom: `1px solid ${LINE}` }}>
           <Tabs
             value={activeTab}
             onChange={(e, val) => setActiveTab(val)}
-            sx={{ px: 2, minHeight: 44 }}
-            TabIndicatorProps={{ sx: { height: 3, borderRadius: 2, background: "linear-gradient(90deg,#ec4899,#a855f7)" } }}
+            sx={{ px: 1.5, minHeight: 40 }}
+            TabIndicatorProps={{ sx: { height: 3, borderRadius: "1px", background: "linear-gradient(90deg,#ec4899,#a855f7)" } }}
           >
-            {["Follow-ups", "Admission Report"].map((label) => (
+            {["Follow-ups", "Admission report"].map((label) => (
               <Tab
                 key={label}
                 label={label}
                 sx={{
-                  textTransform: "none", fontWeight: 700, fontSize: 13, minHeight: 44, transition: "color .25s ease",
+                  textTransform: "none", fontWeight: 700, fontSize: 12, minHeight: 40, transition: "color .2s ease",
                   "&.Mui-selected": { color: "#db2777" },
                   "&:hover": { color: "#ec4899" },
                 }}
@@ -564,36 +572,37 @@ export default function FollowUpDashboard() {
           </Tabs>
         </Box>
 
-        <CardContent sx={{ p: 2 }}>
+        <Box sx={{ p: 1.6 }}>
           {/* Filters */}
           {activeTab === 0 ? (
-            <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ mb: 2 }} flexWrap="wrap" useFlexGap>
+            <Stack direction={{ xs: "column", sm: "row" }} spacing={1.2} sx={{ mb: 1.5 }} flexWrap="wrap" useFlexGap alignItems={{ sm: "center" }}>
+              <TextField
+                size="small"
+                placeholder="Name ya phone search karein"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <SearchIcon sx={{ fontSize: 17, color: "#ec4899" }} />
+                    </InputAdornment>
+                  ),
+                }}
+                sx={{ minWidth: 200, ...fieldSx }}
+              />
               <Button
-                variant={ownerFilter === "mine" ? "contained" : "outlined"}
+                variant={isMineActive ? "contained" : "outlined"}
                 size="small"
                 onClick={() => {
                   setOwnerFilter("mine");
                   dispatch(fetchSchoolDashboard("follow-up"));
                 }}
-                sx={{
-                  textTransform: "none",
-                  fontSize: 12.5,
-                  fontWeight: 600,
-                  minWidth: 135,
-                  bgcolor: ownerFilter === "mine" ? "#ec4899" : "#fff",
-                  color: ownerFilter === "mine" ? "#fff" : "#64748b",
-                  borderColor: ownerFilter === "mine" ? "#ec4899" : "#e2e8f0",
-                  borderRadius: "6px",
-                  "&:hover": {
-                    bgcolor: ownerFilter === "mine" ? "#db2777" : "#fdf2f8",
-                    borderColor: "#ec4899",
-                  },
-                }}
+                sx={{ minWidth: 120, ...chipBtn(isMineActive, "#ec4899", "#fdf2f8") }}
               >
-                My Follow-ups
+                My follow-ups
               </Button>
               <Button
-                variant={ownerFilter === "all" && typeFilter === "all" && !dateFrom && !dateTo ? "contained" : "outlined"}
+                variant={isAllActive ? "contained" : "outlined"}
                 size="small"
                 onClick={() => {
                   setOwnerFilter("all");
@@ -603,98 +612,65 @@ export default function FollowUpDashboard() {
                   setSearch("");
                   dispatch(fetchSchoolDashboard("follow-up"));
                 }}
-                sx={{
-                  textTransform: "none",
-                  fontSize: 12.5,
-                  fontWeight: 600,
-                  minWidth: 80,
-                  bgcolor: ownerFilter === "all" && typeFilter === "all" && !dateFrom && !dateTo ? "#6366f1" : "#fff",
-                  color: ownerFilter === "all" && typeFilter === "all" && !dateFrom && !dateTo ? "#fff" : "#64748b",
-                  borderColor: ownerFilter === "all" && typeFilter === "all" && !dateFrom && !dateTo ? "#6366f1" : "#e2e8f0",
-                  borderRadius: "6px",
-                  "&:hover": {
-                    bgcolor: ownerFilter === "all" && typeFilter === "all" && !dateFrom && !dateTo ? "#4f46e5" : "#eef2ff",
-                    borderColor: "#6366f1",
-                  },
-                }}
+                sx={{ minWidth: 70, ...chipBtn(isAllActive, "#6366f1", "#eef2ff") }}
               >
                 All
               </Button>
-              <Select
-                size="small"
-                value={typeFilter}
-                onChange={(e) => setTypeFilter(e.target.value)}
-                displayEmpty
-                sx={{ minWidth: 140, fontSize: 12.5, ...fieldSx }}
-              >
-                <MenuItem value="all" sx={{ fontSize: 12.5 }}>
-                  Types
-                </MenuItem>
+              <Select size="small" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} displayEmpty MenuProps={menuProps} sx={{ minWidth: 130, ...selectSx }}>
+                <MenuItem value="all" sx={{ fontSize: 12 }}>All types</MenuItem>
                 {typeOptions.map((option) => (
-                  <MenuItem key={option} value={option} sx={{ fontSize: 12.5 }}>
-                    {option}
-                  </MenuItem>
+                  <MenuItem key={option} value={option} sx={{ fontSize: 12 }}>{option}</MenuItem>
                 ))}
               </Select>
-              <TextField
-                size="small"
-                type="date"
-                label="From"
-                value={dateFrom}
-                onChange={(e) => setDateFrom(e.target.value)}
-                InputLabelProps={{ shrink: true }}
-                sx={{ minWidth: 140, ...fieldSx }}
-              />
-              <TextField
-                size="small"
-                type="date"
-                label="To"
-                value={dateTo}
-                onChange={(e) => setDateTo(e.target.value)}
-                InputLabelProps={{ shrink: true }}
-                sx={{ minWidth: 140, ...fieldSx }}
-              />
+              <TextField size="small" type="date" label="From" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} InputLabelProps={{ shrink: true }} sx={{ minWidth: 135, ...fieldSx }} />
+              <TextField size="small" type="date" label="To" value={dateTo} onChange={(e) => setDateTo(e.target.value)} InputLabelProps={{ shrink: true }} sx={{ minWidth: 135, ...fieldSx }} />
             </Stack>
           ) : (
-            <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ mb: 2 }} flexWrap="wrap" useFlexGap>
+            <Stack direction={{ xs: "column", sm: "row" }} spacing={1.2} sx={{ mb: 1.5 }} flexWrap="wrap" useFlexGap>
               <TextField
                 size="small"
-                placeholder="Search by name or phone"
+                placeholder="Name ya phone se search karein"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 InputProps={{
                   startAdornment: (
                     <InputAdornment position="start">
-                      <SearchIcon sx={{ fontSize: 18, color: "#ec4899" }} />
+                      <SearchIcon sx={{ fontSize: 17, color: "#ec4899" }} />
                     </InputAdornment>
                   ),
                 }}
                 sx={{ flex: 1, minWidth: 200, ...fieldSx }}
               />
-              <Select size="small" value={classFilter} onChange={(e) => setClassFilter(e.target.value)} displayEmpty sx={{ minWidth: 120, fontSize: 12.5, ...fieldSx }}>
-                <MenuItem value="all" sx={{ fontSize: 12.5 }}>Class</MenuItem>
+              <Select size="small" value={classFilter} onChange={(e) => setClassFilter(e.target.value)} displayEmpty MenuProps={menuProps} sx={{ minWidth: 120, ...selectSx }}>
+                <MenuItem value="all" sx={{ fontSize: 12 }}>All classes</MenuItem>
                 {classOptions.map((option) => (
-                  <MenuItem key={option} value={option} sx={{ fontSize: 12.5 }}>{option}</MenuItem>
+                  <MenuItem key={option} value={option} sx={{ fontSize: 12 }}>{option}</MenuItem>
                 ))}
               </Select>
-              <Select size="small" value={prmFilter} onChange={(e) => setPrmFilter(e.target.value)} displayEmpty sx={{ minWidth: 120, fontSize: 12.5, ...fieldSx }}>
-                <MenuItem value="all" sx={{ fontSize: 12.5 }}>PRM</MenuItem>
+              <Select size="small" value={prmFilter} onChange={(e) => setPrmFilter(e.target.value)} displayEmpty MenuProps={menuProps} sx={{ minWidth: 120, ...selectSx }}>
+                <MenuItem value="all" sx={{ fontSize: 12 }}>All PRM</MenuItem>
                 {prmOptions.map((option) => (
-                  <MenuItem key={option} value={option} sx={{ fontSize: 12.5 }}>{option}</MenuItem>
+                  <MenuItem key={option} value={option} sx={{ fontSize: 12 }}>{option}</MenuItem>
                 ))}
               </Select>
-              <TextField size="small" type="date" label="From" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} InputLabelProps={{ shrink: true }} sx={{ minWidth: 140, ...fieldSx }} />
-              <TextField size="small" type="date" label="To" value={dateTo} onChange={(e) => setDateTo(e.target.value)} InputLabelProps={{ shrink: true }} sx={{ minWidth: 140, ...fieldSx }} />
+              <TextField size="small" type="date" label="From" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} InputLabelProps={{ shrink: true }} sx={{ minWidth: 135, ...fieldSx }} />
+              <TextField size="small" type="date" label="To" value={dateTo} onChange={(e) => setDateTo(e.target.value)} InputLabelProps={{ shrink: true }} sx={{ minWidth: 135, ...fieldSx }} />
             </Stack>
           )}
 
+          {activeTab === 0 && (
+            <Typography sx={{ fontSize: 11, color: MUTED, mb: 0.8 }}>
+              {records.length} record(s) dikh rahe hain
+            </Typography>
+          )}
+
           {/* Table (key = tab, so it fades in smoothly on switch) */}
-          <Box key={activeTab} sx={{ overflowX: "auto", borderRadius: "8px", border: "1px solid #f1f5f9", ...enter(0) }}>
-            <Table size="small">
+          <Box key={activeTab} sx={{ overflow: "auto", maxHeight: 520, borderRadius: R, border: `1px solid ${LINE}`, ...enter(0) }}>
+            <Table size="small" stickyHeader>
               <TableHead>
                 <TableRow sx={headSx}>
                   {(activeTab === 0
-                    ? ["Student", "Type", "Message", "Follow-up Date", "By", "Created"]
+                    ? ["Student", "Type", "Message", "Follow-up date", "By", "Created"]
                     : ["Name", "Father", "Class", "PRM", "Date", "Status"]
                   ).map((h) => (
                     <TableCell key={h}>{h}</TableCell>
@@ -706,21 +682,22 @@ export default function FollowUpDashboard() {
                   records.map((record, index) => {
                     const tone = dueTone(record.followUpDate);
                     const name = record.studentName || record.name || "-";
+                    const g = GRADS[index % GRADS.length];
                     return (
                       <TableRow
                         key={index}
                         sx={{
-                          animation: `${rowIn} .35s ${EASE} ${Math.min(index, 12) * 30}ms backwards`,
-                          transition: "background .25s ease",
-                          "& td": { fontSize: 12, borderBottom: "1px solid #f1f5f9" },
-                          "&:hover": { bgcolor: "#fdf7fb" },
+                          animation: `${rowIn} .3s ${EASE} ${Math.min(index, 12) * 25}ms backwards`,
+                          transition: "background .2s ease",
+                          "& td": { fontSize: 12, borderBottom: `1px solid ${LINE}`, py: 0.6 },
+                          "&:hover": { bgcolor: tint(g[1], 0.05) },
                           ...NO_MOTION,
                         }}
                       >
-                        <TableCell>
+                        <TableCell sx={{ borderLeft: `3px solid ${tone || g[1]}` }}>
                           <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                            <Initial text={name} g={GRADS[index % GRADS.length]} />
-                            <Typography sx={{ fontSize: 12.5, fontWeight: 600, color: "#1e293b" }}>{name}</Typography>
+                            <Initial text={name} g={g} />
+                            <Typography sx={{ fontSize: 12, fontWeight: 700, color: TEXT }}>{name}</Typography>
                           </Box>
                         </TableCell>
                         <TableCell>
@@ -730,23 +707,23 @@ export default function FollowUpDashboard() {
                           {record.message || record.callType || "-"}
                         </TableCell>
                         <TableCell>{tone ? <Pill label={formatDate(record.followUpDate)} color={tone} /> : "-"}</TableCell>
-                        <TableCell sx={{ color: "#7c3aed", fontWeight: 500 }}>{record.assignedTo || "-"}</TableCell>
+                        <TableCell sx={{ color: "#7c3aed", fontWeight: 600 }}>{record.assignedTo || "-"}</TableCell>
                         <TableCell sx={{ color: "#94a3b8" }}>{formatDate(record.createdAt)}</TableCell>
                       </TableRow>
                     );
                   })
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={6} align="center" sx={{ py: 7, borderBottom: "none" }}>
-                      <EmptyState />
+                    <TableCell colSpan={6} align="center" sx={{ py: 6, borderBottom: "none" }}>
+                      <EmptyState text={activeTab === 0 && (search || typeFilter !== "all" || dateFrom || dateTo || ownerFilter === "mine") ? "Filters se koi record match nahi hua" : "Koi data nahi mila"} />
                     </TableCell>
                   </TableRow>
                 )}
               </TableBody>
             </Table>
           </Box>
-        </CardContent>
-      </Card>
+        </Box>
+      </Box>
     </Box>
   );
 }

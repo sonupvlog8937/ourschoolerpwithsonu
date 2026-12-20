@@ -27,6 +27,7 @@ import {
   createHumanResource,
   fetchAddStaffOptions,
 } from "../../../state/humanResourceSlice";
+import { fetchAllMasterSettings } from "../../../state/masterConfigurationSlice";
 
 const PRIMARY = "#7c3aed";
 const PRIMARY_HOVER = "#6d28d9";
@@ -118,6 +119,9 @@ export default function AddStaff() {
   const { addStaffOptions, saving, error, success } = useSelector(
     (state) => state.humanResource
   );
+  const allMasterSettings = useSelector(
+    (state) => state.masterConfiguration.allSettings
+  );
 
   const [form, setForm] = useState(() => initialForm(""));
   const [showPassword, setShowPassword] = useState(false);
@@ -125,7 +129,27 @@ export default function AddStaff() {
 
   useEffect(() => {
     dispatch(fetchAddStaffOptions());
+    dispatch(fetchAllMasterSettings());
+
+    const refreshShiftOptions = () => {
+      dispatch(fetchAddStaffOptions());
+      dispatch(fetchAllMasterSettings());
+    };
+    window.addEventListener("focus", refreshShiftOptions);
+    return () => window.removeEventListener("focus", refreshShiftOptions);
   }, [dispatch]);
+
+  const serverShiftOptions = Array.from(new Set([
+    ...(allMasterSettings?.dynamicOptions?.shifts || []),
+    ...(allMasterSettings?.modules?.["school-shifts"] || []).map(
+      (shift) => shift.data?.shiftName || shift.name || shift.data?.name
+    ),
+  ].filter(Boolean)));
+
+  const biometricShiftOptions = Array.from(new Set([
+    ...(serverShiftOptions || []),
+    ...(addStaffOptions?.biometricShifts || []),
+  ].filter(Boolean)));
 
   const setField = (key, value) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -361,7 +385,7 @@ export default function AddStaff() {
                   {renderSelect(
                     form.biometricShift,
                     (v) => setField("biometricShift", v),
-                    addStaffOptions?.biometricShifts,
+                    biometricShiftOptions,
                     "Biometric Shift"
                   )}
                 </Box>

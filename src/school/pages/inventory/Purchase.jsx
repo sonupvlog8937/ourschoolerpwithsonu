@@ -43,7 +43,7 @@ import {
   UnfoldMore,
 } from "@mui/icons-material";
 import { useDispatch, useSelector } from "react-redux";
-import { Link as RouterLink } from "react-router-dom";
+import { Link as RouterLink, useLocation } from "react-router-dom";
 import {
   clearInventoryNotice,
   createInventory,
@@ -128,6 +128,7 @@ const PAPER_SX = { ...PAGE_SX, borderRadius: "4px", borderTop: "3px solid #f05a2
 
 export default function Purchase() {
   const dispatch = useDispatch();
+  const location = useLocation();
   const { records, purchaseOptions, loading, saving, error, success } = useSelector((state) => state.inventory);
 
   const [viewMode, setViewMode] = useState("list"); // "list" | "form"
@@ -159,6 +160,15 @@ export default function Purchase() {
   useEffect(() => {
     dispatch(fetchPurchaseOptions());
   }, [dispatch]);
+
+  useEffect(() => {
+    if (location.state?.openCreate) {
+      setEditingRecord(null);
+      setForm(initialForm());
+      setFormError("");
+      setViewMode("form");
+    }
+  }, [location.state]);
 
   const handleSearch = (e) => {
     if (e) e.preventDefault();
@@ -259,7 +269,9 @@ export default function Purchase() {
               ...row,
               itemId,
               itemName: selected?.itemName || "",
-              unitPrice: selected ? selected.sellingPrice : row.unitPrice,
+              unitPrice: selected
+                ? (selected.purchasePrice ?? selected.unitPrice ?? selected.sellingPrice ?? row.unitPrice)
+                : row.unitPrice,
               quantity: row.quantity || 1,
             }
           : row
@@ -549,13 +561,15 @@ export default function Purchase() {
                               renderValue={(selected) => {
                                 if (!selected) return "---";
                                 const it = items.find((x) => x._id === selected);
-                                return it ? `${it.itemName} | SP: ${it.sellingPrice} | Q: ${it.quantity}` : row.itemName;
+                                return it
+                                  ? `${it.itemName} | Cost: ${it.purchasePrice ?? it.unitPrice ?? it.sellingPrice ?? 0} | Q: ${it.quantity}`
+                                  : row.itemName;
                               }}
                             >
                               <MenuItem value="">---</MenuItem>
                               {items.map((it) => (
                                 <MenuItem key={it._id} value={it._id}>
-                                  {it.itemName} | SP: {it.sellingPrice} | Q: {it.quantity}
+                                  {it.itemName} | Cost: {it.purchasePrice ?? it.unitPrice ?? it.sellingPrice ?? 0} | Q: {it.quantity}
                                 </MenuItem>
                               ))}
                             </Select>

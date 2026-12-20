@@ -52,6 +52,7 @@ const PAGE_SIZE = 10;
 const initialForm = {
   itemName: "",
   quantity: "",
+  purchasePrice: "",
   sellingPrice: "",
   categoryId: "",
   description: "",
@@ -138,6 +139,7 @@ export default function AddItem() {
     const next = {};
     if (!form.itemName.trim()) next.itemName = "Item Name is required";
     if (form.quantity === "" || Number(form.quantity) < 0) next.quantity = "Valid Quantity is required";
+    if (form.purchasePrice !== "" && Number(form.purchasePrice) < 0) next.purchasePrice = "Valid Purchase Price is required";
     if (form.sellingPrice === "" || Number(form.sellingPrice) < 0) next.sellingPrice = "Valid Selling Price is required";
     if (!form.categoryId) next.categoryId = "Item Category is required";
     setFormErrors(next);
@@ -153,6 +155,7 @@ export default function AddItem() {
       itemName: form.itemName.trim(),
       name: form.itemName.trim(),
       quantity: Number(form.quantity),
+      purchasePrice: form.purchasePrice === "" ? 0 : Number(form.purchasePrice),
       sellingPrice: Number(form.sellingPrice),
       categoryId: form.categoryId,
       categoryName: selectedCat?.name || editingRecord?.data?.categoryName || "",
@@ -179,6 +182,7 @@ export default function AddItem() {
     setForm({
       itemName: d.itemName || d.name || "",
       quantity: d.quantity ?? "",
+      purchasePrice: d.purchasePrice ?? d.costPrice ?? d.unitPrice ?? "",
       sellingPrice: d.sellingPrice ?? "",
       categoryId: d.categoryId || "",
       description: d.description || "",
@@ -280,6 +284,27 @@ export default function AddItem() {
                     }}
                     error={Boolean(formErrors.quantity)}
                     helperText={formErrors.quantity}
+                  />
+                </Box>
+
+                <Box>
+                  <Typography fontSize={12} fontWeight={500} color="#374151" mb={0.75}>
+                    <Box component="span" sx={{ color: "#ef4444", mr: 0.5 }}>*</Box>
+                    Purchase Price
+                  </Typography>
+                  <TextField
+                    fullWidth
+                    size="small"
+                    type="number"
+                    placeholder="Purchase Price"
+                    inputProps={{ min: 0, step: "any" }}
+                    value={form.purchasePrice}
+                    onChange={(e) => {
+                      setForm((prev) => ({ ...prev, purchasePrice: e.target.value }));
+                      if (formErrors.purchasePrice) setFormErrors((prev) => ({ ...prev, purchasePrice: undefined }));
+                    }}
+                    error={Boolean(formErrors.purchasePrice)}
+                    helperText={formErrors.purchasePrice}
                   />
                 </Box>
 

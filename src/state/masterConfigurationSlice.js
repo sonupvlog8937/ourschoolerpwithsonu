@@ -73,6 +73,18 @@ export const setMasterConfigDefault = createAsyncThunk(
 );
 
 // Delete record
+export const testMailConfiguration = createAsyncThunk(
+  "masterConfiguration/testMail",
+  async ({ id, recipient } = {}, { rejectWithValue }) => {
+    try {
+      const response = await axios.post(`${baseUrl}/master-config/mail/test`, { id, recipient }, authConfig());
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || "Unable to test mail configuration");
+    }
+  }
+);
+
 export const deleteMasterConfig = createAsyncThunk(
   "masterConfiguration/delete",
   async ({ module, id }, { rejectWithValue }) => {
@@ -81,6 +93,30 @@ export const deleteMasterConfig = createAsyncThunk(
       return { module, id };
     } catch (error) {
       return rejectWithValue(error.response?.data?.message || "Unable to remove configuration");
+    }
+  }
+);
+
+export const fetchSmsTemplateWorkspace = createAsyncThunk(
+  "masterConfiguration/fetchSmsTemplateWorkspace",
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await axios.get(`${baseUrl}/master-config/sms-templates`, authConfig());
+      return response.data.data;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || "Unable to load SMS templates");
+    }
+  }
+);
+
+export const updateSystemSmsTemplate = createAsyncThunk(
+  "masterConfiguration/updateSystemSmsTemplate",
+  async ({ key, data }, { rejectWithValue }) => {
+    try {
+      const response = await axios.put(`${baseUrl}/master-config/sms-templates/system/${key}`, data, authConfig());
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || "Unable to update system SMS template");
     }
   }
 );
@@ -105,8 +141,18 @@ const slice = createSlice({
     loading: false,
     error: null,
     modules: {}, // Generic storage for other modules
+    smsTemplateWorkspace: { systemMessages: [], myTemplates: [] },
+    smsTemplateLoading: false,
+    smsTemplateSaving: false,
+    smsTemplateError: null,
+    smsTemplateSuccess: null,
   },
-  reducers: {},
+  reducers: {
+    clearSmsTemplateNotice: (state) => {
+      state.smsTemplateError = null;
+      state.smsTemplateSuccess = null;
+    },
+  },
   extraReducers: (builder) => {
     // Fetch
     builder.addCase(fetchMasterConfig.pending, (state, action) => {
@@ -145,7 +191,15 @@ const slice = createSlice({
     builder.addCase(createMasterConfig.fulfilled, (state, action) => {
       const { module, record } = action.payload;
       if (module === "session") {
-        state.sessions = [record, ...state.sessions];
+        state.sessions = record.data?.isCurrentSession
+          ? [
+              record,
+              ...state.sessions.map((session) => ({
+                ...session,
+                data: { ...(session.data || {}), isCurrentSession: false },
+              })),
+            ]
+          : [record, ...state.sessions];
         state.loading = false;
       } else {
         const current = state.modules[module] || { records: [] };
@@ -162,8 +216,15 @@ const slice = createSlice({
     builder.addCase(updateMasterConfig.fulfilled, (state, action) => {
       const { module, id, record } = action.payload;
       if (module === "session") {
-        const index = state.sessions.findIndex((s) => s._id === id);
-        if (index !== -1) state.sessions[index] = record;
+        state.sessions = state.sessions.map((session) =>
+          record.data?.isCurrentSession
+            ? session._id === id
+              ? record
+              : { ...session, data: { ...(session.data || {}), isCurrentSession: false } }
+            : session._id === id
+              ? record
+              : session
+        );
       } else {
         const current = state.modules[module];
         if (current) {
@@ -185,6 +246,26 @@ const slice = createSlice({
       }
     });
 
+    builder.addCase(setMasterConfigDefault.fulfilled, (state, action) => {
+      const { module, record, key } = action.payload;
+      if (module === "session") {
+        state.sessions = state.sessions.map((session) =>
+          session._id === record._id
+            ? record
+            : { ...session, data: { ...(session.data || {}), [key]: false } }
+        );
+      } else {
+        const current = state.modules[module];
+        if (current) {
+          current.records = current.records.map((item) =>
+            item._id === record._id
+              ? record
+              : { ...item, data: { ...(item.data || {}), [key]: false } }
+          );
+        }
+      }
+    });
+
     // Delete
     builder.addCase(deleteMasterConfig.fulfilled, (state, action) => {
       const { module, id } = action.payload;
@@ -197,7 +278,35 @@ const slice = createSlice({
         }
       }
     });
+
+    builder
+      .addCase(fetchSmsTemplateWorkspace.pending, (state) => {
+        state.smsTemplateLoading = true;
+        state.smsTemplateError = null;
+      })
+      .addCase(fetchSmsTemplateWorkspace.fulfilled, (state, action) => {
+        state.smsTemplateLoading = false;
+        state.smsTemplateWorkspace = action.payload || { systemMessages: [], myTemplates: [] };
+      })
+      .addCase(fetchSmsTemplateWorkspace.rejected, (state, action) => {
+        state.smsTemplateLoading = false;
+        state.smsTemplateError = action.payload;
+      })
+      .addCase(updateSystemSmsTemplate.pending, (state) => {
+        state.smsTemplateSaving = true;
+        state.smsTemplateError = null;
+        state.smsTemplateSuccess = null;
+      })
+      .addCase(updateSystemSmsTemplate.fulfilled, (state, action) => {
+        state.smsTemplateSaving = false;
+        state.smsTemplateSuccess = action.payload.message;
+      })
+      .addCase(updateSystemSmsTemplate.rejected, (state, action) => {
+        state.smsTemplateSaving = false;
+        state.smsTemplateError = action.payload;
+      });
   },
 });
 
+export const { clearSmsTemplateNotice } = slice.actions;
 export default slice.reducer;

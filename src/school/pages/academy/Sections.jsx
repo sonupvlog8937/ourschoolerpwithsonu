@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Box, Button, Card, CardContent, CircularProgress, Grid, Switch, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography, Chip, Fade } from "@mui/material";
+import { Box, Button, Card, CardContent, CircularProgress, Grid, Switch, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography, Chip, Fade, Pagination, InputAdornment } from "@mui/material";
+import SearchIcon from "@mui/icons-material/Search";
 import SaveOutlinedIcon from "@mui/icons-material/SaveOutlined";
 import CloseIcon from "@mui/icons-material/Close";
 import VisibilityIcon from "@mui/icons-material/Visibility";
@@ -13,14 +14,22 @@ const ACCENTS = ["#6366f1", "#14b8a6", "#f59e0b", "#f43f5e", "#8b5cf6", "#06b6d4
 
 export default function Sections() {
 	const dispatch = useDispatch();
-	const { records, loading, error } = useSelector((state) => state.sections);
+	const { records, pagination: serverPagination, loading, error } = useSelector((state) => state.sections);
 	const [form, setForm] = useState({ name: "", position: 0 });
 	const [editing, setEditing] = useState(null);
 	const [showInactive, setShowInactive] = useState(false);
+	const [search, setSearch] = useState("");
+	const [page, setPage] = useState(1);
+	const [positionDrafts, setPositionDrafts] = useState({});
+	const pageSize = 10;
 
 	useEffect(() => {
-		dispatch(fetchSections());
-	}, [dispatch]);
+		dispatch(fetchSections({ page, limit: pageSize, search, includeInactive: showInactive }));
+	}, [dispatch, page, pageSize, search, showInactive]);
+
+	useEffect(() => {
+		setPositionDrafts(Object.fromEntries(records.map((row) => [row._id, row.position ?? 0])));
+	}, [records]);
 
 	const submit = (event) => {
 		event.preventDefault();
@@ -40,11 +49,13 @@ export default function Sections() {
 	};
 
 	const handleSavePositions = () => {
-		const positions = records.map((row) => ({ id: row._id, position: row.position }));
+		const positions = records.map((row) => ({ id: row._id, position: positionDrafts[row._id] ?? row.position ?? 0 }));
 		dispatch(saveSectionPositions(positions));
 	};
 
 	const filteredRecords = showInactive ? records : records.filter((row) => row.active);
+	const totalPages = serverPagination?.totalPages || 1;
+	const paginatedRecords = filteredRecords;
 
 	return (
 		<Box
@@ -247,6 +258,15 @@ export default function Sections() {
 									</Button>
 								</Box>
 							</Box>
+							<TextField
+								size="small"
+								fullWidth
+								placeholder="Search section"
+								value={search}
+								onChange={(event) => { setSearch(event.target.value); setPage(1); }}
+								InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon sx={{ fontSize: 16, color: "#94a3b8" }} /></InputAdornment> }}
+								sx={{ mb: 1.5, "& .MuiInputBase-input": { fontSize: 12 }, "& .MuiOutlinedInput-root": { borderRadius: "3px" } }}
+							/>
 
 							{error && (
 								<Typography color="error" sx={{ mb: 1, fontSize: 12 }}>
@@ -282,7 +302,7 @@ export default function Sections() {
 										</TableHead>
 										<TableBody>
 											{filteredRecords.length ? (
-												filteredRecords.map((row, index) => (
+												paginatedRecords.map((row, index) => (
 													<TableRow
 														key={row._id}
 														sx={{
@@ -310,15 +330,8 @@ export default function Sections() {
 															<TextField
 																size="small"
 																type="number"
-																value={row.position}
-																onChange={(event) =>
-																	dispatch(
-																		updateSection({
-																			id: row._id,
-																			updates: { position: event.target.value },
-																		})
-																	)
-																}
+																value={positionDrafts[row._id] ?? row.position ?? 0}
+																onChange={(event) => setPositionDrafts((current) => ({ ...current, [row._id]: event.target.value }))}
 																sx={{
 																	width: 58,
 																	"& .MuiOutlinedInput-root": { borderRadius: "2px" },
@@ -410,6 +423,12 @@ export default function Sections() {
 						</CardContent>
 					</Card>
 				</Box>
+			</Box>
+			<Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mt: 1.5, gap: 1 }}>
+				<Typography sx={{ fontSize: 11.5, color: "#64748b" }}>
+					{serverPagination?.total ?? filteredRecords.length} sections
+				</Typography>
+				<Pagination count={totalPages} page={Math.min(page, totalPages)} onChange={(_, value) => setPage(value)} size="small" />
 			</Box>
 		</Box>
 	);

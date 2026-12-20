@@ -13,7 +13,17 @@ export const fetchSchoolDashboard = createAsyncThunk(
       const dashboardType = options.type;
       const response = await axios.get(`${baseUrl}/dashboard/${dashboardType}`, {
         headers: { Authorization: token?.startsWith("Bearer ") ? token : `Bearer ${token || ""}` },
-        params: { days: options.days, page: options.page, limit: options.limit, search: options.search, role: options.role, status: options.status },
+        params: {
+          days: options.days,
+          page: options.page,
+          limit: options.limit,
+          search: options.search,
+          role: options.role,
+          status: options.status,
+          priority: options.priority,
+          from: options.from,
+          to: options.to,
+        },
       });
       return { type: dashboardType, data: response.data.data };
     } catch (error) {

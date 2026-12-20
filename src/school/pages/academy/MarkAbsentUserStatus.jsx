@@ -1,255 +1,335 @@
-import { useEffect, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useState } from "react";
+import { useDispatch } from "react-redux";
 import {
+  Alert,
   Box,
   Button,
   Card,
   CardContent,
   Checkbox,
+  Chip,
   CircularProgress,
+  Collapse,
   FormControlLabel,
   Grid,
-  Grow,
   Stack,
   TextField,
   Typography,
 } from "@mui/material";
-import PersonOffRoundedIcon from "@mui/icons-material/PersonOffRounded";
+import SchoolRoundedIcon from "@mui/icons-material/SchoolRounded";
 import BadgeRoundedIcon from "@mui/icons-material/BadgeRounded";
-import { fetchAcademicModule } from "../../../state/academicModuleSlice";
+import EventBusyRoundedIcon from "@mui/icons-material/EventBusyRounded";
+import SendRoundedIcon from "@mui/icons-material/SendRounded";
+import { markAbsentUserStatus } from "../../../state/academicModuleSlice";
+
+const RADIUS = "3px";
+
+const pad = (n) => String(n).padStart(2, "0");
+
+const getLocalDate = (offsetDays = 0) => {
+  const date = new Date();
+  date.setDate(date.getDate() + offsetDays);
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+};
+
+const createInitialForm = () => ({ date: getLocalDate(), sendMessage: false });
+
+const statusCards = [
+  {
+    key: "student",
+    title: "Mark Absent Student Status",
+    subtitle: "Select a date to mark all unmarked students as absent.",
+    icon: SchoolRoundedIcon,
+    main: "#4f46e5",
+    dark: "#4338ca",
+    light: "#eef2ff",
+    border: "#c7d2fe",
+  },
+  {
+    key: "staff",
+    title: "Mark Absent Staff Status",
+    subtitle: "Select a date to mark all unmarked staff as absent.",
+    icon: BadgeRoundedIcon,
+    main: "#0d9488",
+    dark: "#0f766e",
+    light: "#f0fdfa",
+    border: "#99f6e4",
+  },
+];
+
+const quickDates = [
+  { label: "Today", offset: 0 },
+  { label: "Yesterday", offset: -1 },
+  { label: "2 days ago", offset: -2 },
+];
 
 export default function MarkAbsentUserStatus() {
   const dispatch = useDispatch();
-  const { modules, loading } = useSelector((state) => state.academicModule);
-  const absentStatusData = modules["absent-status"] || [];
-
-  const [studentForm, setStudentForm] = useState({
-    date: new Date().toISOString().split("T")[0],
-    sendMessage: false,
+  const [forms, setForms] = useState({
+    student: createInitialForm(),
+    staff: createInitialForm(),
   });
+  const [saving, setSaving] = useState({ student: false, staff: false });
+  const [feedback, setFeedback] = useState(null);
 
-  const [staffForm, setStaffForm] = useState({
-    date: new Date().toISOString().split("T")[0],
-    sendMessage: false,
-  });
-
-  useEffect(() => {
-    dispatch(fetchAcademicModule("absent-status"));
-  }, [dispatch]);
-
-  const handleStudentSubmit = () => {
-    console.log("Student absent status submitted:", studentForm);
-    // API call to submit student absent status
+  const handleChange = (userType, field, value) => {
+    setForms((previous) => ({
+      ...previous,
+      [userType]: { ...previous[userType], [field]: value },
+    }));
   };
 
-  const handleStaffSubmit = () => {
-    console.log("Staff absent status submitted:", staffForm);
-    // API call to submit staff absent status
-  };
+  const handleSubmit = async (userType) => {
+    const form = forms[userType];
+    if (!form.date) {
+      setFeedback({ severity: "error", message: "Please select a date." });
+      return;
+    }
 
-  const cardShell = {
-    borderRadius: "4px",
-    border: "1px solid #ede9fe",
-    boxShadow: "0 4px 20px rgba(124,58,237,0.08)",
-    height: "100%",
-    transition: "box-shadow 0.25s ease",
-    "&:hover": { boxShadow: "0 8px 28px rgba(124,58,237,0.14)" },
-  };
+    setFeedback(null);
+    setSaving((previous) => ({ ...previous, [userType]: true }));
+    try {
+      const response = await dispatch(
+        markAbsentUserStatus({ userType, date: form.date, sendMessage: form.sendMessage })
+      ).unwrap();
+      const data = response.data || {};
+      const messageDetails = data.messageWarning
+        ? ` ${data.messageWarning}`
+        : form.sendMessage
+          ? ` Message queued for ${data.messageQueuedCount || 0} contact(s).`
+          : "";
 
-  const fieldSx = {
-    "& .MuiOutlinedInput-root": {
-      borderRadius: "3px",
-      fontSize: 13,
-      transition: "border-color 0.2s ease",
-      "&:hover .MuiOutlinedInput-notchedOutline": { borderColor: "#a78bfa" },
-      "&.Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: "#7c3aed" },
-    },
-    "& .MuiInputLabel-root": { fontSize: 12.5 },
+      setFeedback({
+        severity: data.messageWarning ? "warning" : "success",
+        message: `${response.message || "Absent status updated."}${messageDetails}`,
+      });
+    } catch (error) {
+      setFeedback({
+        severity: "error",
+        message: typeof error === "string" ? error : "Unable to update absent status.",
+      });
+    } finally {
+      setSaving((previous) => ({ ...previous, [userType]: false }));
+    }
   };
 
   return (
     <Box
       sx={{
-        minHeight: "100vh",
-        background: "linear-gradient(180deg, #faf9ff 0%, #f4f7fb 100%)",
+        minHeight: "calc(100vh - 130px)",
         p: { xs: 2, md: 3 },
-        "@keyframes fadeSlideIn": {
-          from: { opacity: 0, transform: "translateY(-6px)" },
-          to: { opacity: 1, transform: "translateY(0)" },
-        },
+        background: "linear-gradient(135deg, #eef2ff 0%, #f0fdfa 50%, #fff7ed 100%)",
       }}
     >
+      {/* Page header */}
+      <Stack direction="row" alignItems="center" spacing={1.25} sx={{ mb: 2.5 }}>
+        <Box
+          sx={{
+            width: 32,
+            height: 32,
+            borderRadius: RADIUS,
+            display: "grid",
+            placeItems: "center",
+            color: "#fff",
+            background: "linear-gradient(135deg, #f97316, #ef4444)",
+          }}
+        >
+          <EventBusyRoundedIcon sx={{ fontSize: 18 }} />
+        </Box>
+        <Box>
+          <Typography sx={{ fontSize: 15, fontWeight: 700, color: "#1e293b", lineHeight: 1.2 }}>
+            Absent Status
+          </Typography>
+          <Typography sx={{ fontSize: 11, color: "#64748b" }}>
+            Mark absentees for a day and optionally notify their contacts.
+          </Typography>
+        </Box>
+      </Stack>
+
+      <Collapse in={Boolean(feedback)} unmountOnExit>
+        {feedback && (
+          <Alert
+            severity={feedback.severity}
+            variant="filled"
+            onClose={() => setFeedback(null)}
+            sx={{ mb: 2, borderRadius: RADIUS, fontSize: 12.5, py: 0.25 }}
+          >
+            {feedback.message}
+          </Alert>
+        )}
+      </Collapse>
+
       <Grid container spacing={2.5}>
-        {/* Student Status Card */}
-        <Grid item xs={12} md={6}>
-          <Grow in timeout={400}>
-            <Card sx={{ ...cardShell, animation: "fadeSlideIn 0.4s ease" }}>
-              <CardContent sx={{ p: 2.5 }}>
-                <Stack direction="row" alignItems="center" gap={0.8} sx={{ mb: 3 }}>
-                  <Box
-                    sx={{
-                      width: 30,
-                      height: 30,
-                      borderRadius: "3px",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      background: "linear-gradient(135deg, #7c3aed, #06b6d4)",
-                      boxShadow: "0 4px 10px rgba(124,58,237,0.3)",
-                      flexShrink: 0,
-                    }}
-                  >
-                    <PersonOffRoundedIcon sx={{ color: "#fff", fontSize: 16 }} />
-                  </Box>
-                  <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: "#7c3aed", letterSpacing: 0.2 }}>
-                    Mark Absent Student Status
-                  </Typography>
-                </Stack>
-
-                <Grid container spacing={2}>
-                  <Grid item xs={12}>
-                    <TextField
-                      fullWidth
-                      size="small"
-                      label="Date"
-                      type="date"
-                      value={studentForm.date}
-                      onChange={(e) => setStudentForm({ ...studentForm, date: e.target.value })}
-                      InputLabelProps={{ shrink: true }}
-                      sx={fieldSx}
-                    />
-                  </Grid>
-
-                  <Grid item xs={12}>
-                    <FormControlLabel
-                      control={
-                        <Checkbox
-                          checked={studentForm.sendMessage}
-                          onChange={(e) => setStudentForm({ ...studentForm, sendMessage: e.target.checked })}
-                          sx={{ color: "#a78bfa", "&.Mui-checked": { color: "#7c3aed" } }}
-                        />
-                      }
-                      label={<Typography sx={{ fontSize: 13 }}>Send Message</Typography>}
-                    />
-                  </Grid>
-
-                  <Grid item xs={12}>
-                    <Button
-                      variant="contained"
-                      onClick={handleStudentSubmit}
+        {statusCards.map(({ key, title, subtitle, icon: Icon, main, dark, light, border }) => {
+          const form = forms[key];
+          return (
+            <Grid item xs={12} md={6} key={key}>
+              <Card
+                sx={{
+                  height: "100%",
+                  borderRadius: RADIUS,
+                  bgcolor: "#fff",
+                  border: `1px solid ${border}`,
+                  borderTop: `3px solid ${main}`,
+                  boxShadow: "0 1px 3px rgba(15,23,42,0.06)",
+                  transition: "box-shadow .2s ease, transform .2s ease",
+                  "&:hover": {
+                    boxShadow: `0 6px 18px ${main}22`,
+                    transform: "translateY(-2px)",
+                  },
+                }}
+              >
+                <CardContent sx={{ p: { xs: 2, md: 2.5 }, "&:last-child": { pb: { xs: 2, md: 2.5 } } }}>
+                  {/* Card heading */}
+                  <Stack direction="row" spacing={1.25} alignItems="center" sx={{ mb: 2 }}>
+                    <Box
                       sx={{
-                        background: "linear-gradient(135deg, #7c3aed, #06b6d4)",
-                        color: "#fff",
-                        textTransform: "none",
-                        fontSize: 13,
-                        fontWeight: 700,
-                        borderRadius: "3px",
-                        boxShadow: "0 4px 12px rgba(124,58,237,0.3)",
-                        transition: "transform 0.15s ease, box-shadow 0.15s ease",
-                        "&:hover": {
-                          background: "linear-gradient(135deg, #6d28d9, #0891b2)",
-                          transform: "translateY(-1px)",
-                          boxShadow: "0 6px 16px rgba(124,58,237,0.4)",
-                        },
+                        width: 34,
+                        height: 34,
+                        borderRadius: RADIUS,
+                        display: "grid",
+                        placeItems: "center",
+                        bgcolor: light,
+                        color: main,
                       }}
                     >
-                      Submit
-                    </Button>
-                  </Grid>
-                </Grid>
-              </CardContent>
-            </Card>
-          </Grow>
-        </Grid>
+                      <Icon sx={{ fontSize: 19 }} />
+                    </Box>
+                    <Box>
+                      <Typography sx={{ color: dark, fontWeight: 700, fontSize: 13, lineHeight: 1.25 }}>
+                        {title}
+                      </Typography>
+                      <Typography sx={{ fontSize: 11, color: "#64748b" }}>{subtitle}</Typography>
+                    </Box>
+                  </Stack>
 
-        {/* Staff Status Card */}
-        <Grid item xs={12} md={6}>
-          <Grow in timeout={550}>
-            <Card sx={{ ...cardShell, animation: "fadeSlideIn 0.5s ease" }}>
-              <CardContent sx={{ p: 2.5 }}>
-                <Stack direction="row" alignItems="center" gap={0.8} sx={{ mb: 3 }}>
-                  <Box
-                    sx={{
-                      width: 30,
-                      height: 30,
-                      borderRadius: "3px",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      background: "linear-gradient(135deg, #db2777, #f472b6)",
-                      boxShadow: "0 4px 10px rgba(219,39,119,0.3)",
-                      flexShrink: 0,
-                    }}
-                  >
-                    <BadgeRoundedIcon sx={{ color: "#fff", fontSize: 16 }} />
-                  </Box>
-                  <Typography sx={{ fontSize: 12.5, fontWeight: 700, color: "#db2777", letterSpacing: 0.2 }}>
-                    Mark Absent Staff Status
-                  </Typography>
-                </Stack>
-
-                <Grid container spacing={2}>
-                  <Grid item xs={12}>
-                    <TextField
-                      fullWidth
-                      size="small"
-                      label="Date"
-                      type="date"
-                      value={staffForm.date}
-                      onChange={(e) => setStaffForm({ ...staffForm, date: e.target.value })}
-                      InputLabelProps={{ shrink: true }}
-                      sx={{
-                        ...fieldSx,
-                        "& .MuiOutlinedInput-root": {
-                          ...fieldSx["& .MuiOutlinedInput-root"],
-                          "&:hover .MuiOutlinedInput-notchedOutline": { borderColor: "#f472b6" },
-                          "&.Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: "#db2777" },
-                        },
-                      }}
-                    />
-                  </Grid>
-
-                  <Grid item xs={12}>
-                    <FormControlLabel
-                      control={
-                        <Checkbox
-                          checked={staffForm.sendMessage}
-                          onChange={(e) => setStaffForm({ ...staffForm, sendMessage: e.target.checked })}
-                          sx={{ color: "#f9a8d4", "&.Mui-checked": { color: "#db2777" } }}
+                  {/* Quick date chips */}
+                  <Stack direction="row" spacing={0.75} sx={{ mb: 1.5, flexWrap: "wrap", rowGap: 0.75 }}>
+                    {quickDates.map(({ label, offset }) => {
+                      const value = getLocalDate(offset);
+                      const active = form.date === value;
+                      return (
+                        <Chip
+                          key={label}
+                          label={label}
+                          size="small"
+                          clickable
+                          onClick={() => handleChange(key, "date", value)}
+                          sx={{
+                            height: 22,
+                            fontSize: 10.5,
+                            borderRadius: RADIUS,
+                            fontWeight: 600,
+                            color: active ? "#fff" : main,
+                            bgcolor: active ? main : light,
+                            border: `1px solid ${active ? main : border}`,
+                            transition: "all .15s ease",
+                            "&:hover": { bgcolor: active ? dark : border },
+                          }}
                         />
-                      }
-                      label={<Typography sx={{ fontSize: 13 }}>Send Message</Typography>}
-                    />
+                      );
+                    })}
+                  </Stack>
+
+                  <Grid container spacing={1.5} alignItems="center">
+                    <Grid item xs={12} md={6}>
+                      <TextField
+                        fullWidth
+                        size="small"
+                        type="date"
+                        label="Date"
+                        InputLabelProps={{ shrink: true }}
+                        value={form.date}
+                        onChange={(event) => handleChange(key, "date", event.target.value)}
+                        inputProps={{ "aria-label": `${title} date`, style: { fontSize: 12.5 } }}
+                        sx={{
+                          "& .MuiOutlinedInput-root": {
+                            borderRadius: RADIUS,
+                            bgcolor: "#fff",
+                            "& fieldset": { borderColor: border },
+                            "&:hover fieldset": { borderColor: main },
+                            "&.Mui-focused fieldset": { borderColor: main },
+                          },
+                          "& .MuiInputLabel-root": { fontSize: 12 },
+                          "& .MuiInputLabel-root.Mui-focused": { color: main },
+                        }}
+                      />
+                    </Grid>
+
+                    <Grid item xs={6} md={3}>
+                      <FormControlLabel
+                        control={
+                          <Checkbox
+                            size="small"
+                            checked={form.sendMessage}
+                            onChange={(event) => handleChange(key, "sendMessage", event.target.checked)}
+                            sx={{ color: "#cbd5e1", "&.Mui-checked": { color: main } }}
+                          />
+                        }
+                        label={
+                          <Typography
+                            sx={{
+                              fontSize: 11.5,
+                              fontWeight: form.sendMessage ? 600 : 400,
+                              color: form.sendMessage ? dark : "#64748b",
+                            }}
+                          >
+                            Send Message
+                          </Typography>
+                        }
+                        sx={{ m: 0, whiteSpace: "nowrap" }}
+                      />
+                    </Grid>
+
+                    <Grid item xs={6} md={3}>
+                      <Stack direction="row" justifyContent={{ xs: "flex-end", md: "center" }}>
+                        <Button
+                          variant="contained"
+                          fullWidth
+                          onClick={() => handleSubmit(key)}
+                          disabled={saving[key]}
+                          endIcon={!saving[key] && <SendRoundedIcon sx={{ fontSize: "13px !important" }} />}
+                          sx={{
+                            minWidth: 80,
+                            height: 32,
+                            borderRadius: RADIUS,
+                            textTransform: "none",
+                            fontSize: 11.5,
+                            fontWeight: 600,
+                            boxShadow: "none",
+                            background: `linear-gradient(135deg, ${main}, ${dark})`,
+                            transition: "all .2s ease",
+                            "&:hover": { boxShadow: `0 4px 10px ${main}55`, filter: "brightness(1.08)" },
+                            "&.Mui-disabled": { color: "#fff", opacity: 0.7 },
+                          }}
+                        >
+                          {saving[key] ? <CircularProgress size={15} sx={{ color: "#fff" }} /> : "Submit"}
+                        </Button>
+                      </Stack>
+                    </Grid>
                   </Grid>
 
-                  <Grid item xs={12}>
-                    <Button
-                      variant="contained"
-                      onClick={handleStaffSubmit}
+                  <Collapse in={form.sendMessage}>
+                    <Typography
                       sx={{
-                        background: "linear-gradient(135deg, #db2777, #f472b6)",
-                        color: "#fff",
-                        textTransform: "none",
-                        fontSize: 13,
-                        fontWeight: 700,
-                        borderRadius: "3px",
-                        boxShadow: "0 4px 12px rgba(219,39,119,0.3)",
-                        transition: "transform 0.15s ease, box-shadow 0.15s ease",
-                        "&:hover": {
-                          background: "linear-gradient(135deg, #be185d, #ec4899)",
-                          transform: "translateY(-1px)",
-                          boxShadow: "0 6px 16px rgba(219,39,119,0.4)",
-                        },
+                        mt: 1.5,
+                        px: 1,
+                        py: 0.5,
+                        fontSize: 10.5,
+                        color: dark,
+                        bgcolor: light,
+                        borderLeft: `3px solid ${main}`,
+                        borderRadius: RADIUS,
                       }}
                     >
-                      Submit
-                    </Button>
-                  </Grid>
-                </Grid>
-              </CardContent>
-            </Card>
-          </Grow>
-        </Grid>
+                      A message will be sent to the contacts of everyone marked absent.
+                    </Typography>
+                  </Collapse>
+                </CardContent>
+              </Card>
+            </Grid>
+          );
+        })}
       </Grid>
     </Box>
   );

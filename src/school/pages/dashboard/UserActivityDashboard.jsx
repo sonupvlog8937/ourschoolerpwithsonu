@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import {
@@ -8,6 +8,8 @@ import {
   CardContent,
   Collapse,
   IconButton,
+  LinearProgress,
+  Pagination,
   InputAdornment,
   MenuItem,
   Select,
@@ -28,6 +30,7 @@ import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import BarChartIcon from "@mui/icons-material/BarChart";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import CloseIcon from "@mui/icons-material/Close";
+import FilterAltOffIcon from "@mui/icons-material/FilterAltOff";
 import InboxOutlinedIcon from "@mui/icons-material/InboxOutlined";
 import PeopleOutlineIcon from "@mui/icons-material/PeopleOutline";
 import RefreshIcon from "@mui/icons-material/Refresh";
@@ -38,15 +41,15 @@ import { fetchSchoolDashboard } from "../../../state/schoolDashboardsSlice";
 
 /* ---------- Animations ---------- */
 const fadeUp = keyframes`
-  from { opacity: 0; transform: translateY(14px); }
+  from { opacity: 0; transform: translateY(12px); }
   to   { opacity: 1; transform: translateY(0); }
 `;
 const rowIn = keyframes`
-  from { opacity: 0; transform: translateX(-10px); }
+  from { opacity: 0; transform: translateX(-8px); }
   to   { opacity: 1; transform: translateX(0); }
 `;
 const popIn = keyframes`
-  from { opacity: 0; transform: scale(.85); }
+  from { opacity: 0; transform: scale(.88); }
   to   { opacity: 1; transform: scale(1); }
 `;
 const growY = keyframes`
@@ -76,7 +79,9 @@ const spin = keyframes`
 
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 const NO_MOTION = { "@media (prefers-reduced-motion: reduce)": { animation: "none" } };
-const enter = (ms = 0) => ({ animation: `${fadeUp} .55s ${EASE} ${ms}ms backwards`, ...NO_MOTION });
+const enter = (ms = 0) => ({ animation: `${fadeUp} .5s ${EASE} ${ms}ms backwards`, ...NO_MOTION });
+
+const R = "3px"; // one small corner radius for the whole page
 
 /* ---------- Config ---------- */
 const ranges = [
@@ -131,7 +136,7 @@ const utilTone = (pct) => (pct >= 70 ? ["#10b981", "#84cc16"] : pct >= 40 ? ["#f
 const date = (value) => (value ? new Date(value).toLocaleDateString() : "-");
 
 /* ---------- Count-up hook ---------- */
-function useCountUp(target, duration = 900) {
+function useCountUp(target, duration = 800) {
   const [val, setVal] = useState(0);
   useEffect(() => {
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -154,36 +159,38 @@ function useCountUp(target, duration = 900) {
 }
 
 /* ---------- Stat card ---------- */
-function StatCard({ label, value, Icon, from, to, delay, loading, footer }) {
+function StatCard({ label, value, Icon, from, to, delay, loading, footer, onClick, active }) {
   const numeric = Number.isFinite(Number(value)) && value !== null && value !== undefined && value !== "";
   const shown = useCountUp(numeric ? Number(value) : 0);
   return (
     <Card
+      onClick={onClick}
       sx={{
         ...enter(delay),
         position: "relative",
         overflow: "hidden",
-        minHeight: 92,
-        borderRadius: "8px",
-        border: "1px solid rgba(148,163,184,.16)",
-        boxShadow: `0 4px 14px ${from}14`,
+        minHeight: 84,
+        borderRadius: R,
+        cursor: onClick ? "pointer" : "default",
+        border: `1px solid ${active ? from : "rgba(148,163,184,.18)"}`,
+        boxShadow: active ? `0 6px 16px ${from}40` : `0 3px 10px ${from}14`,
         background: `linear-gradient(135deg, #ffffff 55%, ${from}14 100%)`,
-        transition: `transform .35s ${EASE}, box-shadow .35s ${EASE}`,
-        "&:hover": { transform: "translateY(-3px)", boxShadow: `0 14px 26px ${from}30` },
+        transition: `transform .3s ${EASE}, box-shadow .3s ${EASE}, border-color .2s ease`,
+        "&:hover": { transform: "translateY(-3px)", boxShadow: `0 10px 22px ${from}30` },
       }}
     >
-      <Box sx={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 3.5, background: `linear-gradient(180deg, ${from}, ${to})` }} />
-      <CardContent sx={{ p: 1.75, pl: 2.25, "&:last-child": { pb: 1.75 } }}>
+      <Box sx={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 4, background: `linear-gradient(180deg, ${from}, ${to})` }} />
+      <CardContent sx={{ p: 1.5, pl: 2.25, "&:last-child": { pb: 1.5 } }}>
         <Stack direction="row" alignItems="flex-start" justifyContent="space-between" gap={1}>
           <Box sx={{ minWidth: 0, flex: 1 }}>
-            <Typography sx={{ fontSize: 11, fontWeight: 600, color: "#64748b", whiteSpace: "nowrap" }}>{label}</Typography>
+            <Typography sx={{ fontSize: 10.5, fontWeight: 600, color: "#64748b", whiteSpace: "nowrap" }}>{label}</Typography>
             {loading ? (
-              <Skeleton width={44} height={30} animation="wave" />
+              <Skeleton width={44} height={28} animation="wave" />
             ) : (
               <Typography
                 sx={{
-                  mt: 0.25,
-                  fontSize: 22,
+                  mt: 0.2,
+                  fontSize: 20,
                   fontWeight: 800,
                   lineHeight: 1.25,
                   background: `linear-gradient(135deg, ${from}, ${to})`,
@@ -199,19 +206,19 @@ function StatCard({ label, value, Icon, from, to, delay, loading, footer }) {
           <Box
             sx={{
               flexShrink: 0,
-              width: 34,
-              height: 34,
-              borderRadius: "7px",
+              width: 30,
+              height: 30,
+              borderRadius: R,
               display: "grid",
               placeItems: "center",
               color: "#fff",
               background: `linear-gradient(135deg, ${from}, ${to})`,
-              boxShadow: `0 6px 14px ${from}55`,
+              boxShadow: `0 4px 10px ${from}55`,
               transition: `transform .4s ${EASE}`,
               ".MuiCard-root:hover &": { transform: "rotate(-8deg) scale(1.1)" },
             }}
           >
-            <Icon sx={{ fontSize: 18 }} />
+            <Icon sx={{ fontSize: 17 }} />
           </Box>
         </Stack>
       </CardContent>
@@ -224,41 +231,52 @@ const selectMenuProps = {
   PaperProps: {
     sx: {
       mt: 0.5,
-      borderRadius: "8px",
-      boxShadow: "0 12px 30px rgba(15,23,42,.14)",
-      "& .MuiMenuItem-root": { fontSize: 12, transition: "background .2s ease" },
+      borderRadius: R,
+      maxHeight: 280,
+      boxShadow: "0 10px 26px rgba(15,23,42,.14)",
+      "& .MuiMenuItem-root": { fontSize: 12, minHeight: 30, transition: "background .2s ease" },
       "& .MuiMenuItem-root.Mui-selected": { bgcolor: "#eef2ff", color: "#4338ca", fontWeight: 600 },
     },
   },
 };
 
 const filterSelectSx = {
-  minWidth: 130,
   fontSize: 12,
-  borderRadius: "6px",
-  bgcolor: "#f8fafc",
-  transition: "box-shadow .3s ease, background .3s ease",
-  "& fieldset": { borderColor: "#e2e8f0", transition: "border-color .3s ease" },
+  borderRadius: R,
+  bgcolor: "#fff",
+  transition: "box-shadow .25s ease, background .25s ease",
+  "& fieldset": { borderColor: "#e2e8f0", transition: "border-color .25s ease" },
   "&:hover fieldset": { borderColor: "#a5b4fc" },
-  "&.Mui-focused": { bgcolor: "#fff", boxShadow: "0 0 0 3px rgba(99,102,241,.16)" },
+  "&.Mui-focused": { boxShadow: "0 0 0 3px rgba(99,102,241,.15)" },
   "&.Mui-focused fieldset": { borderColor: "#6366f1", borderWidth: 1 },
-  "& .MuiSelect-select": { py: 0.9 },
+  "& .MuiSelect-select": { py: "7px" },
 };
 
 const pill = (bg, color, extra = {}) => ({
   display: "inline-flex",
   alignItems: "center",
   gap: 0.6,
-  px: 1,
-  py: 0.25,
-  borderRadius: "12px",
+  px: 0.9,
+  py: 0.2,
+  borderRadius: "2px",
   fontSize: 10.5,
   fontWeight: 700,
   whiteSpace: "nowrap",
   bgcolor: bg,
   color,
+  border: `1px solid ${color}22`,
   ...extra,
 });
+
+// Tiny label above a filter control
+function FilterField({ label, color = "#6366f1", children, sx }) {
+  return (
+    <Box sx={sx}>
+      <Typography sx={{ fontSize: 10.5, fontWeight: 700, color, mb: 0.4 }}>{label}</Typography>
+      {children}
+    </Box>
+  );
+}
 
 export default function UserActivityDashboard() {
   const dispatch = useDispatch();
@@ -270,16 +288,36 @@ export default function UserActivityDashboard() {
   const [role, setRole] = useState("all");
   const [status, setStatus] = useState("all");
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [page, setPage] = useState(1);
   const limit = 10;
+  const pagination = data.pagination || { page: 1, totalPages: 1, totalRecords: 0 };
 
-  const load = () => dispatch(fetchSchoolDashboard({ type: "user-activity", days, page, limit, search, role, status }));
+  // wait until the user stops typing before asking the server (smoother, fewer requests)
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search), 350);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  const load = () =>
+    dispatch(fetchSchoolDashboard({ type: "user-activity", days, page, limit, search: debouncedSearch, role, status }));
   useEffect(() => {
     load();
-  }, [dispatch, days, page, search, role, status]);
+  }, [dispatch, days, page, debouncedSearch, role, status]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [days, debouncedSearch, role, status]);
+
+  useEffect(() => {
+    if (pagination.totalPages && page > pagination.totalPages) {
+      setPage(pagination.totalPages);
+    }
+  }, [pagination.totalPages, page]);
 
   const users = data.users || [];
   const roles = data.roleOptions || [];
+  const statusOptions = data.statusOptions || [];
   const daily = data.dailyActivity || [];
   const dailyMax = Math.max(...daily.map((item) => item.count), 1);
   const dailyPeak = daily.length ? Math.max(...daily.map((item) => item.count)) : 0;
@@ -291,28 +329,58 @@ export default function UserActivityDashboard() {
   const isRefreshing = Boolean(state?.loading);
   const utilization = data.totalUsers ? Math.round((data.active / data.totalUsers) * 100) : null;
   const isEmpty = (tab === 0 && !users.length) || (tab === 1 && !roleRows.length);
-  const pagination = data.pagination || { page: 1, totalPages: 1, totalRecords: 0 };
+  const filtersActive = role !== "all" || status !== "all" || Boolean(search);
+
+  const clearFilters = () => {
+    setRole("all");
+    setStatus("all");
+    setSearch("");
+    setDebouncedSearch("");
+    setPage(1);
+  };
+
+  // clicking the Active / Inactive card filters the users table
+  const cardStatus = { active: "Active", inactive: "Inactive" };
+  const cardClick = (key) => {
+    const target = cardStatus[key];
+    if (!target || !statusOptions.includes(target)) return undefined;
+    return () => {
+      setStatus(status === target ? "all" : target);
+      setPage(1);
+      setTab(0);
+    };
+  };
 
   const glassBtn = {
     color: "#fff",
     textTransform: "none",
     fontSize: 11,
     fontWeight: 600,
-    borderRadius: "6px",
+    borderRadius: R,
     px: 1.5,
-    py: 0.3,
+    py: 0.25,
     bgcolor: "rgba(255,255,255,.16)",
     backdropFilter: "blur(6px)",
     border: "1px solid rgba(255,255,255,.28)",
-    transition: `all .3s ${EASE}`,
+    transition: `all .25s ${EASE}`,
     "&:hover": { bgcolor: "rgba(255,255,255,.28)", transform: "translateY(-1px)" },
+  };
+
+  const headCellSx = {
+    background: "linear-gradient(90deg,#0ea5e9,#4f46e5 45%,#9333ea 80%,#ec4899)",
+    fontWeight: 700,
+    fontSize: 11,
+    color: "#fff",
+    borderBottom: "none",
+    whiteSpace: "nowrap",
+    py: 0.9,
   };
 
   return (
     <Box
       sx={{
         minHeight: "100vh",
-        p: { xs: 1.5, md: 3 },
+        p: { xs: 1.5, md: 2.5 },
         fontSize: 12,
         background:
           "radial-gradient(900px 500px at 100% 0%, #e0f2fe 0%, transparent 60%), radial-gradient(800px 500px at 0% 15%, #ede9fe 0%, transparent 55%), radial-gradient(900px 600px at 50% 100%, #dcfce7 0%, transparent 60%), #f8fafc",
@@ -321,24 +389,24 @@ export default function UserActivityDashboard() {
       {/* ---------- Header ---------- */}
       <Card
         sx={{
-          mb: 2.5,
+          mb: 2,
           position: "relative",
           overflow: "hidden",
           color: "#fff",
-          borderRadius: "10px",
+          borderRadius: R,
           border: "none",
           background: "linear-gradient(120deg, #0ea5e9 0%, #4f46e5 40%, #9333ea 75%, #ec4899 100%)",
           backgroundSize: "220% 220%",
-          animation: `${gradientShift} 14s ease-in-out infinite, ${fadeUp} .55s ${EASE} backwards`,
-          boxShadow: "0 16px 36px rgba(79,70,229,.28)",
+          animation: `${gradientShift} 14s ease-in-out infinite, ${fadeUp} .5s ${EASE} backwards`,
+          boxShadow: "0 10px 24px rgba(79,70,229,.28)",
           "@media (prefers-reduced-motion: reduce)": { animation: "none" },
         }}
       >
         <Box
           sx={{
             position: "absolute",
-            width: 220,
-            height: 220,
+            width: 200,
+            height: 200,
             top: -90,
             right: -40,
             borderRadius: "50%",
@@ -351,8 +419,8 @@ export default function UserActivityDashboard() {
         <Box
           sx={{
             position: "absolute",
-            width: 180,
-            height: 180,
+            width: 170,
+            height: 170,
             bottom: -90,
             left: "35%",
             borderRadius: "50%",
@@ -362,22 +430,22 @@ export default function UserActivityDashboard() {
             ...NO_MOTION,
           }}
         />
-        <Box sx={{ position: "relative", px: { xs: 2, md: 2.5 }, py: { xs: 2, md: 2.25 } }}>
+        <Box sx={{ position: "relative", px: { xs: 2, md: 2.25 }, py: { xs: 2, md: 2 } }}>
           <Stack direction="row" justifyContent="space-between" alignItems="center" gap={2} flexWrap="wrap">
             <Box>
               <Button
                 startIcon={<ArrowBackIcon sx={{ fontSize: 14, transition: `transform .3s ${EASE}` }} />}
                 onClick={() => navigate("/school")}
-                sx={{ ...glassBtn, mb: 1.25, "&:hover": { ...glassBtn["&:hover"], "& .MuiSvgIcon-root": { transform: "translateX(-3px)" } } }}
+                sx={{ ...glassBtn, mb: 1, "&:hover": { ...glassBtn["&:hover"], "& .MuiSvgIcon-root": { transform: "translateX(-3px)" } } }}
               >
                 Back to dashboard
               </Button>
               <Stack direction="row" alignItems="center" gap={1.25}>
                 <Box
                   sx={{
-                    width: 38,
-                    height: 38,
-                    borderRadius: "8px",
+                    width: 34,
+                    height: 34,
+                    borderRadius: R,
                     display: "grid",
                     placeItems: "center",
                     bgcolor: "rgba(255,255,255,.2)",
@@ -386,11 +454,11 @@ export default function UserActivityDashboard() {
                     ...NO_MOTION,
                   }}
                 >
-                  <PeopleOutlineIcon sx={{ fontSize: 20 }} />
+                  <PeopleOutlineIcon sx={{ fontSize: 19 }} />
                 </Box>
                 <Box>
-                  <Typography sx={{ fontWeight: 800, fontSize: { xs: 17, md: 20 }, lineHeight: 1.2 }}>User activity dashboard</Typography>
-                  <Typography sx={{ mt: 0.25, fontSize: 11.5, color: "rgba(255,255,255,.85)" }}>Monitor user engagement and ERP utilization</Typography>
+                  <Typography sx={{ fontWeight: 800, fontSize: { xs: 16, md: 18 }, lineHeight: 1.2 }}>User activity dashboard</Typography>
+                  <Typography sx={{ mt: 0.2, fontSize: 11, color: "rgba(255,255,255,.88)" }}>Monitor user engagement and ERP utilization</Typography>
                 </Box>
               </Stack>
             </Box>
@@ -407,12 +475,12 @@ export default function UserActivityDashboard() {
                   color: "#4338ca",
                   fontSize: 12,
                   fontWeight: 600,
-                  borderRadius: "6px",
-                  boxShadow: "0 6px 16px rgba(15,23,42,.16)",
-                  transition: `transform .3s ${EASE}, box-shadow .3s ${EASE}`,
+                  borderRadius: R,
+                  boxShadow: "0 4px 12px rgba(15,23,42,.16)",
+                  transition: `transform .25s ${EASE}, box-shadow .25s ${EASE}`,
                   "& fieldset": { border: 0 },
-                  "& .MuiSelect-select": { py: 0.8 },
-                  "&:hover": { transform: "translateY(-1px)", boxShadow: "0 10px 22px rgba(15,23,42,.22)" },
+                  "& .MuiSelect-select": { py: "7px" },
+                  "&:hover": { transform: "translateY(-1px)", boxShadow: "0 8px 18px rgba(15,23,42,.22)" },
                 }}
               >
                 {ranges.map((item) => (
@@ -426,34 +494,47 @@ export default function UserActivityDashboard() {
                 disabled={isRefreshing}
                 aria-label="Refresh"
                 sx={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: "6px",
+                  width: 32,
+                  height: 32,
+                  borderRadius: R,
                   color: "#fff",
                   bgcolor: "rgba(255,255,255,.2)",
                   border: "1px solid rgba(255,255,255,.3)",
-                  transition: `all .3s ${EASE}`,
+                  transition: `all .25s ${EASE}`,
                   "&:hover": { bgcolor: "rgba(255,255,255,.32)", transform: "translateY(-1px)" },
                   "&.Mui-disabled": { color: "rgba(255,255,255,.75)" },
                 }}
               >
-                <RefreshIcon sx={{ fontSize: 18, animation: isRefreshing ? `${spin} .9s linear infinite` : "none" }} />
+                <RefreshIcon sx={{ fontSize: 17, animation: isRefreshing ? `${spin} .9s linear infinite` : "none" }} />
               </IconButton>
             </Stack>
           </Stack>
         </Box>
       </Card>
 
+      {/* thin progress bar while data reloads */}
+      <Box sx={{ height: 3, mb: 1.5, mt: -1, overflow: "hidden", borderRadius: "2px" }}>
+        {isRefreshing && state?.data ? (
+          <LinearProgress
+            sx={{
+              height: 3,
+              bgcolor: "#e0e7ff",
+              "& .MuiLinearProgress-bar": { background: "linear-gradient(90deg,#0ea5e9,#4f46e5,#ec4899)" },
+            }}
+          />
+        ) : null}
+      </Box>
+
       {state?.error && (
         <Box
           sx={{
-            mb: 2,
-            px: 2,
-            py: 1,
-            borderRadius: "8px",
+            mb: 1.5,
+            px: 1.5,
+            py: 0.9,
+            borderRadius: R,
             bgcolor: "#fff1f2",
             color: "#be123c",
-            border: "1px solid #fecdd3",
+            borderLeft: "3px solid #e11d48",
             fontSize: 12,
             fontWeight: 500,
             animation: `${fadeUp} .4s ${EASE}`,
@@ -465,71 +546,77 @@ export default function UserActivityDashboard() {
       )}
 
       {/* ---------- Stat cards ---------- */}
-      <Box sx={{ display: "grid", gap: 1.5, mb: 2.5, gridTemplateColumns: { xs: "repeat(2, 1fr)", md: "repeat(5, 1fr)" } }}>
-        {cards.map(([key, label, Icon, from, to], i) => (
-          <StatCard
-            key={key}
-            label={label}
-            value={data[key]}
-            Icon={Icon}
-            from={from}
-            to={to}
-            delay={80 + i * 50}
-            loading={isInitialLoading}
-            footer={
-              key === "active" && !isInitialLoading ? (
-                <Box sx={{ mt: 0.75 }}>
-                  <Box sx={{ height: 4, borderRadius: 2.5, bgcolor: "#e2f5ea", overflow: "hidden" }}>
-                    <Box
-                      sx={{
-                        height: "100%",
-                        width: `${utilization || 0}%`,
-                        borderRadius: 2.5,
-                        transformOrigin: "left",
-                        background: `linear-gradient(90deg, ${from}, ${to})`,
-                        animation: `${growX} .9s ${EASE} .5s backwards`,
-                        ...NO_MOTION,
-                      }}
-                    />
+      <Box sx={{ display: "grid", gap: 1.25, mb: 2, gridTemplateColumns: { xs: "repeat(2, 1fr)", md: "repeat(5, 1fr)" } }}>
+        {cards.map(([key, label, Icon, from, to], i) => {
+          const onClick = cardClick(key);
+          return (
+            <StatCard
+              key={key}
+              label={label}
+              value={data[key]}
+              Icon={Icon}
+              from={from}
+              to={to}
+              delay={60 + i * 50}
+              loading={isInitialLoading}
+              onClick={onClick}
+              active={Boolean(onClick) && status === cardStatus[key]}
+              footer={
+                key === "active" && !isInitialLoading ? (
+                  <Box sx={{ mt: 0.6 }}>
+                    <Box sx={{ height: 4, borderRadius: "2px", bgcolor: "#e2f5ea", overflow: "hidden" }}>
+                      <Box
+                        sx={{
+                          height: "100%",
+                          width: `${utilization || 0}%`,
+                          borderRadius: "2px",
+                          transformOrigin: "left",
+                          background: `linear-gradient(90deg, ${from}, ${to})`,
+                          animation: `${growX} .9s ${EASE} .5s backwards`,
+                          ...NO_MOTION,
+                        }}
+                      />
+                    </Box>
+                    <Typography sx={{ mt: 0.3, fontSize: 10, color: "#64748b" }}>{utilization !== null ? `${utilization}% utilization` : "-"}</Typography>
                   </Box>
-                  <Typography sx={{ mt: 0.4, fontSize: 10, color: "#64748b" }}>{utilization !== null ? `${utilization}% utilization` : "-"}</Typography>
-                </Box>
-              ) : null
-            }
-          />
-        ))}
+                ) : null
+              }
+            />
+          );
+        })}
       </Box>
 
       {/* ---------- Daily active users ---------- */}
       <Card
         sx={{
-          ...enter(340),
-          mb: 2.5,
-          borderRadius: "10px",
-          border: "1px solid rgba(148,163,184,.18)",
-          boxShadow: "0 10px 30px rgba(79,70,229,.08)",
-          bgcolor: "rgba(255,255,255,.92)",
+          ...enter(320),
+          mb: 2,
+          borderRadius: R,
+          border: "1px solid rgba(148,163,184,.2)",
+          borderTop: "3px solid #0ea5e9",
+          boxShadow: "0 6px 20px rgba(79,70,229,.08)",
+          bgcolor: "rgba(255,255,255,.94)",
           backdropFilter: "blur(8px)",
         }}
       >
-        <CardContent sx={{ p: { xs: 1.75, md: 2 }, "&:last-child": { pb: { xs: 1.75, md: 2 } } }}>
+        <CardContent sx={{ p: { xs: 1.5, md: 2 }, "&:last-child": { pb: { xs: 1.5, md: 2 } } }}>
           <Stack direction="row" justifyContent="space-between" alignItems="center" gap={1.5} flexWrap="wrap">
             <Stack direction="row" alignItems="center" gap={1}>
               <Box
                 sx={{
-                  width: 28,
-                  height: 28,
-                  borderRadius: "6px",
+                  width: 24,
+                  height: 24,
+                  borderRadius: R,
                   display: "grid",
                   placeItems: "center",
                   color: "#fff",
                   background: "linear-gradient(135deg, #0ea5e9, #6366f1)",
-                  boxShadow: "0 4px 10px rgba(14,165,233,.35)",
+                  boxShadow: "0 3px 8px rgba(14,165,233,.35)",
                 }}
               >
-                <BarChartIcon sx={{ fontSize: 16 }} />
+                <BarChartIcon sx={{ fontSize: 15 }} />
               </Box>
-              <Typography sx={{ fontSize: 14, color: "#17233b", fontWeight: 800 }}>Daily active users</Typography>
+              <Typography sx={{ fontSize: 13, color: "#17233b", fontWeight: 800 }}>Daily active users</Typography>
             </Stack>
             <Stack direction="row" alignItems="center" gap={0.75} flexWrap="wrap">
               {daily.length > 0 && (
@@ -550,15 +637,15 @@ export default function UserActivityDashboard() {
 
           <Box
             sx={{
-              mt: 1.5,
+              mt: 1.25,
               overflowX: "auto",
               pb: 0.5,
               "&::-webkit-scrollbar": { height: 6 },
-              "&::-webkit-scrollbar-thumb": { background: "linear-gradient(135deg,#a5b4fc,#f9a8d4)", borderRadius: 3.5 },
+              "&::-webkit-scrollbar-thumb": { background: "linear-gradient(135deg,#a5b4fc,#f9a8d4)", borderRadius: "3px" },
             }}
           >
             {isInitialLoading ? (
-              <Skeleton variant="rounded" height={150} animation="wave" />
+              <Skeleton variant="rectangular" sx={{ borderRadius: R }} height={150} animation="wave" />
             ) : daily.length === 0 ? (
               <Box sx={{ py: 5, textAlign: "center", color: "#94a3b8", fontSize: 12 }}>No activity in this period</Box>
             ) : (
@@ -568,16 +655,16 @@ export default function UserActivityDashboard() {
                 alignItems="flex-end"
                 justifyContent={dense ? "flex-start" : "space-around"}
                 sx={{
-                  height: 160,
+                  height: 150,
                   minWidth: dense ? daily.length * 22 : "auto",
-                  backgroundImage: "repeating-linear-gradient(to top, #eef2f7 0, #eef2f7 1px, transparent 1px, transparent 38px)",
-                  backgroundPosition: "0 -20px",
-                  borderRadius: "5px",
+                  backgroundImage: "repeating-linear-gradient(to top, #eef2f7 0, #eef2f7 1px, transparent 1px, transparent 36px)",
+                  backgroundPosition: "0 -18px",
+                  borderRadius: R,
                 }}
               >
                 {daily.map((item, index) => {
                   const [c1, c2] = BAR_GRADIENTS[index % BAR_GRADIENTS.length];
-                  const barH = Math.max((item.count / dailyMax) * 110, 4);
+                  const barH = Math.max((item.count / dailyMax) * 100, 4);
                   const isPeak = item.count === dailyPeak && dailyPeak > 0;
                   return (
                     <Box
@@ -595,14 +682,14 @@ export default function UserActivityDashboard() {
                         className="bar"
                         sx={{
                           mx: "auto",
-                          width: dense ? 12 : 28,
+                          width: dense ? 12 : 26,
                           height: `${barH}px`,
-                          borderRadius: "6px 6px 0 0",
+                          borderRadius: "3px 3px 0 0",
                           transformOrigin: "bottom",
                           background: `linear-gradient(180deg, ${c1}, ${c2})`,
-                          boxShadow: isPeak ? `0 6px 14px ${c1}55` : "none",
+                          boxShadow: isPeak ? `0 5px 12px ${c1}55` : "none",
                           animation: `${growY} .8s ${EASE} ${Math.min(index * 45, 700)}ms backwards`,
-                          transition: `filter .3s ease, transform .3s ${EASE}`,
+                          transition: `filter .25s ease, transform .25s ${EASE}`,
                           ...NO_MOTION,
                         }}
                       />
@@ -621,12 +708,13 @@ export default function UserActivityDashboard() {
       {/* ---------- Users / Role-wise ---------- */}
       <Card
         sx={{
-          ...enter(420),
+          ...enter(400),
           overflow: "hidden",
-          borderRadius: "10px",
-          border: "1px solid rgba(148,163,184,.18)",
-          boxShadow: "0 10px 30px rgba(79,70,229,.08)",
-          bgcolor: "rgba(255,255,255,.92)",
+          borderRadius: R,
+          border: "1px solid rgba(148,163,184,.2)",
+          borderTop: "3px solid #9333ea",
+          boxShadow: "0 6px 20px rgba(79,70,229,.08)",
+          bgcolor: "rgba(255,255,255,.94)",
           backdropFilter: "blur(8px)",
         }}
       >
@@ -635,106 +723,142 @@ export default function UserActivityDashboard() {
           onChange={(_, value) => setTab(value)}
           sx={{
             px: 1.5,
-            minHeight: 42,
+            minHeight: 40,
             borderBottom: "1px solid #eef2f7",
-            "& .MuiTabs-indicator": { height: 3, borderRadius: "3px 3px 0 0", background: "linear-gradient(90deg, #6366f1, #ec4899)" },
+            "& .MuiTabs-indicator": { height: 3, borderRadius: "2px 2px 0 0", background: "linear-gradient(90deg, #6366f1, #ec4899)" },
             "& .MuiTab-root": {
               textTransform: "none",
               fontSize: 12,
               fontWeight: 600,
-              minHeight: 42,
+              minHeight: 40,
               color: "#64748b",
-              transition: "color .3s ease, background .3s ease",
+              transition: "color .25s ease, background .25s ease",
               "&:hover": { color: "#4f46e5" },
               "&.Mui-selected": { color: "#4f46e5" },
             },
           }}
         >
-          <Tab label="Users" />
-          <Tab label="Role-wise utilization" />
+          <Tab
+            label={
+              <Stack direction="row" alignItems="center" gap={0.75}>
+                Users
+                <Box component="span" sx={{ px: 0.7, borderRadius: "2px", bgcolor: "#eef2ff", color: "#4f46e5", fontSize: 10, fontWeight: 700 }}>
+                  {pagination.totalRecords || 0}
+                </Box>
+              </Stack>
+            }
+          />
+          <Tab
+            label={
+              <Stack direction="row" alignItems="center" gap={0.75}>
+                Role-wise utilization
+                <Box component="span" sx={{ px: 0.7, borderRadius: "2px", bgcolor: "#fdf2f8", color: "#db2777", fontSize: 10, fontWeight: 700 }}>
+                  {roleRows.length}
+                </Box>
+              </Stack>
+            }
+          />
         </Tabs>
 
-        <Collapse in={tab === 0} timeout={350}>
-          <Stack direction={{ xs: "column", md: "row" }} gap={1} sx={{ p: 1.5, pb: 0.5 }}>
-            <Select size="small" value={role} onChange={(event) => setRole(event.target.value)} displayEmpty MenuProps={selectMenuProps} sx={filterSelectSx}>
-              <MenuItem value="all">All roles</MenuItem>
-              {roles.map((item) => (
-                <MenuItem key={item} value={item}>
-                  {item}
-                </MenuItem>
-              ))}
-            </Select>
-            <Select size="small" value={status} onChange={(event) => setStatus(event.target.value)} displayEmpty MenuProps={selectMenuProps} sx={filterSelectSx}>
-              <MenuItem value="all">All statuses</MenuItem>
-              {(data.statusOptions || []).map((item) => <MenuItem key={item} value={item}>{item}</MenuItem>)}
-            </Select>
-            <TextField
+        <Collapse in={tab === 0} timeout={300}>
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr 1fr", md: "1fr 1fr 1.5fr auto" },
+              gap: 1.25,
+              alignItems: "end",
+              m: 1.5,
+              mb: 0.5,
+              p: 1.25,
+              borderRadius: R,
+              bgcolor: "#f8f9ff",
+              border: "1px solid #e0e7ff",
+            }}
+          >
+            <FilterField label="Role" color="#6366f1">
+              <Select fullWidth size="small" value={role} onChange={(event) => { setRole(event.target.value); setPage(1); }} displayEmpty MenuProps={selectMenuProps} sx={filterSelectSx}>
+                <MenuItem value="all">All roles</MenuItem>
+                {roles.map((item) => (
+                  <MenuItem key={item} value={item}>
+                    {item}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FilterField>
+            <FilterField label="Status" color="#10b981">
+              <Select fullWidth size="small" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }} displayEmpty MenuProps={selectMenuProps} sx={filterSelectSx}>
+                <MenuItem value="all">All statuses</MenuItem>
+                {statusOptions.map((item) => <MenuItem key={item} value={item}>{item}</MenuItem>)}
+              </Select>
+            </FilterField>
+            <FilterField label="Search" color="#ec4899" sx={{ gridColumn: { xs: "1 / -1", md: "auto" } }}>
+              <TextField
+                fullWidth
+                size="small"
+                placeholder="Search name or username"
+                value={search}
+                onChange={(event) => { setSearch(event.target.value); setPage(1); }}
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <SearchIcon sx={{ fontSize: 16, color: "#6366f1" }} />
+                    </InputAdornment>
+                  ),
+                  endAdornment: search ? (
+                    <InputAdornment position="end">
+                      <IconButton size="small" aria-label="Clear search" onClick={() => { setSearch(""); setPage(1); }} sx={{ p: 0.25, borderRadius: R }}>
+                        <CloseIcon sx={{ fontSize: 14 }} />
+                      </IconButton>
+                    </InputAdornment>
+                  ) : null,
+                }}
+                sx={{
+                  "& .MuiInputBase-input": { fontSize: 12, py: "6.5px" },
+                  "& .MuiOutlinedInput-root": {
+                    borderRadius: R,
+                    bgcolor: "#fff",
+                    transition: "background .25s ease, box-shadow .25s ease",
+                    "& fieldset": { borderColor: "#e2e8f0", transition: "border-color .25s ease" },
+                    "&:hover fieldset": { borderColor: "#a5b4fc" },
+                    "&.Mui-focused": { boxShadow: "0 0 0 3px rgba(99,102,241,.15)" },
+                    "&.Mui-focused fieldset": { borderColor: "#6366f1", borderWidth: 1 },
+                  },
+                }}
+              />
+            </FilterField>
+            <Button
               size="small"
-              placeholder="Search name or username"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <SearchIcon sx={{ fontSize: 17, color: "#6366f1" }} />
-                  </InputAdornment>
-                ),
-                endAdornment: search ? (
-                  <InputAdornment position="end">
-                    <IconButton size="small" aria-label="Clear search" onClick={() => setSearch("")} sx={{ p: 0.25 }}>
-                      <CloseIcon sx={{ fontSize: 15 }} />
-                    </IconButton>
-                  </InputAdornment>
-                ) : null,
-              }}
+              onClick={clearFilters}
+              disabled={!filtersActive}
+              startIcon={<FilterAltOffIcon sx={{ fontSize: 15 }} />}
               sx={{
-                minWidth: { md: 220 },
-                maxWidth: 300,
-                width: "100%",
-                transition: `max-width .45s ${EASE}`,
-                "&:focus-within": { maxWidth: 420 },
-                "& .MuiInputBase-input": { fontSize: 12 },
-                "& .MuiOutlinedInput-root": {
-                  borderRadius: "6px",
-                  bgcolor: "#f8fafc",
-                  transition: "background .3s ease, box-shadow .3s ease",
-                  "& fieldset": { borderColor: "#e2e8f0", transition: "border-color .3s ease" },
-                  "&:hover fieldset": { borderColor: "#a5b4fc" },
-                  "&.Mui-focused": { bgcolor: "#fff", boxShadow: "0 0 0 3px rgba(99,102,241,.16)" },
-                  "&.Mui-focused fieldset": { borderColor: "#6366f1", borderWidth: 1 },
-                },
+                textTransform: "none", fontSize: 11.5, fontWeight: 600, borderRadius: R, height: 32, px: 1.5,
+                color: "#4f46e5", border: "1px solid #c7d2fe", bgcolor: "#fff", transition: `all .2s ${EASE}`,
+                "&:hover": { bgcolor: "#eef2ff", transform: "translateY(-1px)" },
+                "&.Mui-disabled": { color: "#cbd5e1", borderColor: "#e2e8f0" },
               }}
-            />
-          </Stack>
+            >
+              Clear
+            </Button>
+          </Box>
         </Collapse>
 
         <Box
           sx={{
             m: 1.5,
-            overflowX: "auto",
-            borderRadius: "8px",
+            overflow: "auto",
+            maxHeight: 520,
+            borderRadius: R,
             border: "1px solid #eef2f7",
-            "&::-webkit-scrollbar": { height: 8 },
-            "&::-webkit-scrollbar-thumb": { background: "linear-gradient(135deg,#a5b4fc,#f9a8d4)", borderRadius: 4.5 },
+            "&::-webkit-scrollbar": { height: 8, width: 8 },
+            "&::-webkit-scrollbar-thumb": { background: "linear-gradient(135deg,#a5b4fc,#f9a8d4)", borderRadius: "3px" },
           }}
         >
-          <Table size="small">
+          <Table size="small" stickyHeader>
             <TableHead>
-              <TableRow
-                sx={{
-                  "& th": {
-                    background: "linear-gradient(180deg, #f5f3ff, #eef2ff)",
-                    fontWeight: 700,
-                    fontSize: 11,
-                    color: "#4338ca",
-                    borderBottom: "2px solid #c7d2fe",
-                    whiteSpace: "nowrap",
-                    py: 1,
-                  },
-                }}
-              >
+              <TableRow>
                 {(tab === 0 ? ["User", "Role", "Last login", "Status"] : ["Role", "Total", "Active", "Utilization"]).map((item) => (
-                  <TableCell key={item}>{item}</TableCell>
+                  <TableCell key={item} sx={headCellSx}>{item}</TableCell>
                 ))}
               </TableRow>
             </TableHead>
@@ -744,7 +868,7 @@ export default function UserActivityDashboard() {
                 Array.from({ length: 5 }).map((_, i) => (
                   <TableRow key={`sk-${i}`}>
                     <TableCell colSpan={4} sx={{ py: 1 }}>
-                      <Skeleton variant="rounded" height={22} animation="wave" />
+                      <Skeleton variant="rectangular" sx={{ borderRadius: R }} height={22} animation="wave" />
                     </TableCell>
                   </TableRow>
                 ))}
@@ -760,31 +884,32 @@ export default function UserActivityDashboard() {
                     <TableRow
                       key={item._id || index}
                       sx={{
-                        animation: `${rowIn} .45s ${EASE} ${Math.min(index * 30, 450)}ms backwards`,
+                        animation: `${rowIn} .4s ${EASE} ${Math.min(index * 30, 400)}ms backwards`,
                         ...NO_MOTION,
-                        transition: "background .25s ease",
-                        "& td": { fontSize: 11.5, color: "#475569", borderBottom: "1px solid #f1f5f9", py: 0.9 },
+                        transition: "background .2s ease",
+                        "& td": { fontSize: 11.5, color: "#475569", borderBottom: "1px solid #f1f5f9", py: 0.8 },
+                        "&:nth-of-type(even)": { bgcolor: "#fafbff" },
                         "&:hover": { background: "linear-gradient(90deg, #eef2ff, #fdf4ff 60%, #fff)" },
-                        "& td:first-of-type": { boxShadow: "inset 3px 0 0 transparent", transition: "box-shadow .25s ease" },
+                        "& td:first-of-type": { boxShadow: "inset 3px 0 0 transparent", transition: "box-shadow .2s ease" },
                         "&:hover td:first-of-type": { boxShadow: "inset 3px 0 0 #6366f1" },
                         "&:last-child td": { borderBottom: 0 },
                       }}
                     >
                       <TableCell>
-                        <Stack direction="row" alignItems="center" gap={1}>
+                        <Stack direction="row" alignItems="center" gap={0.9}>
                           <Box
                             sx={{
                               width: 24,
                               height: 24,
                               flexShrink: 0,
-                              borderRadius: "50%",
+                              borderRadius: "2px",
                               display: "grid",
                               placeItems: "center",
                               fontSize: 9.5,
                               fontWeight: 700,
                               color: "#fff",
                               background: `linear-gradient(135deg, ${g1}, ${g2})`,
-                              boxShadow: `0 3px 8px ${g1}55`,
+                              boxShadow: `0 2px 6px ${g1}55`,
                             }}
                           >
                             {initialsOf(item.user)}
@@ -828,10 +953,11 @@ export default function UserActivityDashboard() {
                     <TableRow
                       key={item.role}
                       sx={{
-                        animation: `${rowIn} .45s ${EASE} ${Math.min(index * 40, 450)}ms backwards`,
+                        animation: `${rowIn} .4s ${EASE} ${Math.min(index * 40, 400)}ms backwards`,
                         ...NO_MOTION,
-                        transition: "background .25s ease",
-                        "& td": { fontSize: 11.5, color: "#475569", borderBottom: "1px solid #f1f5f9", py: 1 },
+                        transition: "background .2s ease",
+                        "& td": { fontSize: 11.5, color: "#475569", borderBottom: "1px solid #f1f5f9", py: 0.9 },
+                        "&:nth-of-type(even)": { bgcolor: "#fafbff" },
                         "&:hover": { background: "linear-gradient(90deg, #eef2ff, #fdf4ff 60%, #fff)" },
                         "&:last-child td": { borderBottom: 0 },
                       }}
@@ -849,12 +975,12 @@ export default function UserActivityDashboard() {
                       <TableCell sx={{ fontWeight: 600, color: "#059669 !important" }}>{item.active || 0}</TableCell>
                       <TableCell sx={{ minWidth: 160 }}>
                         <Stack direction="row" alignItems="center" gap={1}>
-                          <Box sx={{ flex: 1, height: 6, borderRadius: 3.5, bgcolor: "#f1f5f9", overflow: "hidden" }}>
+                          <Box sx={{ flex: 1, height: 6, borderRadius: "2px", bgcolor: "#f1f5f9", overflow: "hidden" }}>
                             <Box
                               sx={{
                                 height: "100%",
                                 width: `${pct}%`,
-                                borderRadius: 3.5,
+                                borderRadius: "2px",
                                 transformOrigin: "left",
                                 background: `linear-gradient(90deg, ${t1}, ${t2})`,
                                 animation: `${growX} .9s ${EASE} ${Math.min(index * 60, 500) + 150}ms backwards`,
@@ -873,15 +999,15 @@ export default function UserActivityDashboard() {
 
               {!isInitialLoading && isEmpty && (
                 <TableRow>
-                  <TableCell colSpan={4} align="center" sx={{ py: 6, borderBottom: 0 }}>
-                    <Box sx={{ animation: `${popIn} .5s ${EASE}`, ...NO_MOTION }}>
+                  <TableCell colSpan={4} align="center" sx={{ py: 5, borderBottom: 0 }}>
+                    <Box sx={{ animation: `${popIn} .45s ${EASE}`, ...NO_MOTION }}>
                       <Box
                         sx={{
                           mx: "auto",
                           mb: 1.25,
-                          width: 52,
-                          height: 52,
-                          borderRadius: "10px",
+                          width: 48,
+                          height: 48,
+                          borderRadius: R,
                           display: "grid",
                           placeItems: "center",
                           color: "#6366f1",
@@ -890,10 +1016,19 @@ export default function UserActivityDashboard() {
                       >
                         <InboxOutlinedIcon sx={{ fontSize: 26 }} />
                       </Box>
-                      <Typography sx={{ fontWeight: 700, fontSize: 13, color: "#334155" }}>No data</Typography>
-                      <Typography sx={{ mt: 0.25, fontSize: 11.5, color: "#94a3b8" }}>
-                        {tab === 0 && (search || role !== "all" || status !== "all") ? "Try changing the search or filters." : "Nothing to show for this period yet."}
+                      <Typography sx={{ fontWeight: 700, fontSize: 12.5, color: "#334155" }}>No data</Typography>
+                      <Typography sx={{ mt: 0.25, fontSize: 11, color: "#94a3b8" }}>
+                        {tab === 0 && filtersActive ? "Try changing the search or filters." : "Nothing to show for this period yet."}
                       </Typography>
+                      {tab === 0 && filtersActive && (
+                        <Button
+                          size="small"
+                          onClick={clearFilters}
+                          sx={{ mt: 1.25, textTransform: "none", fontSize: 11.5, fontWeight: 700, color: "#4f46e5", borderRadius: R, bgcolor: "#eef2ff", px: 1.5, "&:hover": { bgcolor: "#e0e7ff" } }}
+                        >
+                          Clear filters
+                        </Button>
+                      )}
                     </Box>
                   </TableCell>
                 </TableRow>
@@ -901,14 +1036,26 @@ export default function UserActivityDashboard() {
             </TableBody>
           </Table>
         </Box>
-        {tab === 0 && <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ px: 1.5, pb: 1 }}>
-          <Typography sx={{ fontSize: 11, color: "#64748b" }}>{pagination.totalRecords} users</Typography>
-          <Stack direction="row" alignItems="center" gap={1}>
-            <Button size="small" disabled={pagination.page <= 1 || isRefreshing} onClick={() => setPage((value) => Math.max(value - 1, 1))}>Previous</Button>
-            <Typography sx={{ fontSize: 11 }}>{pagination.page} / {pagination.totalPages}</Typography>
-            <Button size="small" disabled={pagination.page >= pagination.totalPages || isRefreshing} onClick={() => setPage((value) => value + 1)}>Next</Button>
+
+        {tab === 0 && (
+          <Stack direction="row" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1} sx={{ px: 1.5, pb: 1.25 }}>
+            <Typography sx={{ fontSize: 11, color: "#64748b" }}>
+              <b style={{ color: "#4f46e5" }}>{pagination.totalRecords}</b> users
+            </Typography>
+            <Pagination
+              size="small"
+              shape="rounded"
+              count={pagination.totalPages || 1}
+              page={pagination.page || page}
+              onChange={(_, nextPage) => setPage(nextPage)}
+              disabled={isRefreshing}
+              sx={{
+                "& .MuiPaginationItem-root": { borderRadius: R, fontSize: 11.5, minWidth: 26, height: 26, transition: "all .2s ease" },
+                "& .Mui-selected": { background: "linear-gradient(90deg,#4f46e5,#9333ea)", color: "#fff", "&:hover": { background: "linear-gradient(90deg,#4338ca,#7e22ce)" } },
+              }}
+            />
           </Stack>
-        </Stack>}
+        )}
       </Card>
     </Box>
   );

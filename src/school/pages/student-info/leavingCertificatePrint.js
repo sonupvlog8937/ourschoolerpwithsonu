@@ -66,7 +66,7 @@ const esc = (v) => String(v ?? '')
   .replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;');
 
-export const printLeavingCertificate = (cert, school = {}) => {
+export const printLeavingCertificate = (cert, school = {}, template = null) => {
   if (!cert) return;
   const schoolName = school.name || 'SCHOOL';
   const schoolAddr = school.address || '';
@@ -75,6 +75,31 @@ export const printLeavingCertificate = (cert, school = {}) => {
   const logoHtml = school.logo
     ? `<img src="${esc(school.logo)}" class="logo" alt="Logo" />`
     : `<div class="logo-fallback">${esc((school.shortCode || schoolName.slice(0, 2)).toUpperCase())}</div>`;
+  const showLogo = template?.showLogo !== false;
+  const visibleLogoHtml = showLogo ? logoHtml : '';
+  const signatoryName = template?.signatoryName || 'Signature of Principal';
+  const signatoryDesignation = template?.signatoryDesignation || '(with date & school seal)';
+  const replacePlaceholders = (text = '') => {
+    const values = {
+      studentName: cert.studentName,
+      fatherName: cert.fatherName,
+      motherName: cert.motherName,
+      admissionNo: cert.admissionNo,
+      certificateNo: cert.certificateNo,
+      className: cert.className,
+      section: cert.section,
+      dateOfBirth: fmtDateDash(cert.dateOfBirth),
+      dateOfIssue: fmtDateDash(cert.dateOfIssue),
+      schoolName,
+      session: cert.session,
+    };
+    return String(text).replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_, key) => esc(values[key] ?? ''));
+  };
+  const templateHeader = replacePlaceholders(template?.headerText || '');
+  const templateBody = replacePlaceholders(template?.bodyTemplate || '');
+  const templateFooter = replacePlaceholders(template?.footerText || '');
+  const paperSize = template?.paperSize === 'Letter' ? 'letter' : 'A4';
+  const orientation = template?.orientation === 'Landscape' ? 'landscape' : 'portrait';
 
   const row1 = (label, val) => `
     <div class="row-single">
@@ -103,7 +128,7 @@ export const printLeavingCertificate = (cert, school = {}) => {
   <meta charset="utf-8" />
   <title>School Leaving Certificate - ${esc(cert.certificateNo || cert.studentName)}</title>
   <style>
-    @page { size: A4 portrait; margin: 12mm 14mm; }
+    @page { size: ${paperSize} ${orientation}; margin: 12mm 14mm; }
     * { box-sizing: border-box; }
     body { font-family: Arial, Helvetica, sans-serif; color: #111827; margin: 0; font-size: 11.5px; line-height: 1.4; }
     .hdr { display: flex; align-items: center; gap: 14px; border-bottom: 1.5px solid #111827; padding-bottom: 10px; margin-bottom: 10px; }
@@ -143,7 +168,7 @@ export const printLeavingCertificate = (cert, school = {}) => {
 </head>
 <body>
   <div class="hdr">
-    ${logoHtml}
+    ${visibleLogoHtml}
     <div class="hdr-center">
       <h1>${esc(schoolName)}</h1>
       ${schoolAddr ? `<p>${esc(schoolAddr)}</p>` : ''}
@@ -151,6 +176,8 @@ export const printLeavingCertificate = (cert, school = {}) => {
       ${schoolPhone ? `<p>Ph : ${esc(schoolPhone)}</p>` : ''}
     </div>
   </div>
+
+  ${templateHeader ? `<div style="text-align:center;font-weight:700;margin:8px 0">${templateHeader}</div>` : ''}
 
   <div class="title-bar">
     <div class="side"><b>Sl. No.:</b> &nbsp;${esc(cert.slNo)}</div>
@@ -190,10 +217,13 @@ export const printLeavingCertificate = (cert, school = {}) => {
     ${row1('28. Any other Remarks', cert.remarks)}
   </div>
 
+  ${templateBody ? `<div style="margin-top:12px;text-align:justify">${templateBody}</div>` : ''}
+  ${templateFooter ? `<div style="margin-top:10px;text-align:center">${templateFooter}</div>` : ''}
+
   <div class="sign-wrap">
     <div class="sign-box">
       ${school.principalSignature ? `<img src="${esc(school.principalSignature)}" class="sign-img" alt="Principal Signature" />` : ''}
-      <div class="sign-lbl">Signature of Principal<br/>(with date &amp; school seal)</div>
+      <div class="sign-lbl">${esc(signatoryName)}<br/>${esc(signatoryDesignation)}</div>
     </div>
   </div>
 </body>

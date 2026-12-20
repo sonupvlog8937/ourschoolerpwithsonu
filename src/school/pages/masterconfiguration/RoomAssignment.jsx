@@ -24,6 +24,7 @@ import {
   Grow,
   Chip,
   Tooltip,
+  Switch,
 } from "@mui/material";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import EditIcon from "@mui/icons-material/Edit";
@@ -65,6 +66,7 @@ export default function RoomAssignment() {
     roomNo: "",
   });
   const [editingId, setEditingId] = useState(null);
+  const [statusFilter, setStatusFilter] = useState("all");
 
   useEffect(() => {
     loadInitialData();
@@ -165,6 +167,27 @@ export default function RoomAssignment() {
     setEditingId(null);
     setFormData({ classId: "", sectionId: "", roomNo: "" });
   };
+
+  const toggleStatus = async (record) => {
+    try {
+      await dispatch(
+        updateMasterConfig({
+          module: "rooms-assign",
+          id: record._id,
+          data: { active: record.active === false },
+        })
+      ).unwrap();
+      dispatch(fetchMasterConfig("rooms-assign"));
+    } catch (error) {
+      console.error("Error updating room status:", error);
+    }
+  };
+
+  const filteredRooms = roomsState.records.filter((record) => {
+    if (statusFilter === "active") return record.active !== false;
+    if (statusFilter === "inactive") return record.active === false;
+    return true;
+  });
 
   if (loadingOptions) {
     return (
@@ -439,6 +462,9 @@ export default function RoomAssignment() {
                   </Stack>
                   <Button
                     size="small"
+                    onClick={() => setStatusFilter((current) =>
+                      current === "all" ? "inactive" : current === "inactive" ? "active" : "all"
+                    )}
                     sx={{
                       textTransform: "none",
                       color: "#ec4899",
@@ -449,7 +475,7 @@ export default function RoomAssignment() {
                       "&:hover": { bgcolor: "#fce7f3" },
                     }}
                   >
-                    Inactive
+                    {statusFilter === "all" ? "All" : statusFilter === "inactive" ? "Inactive" : "Active"}
                   </Button>
                 </Stack>
               </Box>
@@ -481,8 +507,8 @@ export default function RoomAssignment() {
                       </TableRow>
                     </TableHead>
                     <TableBody>
-                      {roomsState.records.length > 0 ? (
-                        roomsState.records.map((record, idx) => {
+                      {filteredRooms.length > 0 ? (
+                        filteredRooms.map((record, idx) => {
                           const accent = ROW_ACCENTS[idx % ROW_ACCENTS.length];
                           return (
                             <TableRow
@@ -518,20 +544,27 @@ export default function RoomAssignment() {
                                 {record.data?.roomNo || "-"}
                               </TableCell>
                               <TableCell sx={{ py: 1.1 }}>
-                                <Box
-                                  sx={{
-                                    display: "inline-block",
-                                    px: 1.3,
-                                    py: 0.35,
-                                    borderRadius: "6px",
-                                    fontSize: 10.5,
-                                    fontWeight: 700,
-                                    bgcolor: record.active ? "#dcfce7" : "#fee2e2",
-                                    color: record.active ? "#16a34a" : "#dc2626",
-                                  }}
-                                >
-                                  {record.active ? "Active" : "Inactive"}
-                                </Box>
+                                <Stack direction="row" alignItems="center" spacing={0.75}>
+                                  <Switch
+                                    size="small"
+                                    checked={record.active !== false}
+                                    onChange={() => toggleStatus(record)}
+                                  />
+                                  <Box
+                                    sx={{
+                                      display: "inline-block",
+                                      px: 1.3,
+                                      py: 0.35,
+                                      borderRadius: "6px",
+                                      fontSize: 10.5,
+                                      fontWeight: 700,
+                                      bgcolor: record.active !== false ? "#dcfce7" : "#fee2e2",
+                                      color: record.active !== false ? "#16a34a" : "#dc2626",
+                                    }}
+                                  >
+                                    {record.active !== false ? "Active" : "Inactive"}
+                                  </Box>
+                                </Stack>
                               </TableCell>
                               <TableCell sx={{ py: 1.1 }}>
                                 <Stack direction="row" spacing={0.5}>

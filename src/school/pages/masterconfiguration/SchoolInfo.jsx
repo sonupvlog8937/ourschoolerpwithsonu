@@ -151,6 +151,8 @@ export default function SchoolInfo() {
       }
       setSavedPulse(true);
       setTimeout(() => setSavedPulse(false), 2200);
+    } catch (error) {
+      console.error("Unable to update school information:", error);
     } finally {
       setSaving(false);
     }

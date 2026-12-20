@@ -464,10 +464,15 @@ function VisitorsBooks() {
                 px: 2,
                 textTransform: "none",
                 fontWeight: 700,
-                bgcolor: "#ffffff",
-                color: "#ea580c",
+                "&&": {
+                  bgcolor: "#ea580c",
+                  backgroundImage: "none",
+                  color: "#ffffff",
+                },
                 boxShadow: "0 2px 8px rgba(0,0,0,0.12)",
-                "&:hover": { bgcolor: "#fff7ed" },
+                "& .MuiButton-startIcon": { color: "#ffffff !important" },
+                "&:hover": { bgcolor: "#ea580c !important", backgroundImage: "none", color: "#ffffff !important" },
+                "&:hover .MuiButton-startIcon": { color: "#ffffff !important" },
               }}
             >
               Add Visitor

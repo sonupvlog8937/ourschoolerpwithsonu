@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { ProfileThemeProvider, shellSx, accents } from "./shared";
 import { useDispatch, useSelector } from "react-redux";
+import { useNavigate } from "react-router-dom";
 import {
   Alert,
   Box,
@@ -46,6 +47,7 @@ import {
 
 function SportsProfileInner() {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const {
     byResource,
     students = [],
@@ -349,7 +351,33 @@ function SportsProfileInner() {
                       return (
                         <TableRow key={stu.id || idx} hover sx={{ bgcolor: idx % 2 === 0 ? "#ffffff" : "#f8fafc" }}>
                           <TableCell sx={{ fontWeight: 700, color: "#64748b" }}>{stu.rollNumber || "-"}</TableCell>
-                          <TableCell sx={{ fontWeight: 700, color: "#0f172a" }}>{stu.name}</TableCell>
+                          <TableCell>
+                            {stu.id ? (
+                              <Typography
+                                component="span"
+                                role="button"
+                                tabIndex={0}
+                                onClick={() => navigate(`/school/students/admission/view/${stu.id}`)}
+                                onKeyDown={(event) => {
+                                  if (event.key === "Enter" || event.key === " ") {
+                                    event.preventDefault();
+                                    navigate(`/school/students/admission/view/${stu.id}`);
+                                  }
+                                }}
+                                sx={{
+                                  fontWeight: 700,
+                                  color: "#0f172a",
+                                  cursor: "pointer",
+                                  "&:hover": { color: "#4f46e5", textDecoration: "underline" },
+                                  "&:focus-visible": { color: "#4f46e5", outline: "2px solid #c7d2fe", outlineOffset: 2 },
+                                }}
+                              >
+                                {stu.name}
+                              </Typography>
+                            ) : (
+                              <Typography sx={{ fontWeight: 700, color: "#0f172a" }}>{stu.name}</Typography>
+                            )}
+                          </TableCell>
                           <TableCell sx={{ fontWeight: 600, color: "#4f46e5" }}>
                             {[stu.className, stu.section].filter(Boolean).join(" ") || "-"}
                           </TableCell>

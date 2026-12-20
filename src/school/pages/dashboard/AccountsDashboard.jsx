@@ -1,14 +1,11 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
   Box,
   Grid,
-  Card,
-  CardContent,
   Typography,
   CircularProgress,
   Button,
-  Divider,
   LinearProgress,
 } from "@mui/material";
 import { keyframes } from "@mui/material/styles";
@@ -22,6 +19,10 @@ import {
   Warning,
   CheckCircle,
   Percent,
+  Refresh,
+  ArrowForward,
+  Payments,
+  AccountBalanceWallet,
 } from "@mui/icons-material";
 
 // Redux actions
@@ -33,29 +34,12 @@ import {
   fetchIncomeExpenseData,
 } from "../../../state/accountsDashboardSlice";
 
-/* ---------- Animations ---------- */
-const fadeUp = keyframes`
-  from { opacity: 0; transform: translateY(16px); }
-  to   { opacity: 1; transform: translateY(0); }
-`;
-const grow = keyframes`
-  from { transform: scaleY(0); }
-  to   { transform: scaleY(1); }
-`;
-const floaty = keyframes`
-  0%, 100% { transform: translateY(0); }
-  50%      { transform: translateY(-6px); }
-`;
-const EASE = "cubic-bezier(.2,.8,.2,1)";
-
-// staggered entrance: reveal(0), reveal(1) ...
-const reveal = (i = 0) => ({
-  animation: `${fadeUp} .6s ${EASE} both`,
-  animationDelay: `${i * 70}ms`,
-  "@media (prefers-reduced-motion: reduce)": { animation: "none" },
-});
-
 /* ---------- Design tokens ---------- */
+const R = "3px"; // poore page ka radius (kam rounded)
+const LINE = "#e3e8f2";
+const TEXT = "#1e293b";
+const MUTED = "#64748b";
+
 const GRADIENTS = [
   ["#34d399", "#059669"],
   ["#60a5fa", "#4f46e5"],
@@ -65,13 +49,36 @@ const GRADIENTS = [
   ["#22d3ee", "#0284c7"],
 ];
 
-const cardSx = {
-  borderRadius: "10px",
-  border: "1px solid rgba(148,163,184,.18)",
-  boxShadow: "0 6px 20px rgba(15,23,42,.05)",
-  transition: `transform .35s ${EASE}, box-shadow .35s ${EASE}`,
-  "&:hover": { transform: "translateY(-3px)", boxShadow: "0 14px 30px rgba(15,23,42,.10)" },
+const EASE = "cubic-bezier(.22,1,.36,1)";
+const fadeUp = keyframes`
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+`;
+const grow = keyframes`
+  from { transform: scaleY(0); }
+  to   { transform: scaleY(1); }
+`;
+const NO_MOTION = { "@media (prefers-reduced-motion: reduce)": { animation: "none", transition: "none" } };
+
+// staggered entrance (chhota delay, taaki page bhaari na lage)
+const reveal = (i = 0) => ({
+  animation: `${fadeUp} .4s ${EASE} both`,
+  animationDelay: `${Math.min(i * 45, 400)}ms`,
+  ...NO_MOTION,
+});
+
+const tint = (hex, a = 0.1) => {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 };
+
+const panelSx = (color = "#4f46e5") => ({
+  bgcolor: "#fff",
+  border: `1px solid ${LINE}`,
+  borderTop: `3px solid ${color}`,
+  borderRadius: R,
+  p: 1.8,
+});
 
 const PERIODS = [
   ["Today", "today"],
@@ -100,7 +107,7 @@ function AnimatedValue({ value }) {
     let start;
     const step = (t) => {
       if (start === undefined) start = t;
-      const p = Math.min((t - start) / 900, 1);
+      const p = Math.min((t - start) / 800, 1);
       setN(target * (1 - Math.pow(1 - p, 3)));
       if (p < 1) raf = requestAnimationFrame(step);
     };
@@ -138,8 +145,7 @@ export default function AccountsDashboard() {
     incomeExpenseLoading,
   } = useSelector((state) => state.accountsDashboard);
 
-  useEffect(() => {
-    // Fetch all dashboard data
+  const loadAll = useCallback(() => {
     dispatch(fetchAccountsDashboard());
     dispatch(fetchFeeCollectionTrends(12));
     dispatch(fetchRecentTransactions(5));
@@ -147,333 +153,315 @@ export default function AccountsDashboard() {
     dispatch(fetchIncomeExpenseData());
   }, [dispatch]);
 
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+
+  const anyLoading = loading || trendsLoading || transactionsLoading || bankBalancesLoading || incomeExpenseLoading;
+
   const stats = [
-    { icon: <CheckCircle />, label: "Today's Collection", value: todayCollection, g: GRADIENTS[0] },
-    { icon: <TrendingUp />, label: "This Week", value: thisWeekCollection, g: GRADIENTS[1] },
-    { icon: <BarChart />, label: "This Month", value: thisMonthCollection, g: GRADIENTS[2] },
-    { icon: <Warning />, label: "Total Pending", value: totalPending, g: GRADIENTS[3] },
+    { icon: <CheckCircle />, label: "Today's collection", value: todayCollection, g: GRADIENTS[0] },
+    { icon: <TrendingUp />, label: "This week", value: thisWeekCollection, g: GRADIENTS[1] },
+    { icon: <BarChart />, label: "This month", value: thisMonthCollection, g: GRADIENTS[2] },
+    { icon: <Warning />, label: "Total pending", value: totalPending, g: GRADIENTS[3] },
   ];
 
   const flows = [
-    { title: "Income", icon: <TrendingUp />, data: income, color: "#10b981", bg: "linear-gradient(160deg,#ecfdf5,#d1fae5)" },
-    { title: "Expense", icon: <TrendingDown />, data: expense, color: "#ef4444", bg: "linear-gradient(160deg,#fef2f2,#fee2e2)" },
-    { title: "Balance", icon: <AccountBalance />, data: balance, color: "#f59e0b", bg: "linear-gradient(160deg,#fffbeb,#fef3c7)" },
+    { title: "Income", icon: <TrendingUp />, data: income, color: "#10b981", bg: "linear-gradient(160deg,#ecfdf5,#fff 70%)" },
+    { title: "Expense", icon: <TrendingDown />, data: expense, color: "#ef4444", bg: "linear-gradient(160deg,#fef2f2,#fff 70%)" },
+    { title: "Balance", icon: <AccountBalance />, data: balance, color: "#f59e0b", bg: "linear-gradient(160deg,#fffbeb,#fff 70%)" },
   ];
 
   const quickActions = [
-    { label: "Collect Fee", color: "#10b981", icon: <Receipt />, onClick: () => navigate("/school/fee-collection") },
-    { label: "Fee Rebate Report", color: "#ef4444", icon: <Percent /> },
-    { label: "Balance Report", color: "#f59e0b", icon: <AccountBalance /> },
-    { label: "Term-wise Report", color: "#3b82f6", icon: <BarChart /> },
-    { label: "Top Dues", color: "#f43f5e", icon: <Warning /> },
-    { label: "Class-wise Fee", color: "#8b5cf6", icon: <TrendingUp /> },
+    { label: "Collect fee", color: "#10b981", icon: <Receipt />, onClick: () => navigate("/school/fee-collection") },
+    { label: "Fee rebate report", color: "#ef4444", icon: <Percent />, onClick: () => navigate("/school/reports/fee-rebate") },
+    { label: "Balance report", color: "#f59e0b", icon: <AccountBalance />, onClick: () => navigate("/school/reports/fee-balance") },
+    { label: "Term-wise report", color: "#3b82f6", icon: <BarChart />, onClick: () => navigate("/school/reports/termwise-fee-collected") },
+    { label: "Top dues", color: "#f43f5e", icon: <Warning />, onClick: () => navigate("/school/reports/student-more-balance") },
+    { label: "Class-wise fee", color: "#8b5cf6", icon: <TrendingUp />, onClick: () => navigate("/school/reports/classwise-balance-summary") },
   ];
 
   return (
     <Box
       sx={{
         minHeight: "100vh",
-        p: { xs: 2, md: 3 },
+        p: { xs: 1.5, md: 2.2 },
+        fontSize: 12,
         background:
-          "radial-gradient(900px 420px at 0% 0%, rgba(99,102,241,.10), transparent 60%), radial-gradient(800px 420px at 100% 0%, rgba(244,63,94,.08), transparent 60%), radial-gradient(800px 500px at 50% 100%, rgba(16,185,129,.08), transparent 60%), #f8fafc",
+          "radial-gradient(800px 380px at 0% 0%, rgba(99,102,241,.12), transparent 60%), radial-gradient(700px 380px at 100% 0%, rgba(244,81,44,.10), transparent 60%), radial-gradient(700px 420px at 50% 100%, rgba(16,185,129,.09), transparent 60%), #f4f6fb",
       }}
     >
       {/* Header */}
-      <Box
-        sx={{
-          mb: 3,
-          display: "flex",
-          flexWrap: "wrap",
-          gap: 2,
-          justifyContent: "space-between",
-          alignItems: "center",
-          ...reveal(0),
-        }}
-      >
-        <Box>
-          <Typography
-            sx={{
-              fontSize: { xs: 20, md: 24 },
-              fontWeight: 800,
-              letterSpacing: "-0.02em",
-              background: "linear-gradient(90deg,#4f46e5,#db2777,#f97316)",
-              WebkitBackgroundClip: "text",
-              WebkitTextFillColor: "transparent",
-              width: "fit-content",
-            }}
-          >
-            Accounts & Finance
-          </Typography>
-          <Typography sx={{ fontSize: 12, color: "#64748b", mt: 0.25 }}>
-            Complete financial overview and fee management
-          </Typography>
-        </Box>
-        <Box sx={{ display: "flex", gap: 1.5 }}>
-          <Button
-            variant="contained"
-            size="small"
-            startIcon={<Receipt sx={{ fontSize: 16 }} />}
-            onClick={() => navigate("/school/fee-collection")}
-            sx={{
-              background: "linear-gradient(135deg,#10b981,#0d9488)",
-              boxShadow: "0 6px 16px rgba(16,185,129,.35)",
-              textTransform: "none",
-              fontSize: 12,
-              fontWeight: 600,
-              borderRadius: "6px",
-              px: 2,
-              transition: `transform .25s ${EASE}, box-shadow .25s ${EASE}`,
-              "&:hover": { transform: "translateY(-2px)", boxShadow: "0 10px 22px rgba(16,185,129,.45)" },
-            }}
-          >
-            Collect Fee
-          </Button>
-          <Button
-            variant="outlined"
-            size="small"
-            startIcon={<BarChart sx={{ fontSize: 16 }} />}
-            sx={{
-              borderColor: "#f43f5e",
-              color: "#f43f5e",
-              textTransform: "none",
-              fontSize: 12,
-              fontWeight: 600,
-              borderRadius: "6px",
-              px: 2,
-              transition: `all .25s ${EASE}`,
-              "&:hover": { borderColor: "#e11d48", bgcolor: "#fff1f2", transform: "translateY(-2px)" },
-            }}
-          >
-            View Reports
-          </Button>
+      <Box sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: R, overflow: "hidden", mb: 1.8, ...reveal(0) }}>
+        <Box sx={{ height: 3, background: "linear-gradient(90deg,#f4512c,#f59e0b,#10b981,#4f46e5,#db2777)" }} />
+        {anyLoading && <LinearProgress sx={{ height: 2 }} />}
+        <Box sx={{ p: 1.5, display: "flex", flexWrap: "wrap", gap: 1.2, justifyContent: "space-between", alignItems: "center" }}>
+          <Box>
+            <Typography
+              sx={{
+                fontSize: { xs: 16, md: 18 },
+                fontWeight: 800,
+                letterSpacing: "-0.01em",
+                background: "linear-gradient(90deg,#4f46e5,#db2777,#f97316)",
+                WebkitBackgroundClip: "text",
+                WebkitTextFillColor: "transparent",
+                width: "fit-content",
+              }}
+            >
+              Accounts &amp; finance
+            </Typography>
+            <Typography sx={{ fontSize: 11, color: MUTED }}>Fee collection, income-expense aur bank balance ek jagah</Typography>
+          </Box>
+          <Box sx={{ display: "flex", gap: 1 }}>
+            <Button
+              size="small"
+              startIcon={<Refresh sx={{ fontSize: "15px !important" }} />}
+              onClick={loadAll}
+              disabled={anyLoading}
+              sx={{
+                textTransform: "none", fontSize: 11.5, fontWeight: 700, borderRadius: R, px: 1.4,
+                color: "#4f46e5", bgcolor: tint("#4f46e5", 0.1), "&:hover": { bgcolor: tint("#4f46e5", 0.2) },
+              }}
+            >
+              {anyLoading ? "Refreshing..." : "Refresh"}
+            </Button>
+            <Button
+              variant="outlined"
+              size="small"
+              startIcon={<BarChart sx={{ fontSize: "15px !important" }} />}
+              onClick={() => navigate("/school/reports/fee-collected")}
+              sx={{
+                borderColor: "#f43f5e", color: "#f43f5e", textTransform: "none", fontSize: 11.5, fontWeight: 700,
+                borderRadius: R, px: 1.4, transition: `all .2s ${EASE}`,
+                "&:hover": { borderColor: "#e11d48", bgcolor: "#fff1f2" },
+              }}
+            >
+              View reports
+            </Button>
+            <Button
+              variant="contained"
+              size="small"
+              startIcon={<Receipt sx={{ fontSize: "15px !important" }} />}
+              onClick={() => navigate("/school/fee-collection")}
+              sx={{
+                background: "linear-gradient(135deg,#10b981,#0d9488)",
+                boxShadow: "none", textTransform: "none", fontSize: 11.5, fontWeight: 700, borderRadius: R, px: 1.6,
+                transition: `all .2s ${EASE}`,
+                "&:hover": { boxShadow: "0 4px 12px rgba(16,185,129,.4)", transform: "translateY(-1px)" },
+              }}
+            >
+              Collect fee
+            </Button>
+          </Box>
         </Box>
       </Box>
 
       {loading ? (
         <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "60vh" }}>
-          <CircularProgress sx={{ color: "#6366f1" }} />
+          <CircularProgress size={28} sx={{ color: "#6366f1" }} />
         </Box>
       ) : (
         <>
           {/* Overview Stats */}
-          <Grid container spacing={2.5} sx={{ mb: 2.5 }}>
+          <Grid container spacing={1.2} sx={{ mb: 1.5 }}>
             {stats.map((s, i) => (
-              <Grid item xs={12} sm={6} md={3} key={s.label} sx={reveal(i + 1)}>
+              <Grid item xs={6} md={3} key={s.label} sx={reveal(i + 1)}>
                 <StatCard {...s} />
               </Grid>
             ))}
           </Grid>
 
-          <Grid container spacing={2.5}>
+          <Grid container spacing={1.5}>
             {/* Left Column */}
             <Grid item xs={12} md={8}>
               {/* Income / Expense / Balance */}
-              <Grid container spacing={2.5} sx={{ mb: 2.5 }}>
+              <Grid container spacing={1.2} sx={{ mb: 1.5 }}>
                 {flows.map((f, i) => (
-                  <Grid item xs={12} md={4} key={f.title} sx={reveal(i + 5)}>
-                    <Card sx={{ ...cardSx, background: f.bg, height: "100%" }}>
-                      <CardContent sx={{ p: 2.25 }}>
-                        <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1.75 }}>
-                          <Box
-                            sx={{
-                              width: 28,
-                              height: 28,
-                              borderRadius: "6px",
-                              bgcolor: f.color,
-                              color: "#fff",
-                              display: "grid",
-                              placeItems: "center",
-                              "& svg": { fontSize: 16 },
-                            }}
-                          >
-                            {f.icon}
-                          </Box>
-                          <Typography sx={{ fontWeight: 700, fontSize: 13, color: f.color }}>{f.title}</Typography>
+                  <Grid item xs={12} sm={4} key={f.title} sx={reveal(i + 5)}>
+                    <Box sx={{ ...panelSx(f.color), background: f.bg, height: "100%" }}>
+                      <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 1.4 }}>
+                        <Box
+                          sx={{
+                            width: 24, height: 24, borderRadius: R, bgcolor: f.color, color: "#fff",
+                            display: "grid", placeItems: "center", "& svg": { fontSize: 15 },
+                          }}
+                        >
+                          {f.icon}
                         </Box>
+                        <Typography sx={{ fontWeight: 800, fontSize: 12.5, color: f.color }}>{f.title}</Typography>
+                      </Box>
 
-                        {incomeExpenseLoading ? (
-                          <CircularProgress size={22} sx={{ color: f.color }} />
-                        ) : (
-                          PERIODS.map(([label, key]) => (
-                            <IncomeExpenseRow
-                              key={key}
-                              label={label}
-                              cashAmount={f.data?.[key]?.cash}
-                              bankAmount={f.data?.[key]?.bank}
-                              total={f.data?.[key]?.total}
-                            />
-                          ))
-                        )}
-                      </CardContent>
-                    </Card>
+                      {incomeExpenseLoading ? (
+                        <CircularProgress size={20} sx={{ color: f.color }} />
+                      ) : (
+                        PERIODS.map(([label, key]) => (
+                          <IncomeExpenseRow
+                            key={key}
+                            label={label}
+                            cashAmount={f.data?.[key]?.cash}
+                            bankAmount={f.data?.[key]?.bank}
+                            total={f.data?.[key]?.total}
+                          />
+                        ))
+                      )}
+                    </Box>
                   </Grid>
                 ))}
               </Grid>
 
               {/* Bank Balances */}
-              <Card sx={{ ...cardSx, mb: 2.5, ...reveal(8) }}>
-                <CardContent sx={{ p: 2.5 }}>
-                  <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, justifyContent: "space-between", alignItems: "center", mb: 2 }}>
-                    <Typography sx={{ fontWeight: 700, fontSize: 15, color: "#1e293b" }}>Balance by Bank Head</Typography>
-                    <Box
-                      sx={{
-                        px: 1.5,
-                        py: 0.5,
-                        borderRadius: "999px",
-                        color: "#fff",
-                        fontSize: 12,
-                        fontWeight: 700,
-                        background: "linear-gradient(135deg,#6366f1,#ec4899)",
-                        boxShadow: "0 6px 14px rgba(99,102,241,.3)",
-                      }}
-                    >
-                      Total Balance: {formatCurrency(bankBalances?.totalBalance)}
-                    </Box>
+              <Box sx={{ ...panelSx("#6366f1"), mb: 1.5, ...reveal(8) }}>
+                <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, justifyContent: "space-between", alignItems: "center", mb: 1.4 }}>
+                  <Typography sx={{ fontWeight: 800, fontSize: 12.5, color: TEXT }}>Balance by bank head</Typography>
+                  <Box
+                    sx={{
+                      px: 1.2, py: 0.4, borderRadius: R, color: "#fff", fontSize: 11, fontWeight: 700,
+                      background: "linear-gradient(135deg,#6366f1,#ec4899)",
+                    }}
+                  >
+                    Total balance: {formatCurrency(bankBalances?.totalBalance)}
                   </Box>
+                </Box>
 
-                  {bankBalancesLoading ? (
-                    <CircularProgress size={26} sx={{ color: "#6366f1" }} />
-                  ) : (
-                    <>
-                      {bankBalances?.pettyCash?.map((cash, idx) => (
-                        <BalanceRow key={`c${idx}`} emoji="💵" title={cash.name} sub="Cash in hand" amount={cash.balance} g={GRADIENTS[idx % 6]} />
-                      ))}
+                {bankBalancesLoading ? (
+                  <CircularProgress size={22} sx={{ color: "#6366f1" }} />
+                ) : (
+                  <>
+                    {bankBalances?.pettyCash?.map((cash, idx) => (
+                      <BalanceRow key={`c${idx}`} icon={<Payments />} title={cash.name} sub="Cash in hand" amount={cash.balance} g={GRADIENTS[idx % 6]} />
+                    ))}
 
-                      <Divider sx={{ my: 1.5 }} />
+                    {bankBalances?.pettyCash?.length > 0 && bankBalances?.banks?.length > 0 && (
+                      <Box sx={{ borderTop: `1px dashed ${LINE}`, my: 0.8 }} />
+                    )}
 
-                      {bankBalances?.banks?.map((bank, idx) => (
-                        <BalanceRow key={`b${idx}`} emoji="🏦" title={bank.name} sub={bank.accountNumber} amount={bank.balance} g={GRADIENTS[(idx + 1) % 6]} />
-                      ))}
-                    </>
-                  )}
-                </CardContent>
-              </Card>
+                    {bankBalances?.banks?.map((bank, idx) => (
+                      <BalanceRow key={`b${idx}`} icon={<AccountBalanceWallet />} title={bank.name} sub={bank.accountNumber} amount={bank.balance} g={GRADIENTS[(idx + 1) % 6]} />
+                    ))}
+                    <Button
+                      size="small"
+                      endIcon={<ArrowForward sx={{ fontSize: "13px !important" }} />}
+                      onClick={() => navigate("/school/accounts/account-head")}
+                      sx={{ mt: 1, textTransform: "none", color: "#6366f1", fontSize: 11, fontWeight: 700, borderRadius: R }}
+                    >
+                      Manage bank accounts
+                    </Button>
+                  </>
+                )}
+              </Box>
 
               {/* Fee Collection Trend */}
-              <Card sx={{ ...cardSx, ...reveal(9) }}>
-                <CardContent sx={{ p: 2.5 }}>
-                  <Typography sx={{ fontWeight: 700, fontSize: 15, mb: 1.5, color: "#1e293b" }}>Fee Collection Trend</Typography>
-                  {trendsLoading ? (
-                    <CircularProgress size={26} sx={{ color: "#6366f1" }} />
-                  ) : Array.isArray(feeCollectionTrends) && feeCollectionTrends.length > 0 ? (
-                    <TrendChart data={feeCollectionTrends} />
-                  ) : (
-                    <Box sx={{ textAlign: "center", py: 4, color: "#94a3b8" }}>
-                      <BarChart sx={{ fontSize: 40, mb: 1, opacity: 0.6, animation: `${floaty} 3s ease-in-out infinite` }} />
-                      <Typography sx={{ fontSize: 12 }}>No trend data yet</Typography>
-                    </Box>
-                  )}
-                </CardContent>
-              </Card>
+              <Box sx={{ ...panelSx("#db2777"), ...reveal(9) }}>
+                <Typography sx={{ fontWeight: 800, fontSize: 12.5, mb: 1.4, color: TEXT }}>Fee collection trend</Typography>
+                {trendsLoading ? (
+                  <CircularProgress size={22} sx={{ color: "#6366f1" }} />
+                ) : Array.isArray(feeCollectionTrends) && feeCollectionTrends.length > 0 ? (
+                  <TrendChart data={feeCollectionTrends} />
+                ) : (
+                  <Box sx={{ textAlign: "center", py: 4, color: "#94a3b8" }}>
+                    <BarChart sx={{ fontSize: 30, mb: 0.5, opacity: 0.6 }} />
+                    <Typography sx={{ fontSize: 11.5 }}>Abhi koi trend data nahi hai</Typography>
+                  </Box>
+                )}
+              </Box>
             </Grid>
 
             {/* Right Column */}
             <Grid item xs={12} md={4}>
               {/* Collection Summary */}
-              <Card sx={{ ...cardSx, mb: 2.5, ...reveal(6) }}>
-                <CardContent sx={{ p: 2.5 }}>
-                  <Typography sx={{ fontWeight: 700, fontSize: 15, mb: 2, color: "#1e293b" }}>Collection Summary</Typography>
+              <Box sx={{ ...panelSx("#8b5cf6"), mb: 1.5, ...reveal(6) }}>
+                <Typography sx={{ fontWeight: 800, fontSize: 12.5, mb: 1.5, color: TEXT }}>Collection summary</Typography>
 
-                  <SummaryItem icon={<CheckCircle />} label="Quarterly Collection" value={formatCurrency(collectionSummary?.quarterlyCollection)} color="#10b981" />
-                  <SummaryItem icon={<AccountBalance />} label="Yearly Collection" value={formatCurrency(collectionSummary?.yearlyCollection)} color="#3b82f6" />
-                  <SummaryItem icon={<Warning />} label="Pending Fees" value={`${collectionSummary?.pendingStudents ?? 0} Students`} color="#f59e0b" />
-                  <SummaryItem icon={<Percent />} label="Collection Rate" value={`${collectionSummary?.collectionRate ?? 0}%`} color="#8b5cf6" />
+                <SummaryItem icon={<CheckCircle />} label="Quarterly collection" value={formatCurrency(collectionSummary?.quarterlyCollection)} color="#10b981" />
+                <SummaryItem icon={<AccountBalance />} label="Yearly collection" value={formatCurrency(collectionSummary?.yearlyCollection)} color="#3b82f6" />
+                <SummaryItem icon={<Warning />} label="Pending fees" value={`${collectionSummary?.pendingStudents ?? 0} students`} color="#f59e0b" />
+                <SummaryItem icon={<Percent />} label="Collection rate" value={`${collectionSummary?.collectionRate ?? 0}%`} color="#8b5cf6" />
 
-                  <LinearProgress
-                    variant="determinate"
-                    value={Math.min(Number(collectionSummary?.collectionRate) || 0, 100)}
-                    sx={{
-                      mt: 0.5,
-                      height: 7,
-                      borderRadius: 2.5,
-                      bgcolor: "#ede9fe",
-                      "& .MuiLinearProgress-bar": {
-                        borderRadius: 2.5,
-                        background: "linear-gradient(90deg,#8b5cf6,#ec4899,#f97316)",
-                        transition: "transform 1.2s cubic-bezier(.2,.8,.2,1)",
-                      },
-                    }}
-                  />
-                </CardContent>
-              </Card>
+                <LinearProgress
+                  variant="determinate"
+                  value={Math.min(Number(collectionSummary?.collectionRate) || 0, 100)}
+                  sx={{
+                    mt: 0.5,
+                    height: 7,
+                    borderRadius: "2px",
+                    bgcolor: "#ede9fe",
+                    "& .MuiLinearProgress-bar": {
+                      borderRadius: "2px",
+                      background: "linear-gradient(90deg,#8b5cf6,#ec4899,#f97316)",
+                      transition: `transform 1s ${EASE}`,
+                    },
+                  }}
+                />
+              </Box>
 
               {/* Recent Transactions */}
-              <Card sx={{ ...cardSx, mb: 2.5, ...reveal(7) }}>
-                <CardContent sx={{ p: 2.5 }}>
-                  <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 1.5 }}>
-                    <Typography sx={{ fontWeight: 700, fontSize: 15, color: "#1e293b" }}>Recent Transactions</Typography>
-                    <Button size="small" sx={{ textTransform: "none", color: "#f43f5e", fontSize: 12, fontWeight: 600 }}>
-                      View All →
-                    </Button>
-                  </Box>
+              <Box sx={{ ...panelSx("#10b981"), mb: 1.5, ...reveal(7) }}>
+                <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 1.2 }}>
+                  <Typography sx={{ fontWeight: 800, fontSize: 12.5, color: TEXT }}>Recent transactions</Typography>
+                  <Button
+                    size="small"
+                    endIcon={<ArrowForward sx={{ fontSize: "12px !important" }} />}
+                    onClick={() => navigate("/school/reports/fee-collected")}
+                    sx={{ textTransform: "none", color: "#f43f5e", fontSize: 11, fontWeight: 700, borderRadius: R, minHeight: 24 }}
+                  >
+                    View all
+                  </Button>
+                </Box>
 
-                  {transactionsLoading ? (
-                    <CircularProgress size={26} sx={{ color: "#6366f1" }} />
-                  ) : recentTransactions?.length > 0 ? (
-                    recentTransactions.map((txn, idx) => (
+                {transactionsLoading ? (
+                  <CircularProgress size={22} sx={{ color: "#6366f1" }} />
+                ) : recentTransactions?.length > 0 ? (
+                  recentTransactions.map((txn, idx) => {
+                    const g = GRADIENTS[idx % 6];
+                    return (
                       <Box
                         key={idx}
                         sx={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 1.25,
-                          p: 1,
-                          mx: -1,
-                          borderRadius: "8px",
-                          transition: "background .25s ease, transform .25s ease",
-                          "&:hover": { bgcolor: "#f8fafc", transform: "translateX(3px)" },
+                          display: "flex", alignItems: "center", gap: 1, p: 0.8, mb: 0.5,
+                          borderLeft: `3px solid ${g[1]}`, borderRadius: "2px", bgcolor: tint(g[1], 0.04),
+                          transition: `background .2s ${EASE}`,
+                          "&:hover": { bgcolor: tint(g[1], 0.1) },
                         }}
                       >
                         <Box
                           sx={{
-                            width: 34,
-                            height: 34,
-                            borderRadius: "7px",
-                            color: "#fff",
-                            fontWeight: 700,
-                            fontSize: 13,
-                            display: "grid",
-                            placeItems: "center",
-                            flexShrink: 0,
-                            background: `linear-gradient(135deg,${GRADIENTS[idx % 6][0]},${GRADIENTS[idx % 6][1]})`,
+                            width: 28, height: 28, borderRadius: R, color: "#fff", fontWeight: 700, fontSize: 12,
+                            display: "grid", placeItems: "center", flexShrink: 0,
+                            background: `linear-gradient(135deg,${g[0]},${g[1]})`,
                           }}
                         >
                           {(txn.studentName || "?").charAt(0).toUpperCase()}
                         </Box>
                         <Box sx={{ flex: 1, minWidth: 0 }}>
-                          <Typography noWrap sx={{ fontWeight: 600, fontSize: 12.5, color: "#1e293b" }}>
-                            {txn.studentName}
-                          </Typography>
-                          <Typography noWrap sx={{ fontSize: 11, color: "#64748b" }}>
-                            {txn.feeType} • {new Date(txn.date).toLocaleDateString()}
+                          <Typography noWrap sx={{ fontWeight: 700, fontSize: 12, color: TEXT }}>{txn.studentName}</Typography>
+                          <Typography noWrap sx={{ fontSize: 10.5, color: MUTED }}>
+                            {txn.feeType} • {new Date(txn.date).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}
                           </Typography>
                         </Box>
-                        <Typography sx={{ fontWeight: 700, fontSize: 13, color: "#10b981" }}>
-                          +₹{Number(txn.amount || 0).toLocaleString()}
+                        <Typography sx={{ fontWeight: 800, fontSize: 12, color: "#10b981" }}>
+                          +₹{Number(txn.amount || 0).toLocaleString("en-IN")}
                         </Typography>
                       </Box>
-                    ))
-                  ) : (
-                    <Typography sx={{ fontSize: 12, color: "#94a3b8", textAlign: "center", py: 3 }}>
-                      No recent transactions
-                    </Typography>
-                  )}
-                </CardContent>
-              </Card>
+                    );
+                  })
+                ) : (
+                  <Typography sx={{ fontSize: 11.5, color: "#94a3b8", textAlign: "center", py: 3 }}>
+                    Abhi koi recent transaction nahi hai
+                  </Typography>
+                )}
+              </Box>
 
               {/* Quick Actions */}
-              <Card sx={{ ...cardSx, ...reveal(8) }}>
-                <CardContent sx={{ p: 2.5 }}>
-                  <Typography sx={{ fontWeight: 700, fontSize: 15, mb: 1.5, color: "#1e293b" }}>Quick Actions</Typography>
-                  <Grid container spacing={1.5}>
-                    {quickActions.map((a) => (
-                      <Grid item xs={6} key={a.label}>
-                        <QuickActionButton {...a} />
-                      </Grid>
-                    ))}
-                  </Grid>
-                </CardContent>
-              </Card>
+              <Box sx={{ ...panelSx("#f59e0b"), ...reveal(8) }}>
+                <Typography sx={{ fontWeight: 800, fontSize: 12.5, mb: 1.2, color: TEXT }}>Quick actions</Typography>
+                <Grid container spacing={1}>
+                  {quickActions.map((a) => (
+                    <Grid item xs={6} key={a.label}>
+                      <QuickActionButton {...a} />
+                    </Grid>
+                  ))}
+                </Grid>
+              </Box>
             </Grid>
           </Grid>
         </>
@@ -485,67 +473,62 @@ export default function AccountsDashboard() {
 /* ---------- Helper Components ---------- */
 function StatCard({ icon, label, value, g }) {
   return (
-    <Card
+    <Box
       sx={{
-        ...cardSx,
         position: "relative",
         overflow: "hidden",
         color: "#fff",
-        border: "none",
+        borderRadius: R,
+        p: 1.5,
         background: `linear-gradient(135deg,${g[0]},${g[1]})`,
-        boxShadow: `0 10px 24px ${g[1]}40`,
-        "&:hover": { transform: "translateY(-4px)", boxShadow: `0 16px 32px ${g[1]}59` },
+        transition: `transform .2s ${EASE}, box-shadow .2s ${EASE}`,
+        "&:hover": { transform: "translateY(-2px)", boxShadow: `0 8px 18px ${g[1]}55` },
+        ...NO_MOTION,
       }}
     >
-      {/* decorative bubbles */}
-      <Box sx={{ position: "absolute", top: -26, right: -26, width: 90, height: 90, borderRadius: "50%", bgcolor: "rgba(255,255,255,.16)" }} />
-      <Box sx={{ position: "absolute", bottom: -34, right: 24, width: 64, height: 64, borderRadius: "50%", bgcolor: "rgba(255,255,255,.10)" }} />
-      <CardContent sx={{ p: 2.25, position: "relative" }}>
+      {/* decorative diagonal shapes (circle ki jagah) */}
+      <Box sx={{ position: "absolute", top: -20, right: -14, width: 70, height: 70, bgcolor: "rgba(255,255,255,.14)", transform: "rotate(30deg)", borderRadius: "4px" }} />
+      <Box sx={{ position: "absolute", bottom: -26, right: 30, width: 46, height: 46, bgcolor: "rgba(255,255,255,.09)", transform: "rotate(30deg)", borderRadius: "3px" }} />
+      <Box sx={{ position: "relative", display: "flex", alignItems: "center", gap: 1.2 }}>
         <Box
           sx={{
-            width: 34,
-            height: 34,
-            borderRadius: "7px",
-            bgcolor: "rgba(255,255,255,.22)",
-            backdropFilter: "blur(4px)",
-            display: "grid",
-            placeItems: "center",
-            mb: 1.5,
-            "& svg": { fontSize: 19 },
+            width: 32, height: 32, borderRadius: R, bgcolor: "rgba(255,255,255,.22)",
+            display: "grid", placeItems: "center", flexShrink: 0, "& svg": { fontSize: 18 },
           }}
         >
           {icon}
         </Box>
-        <Typography sx={{ fontSize: 22, fontWeight: 800, letterSpacing: "-0.02em", lineHeight: 1.1 }}>
-          <AnimatedValue value={value} />
-        </Typography>
-        <Typography sx={{ fontSize: 11.5, fontWeight: 500, opacity: 0.9, mt: 0.5 }}>{label}</Typography>
-      </CardContent>
-    </Card>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography sx={{ fontSize: 11, fontWeight: 600, opacity: 0.92 }} noWrap>{label}</Typography>
+          <Typography sx={{ fontSize: 19, fontWeight: 800, letterSpacing: "-0.01em", lineHeight: 1.15 }}>
+            <AnimatedValue value={value} />
+          </Typography>
+        </Box>
+      </Box>
+    </Box>
   );
 }
 
 function SummaryItem({ icon, label, value, color }) {
   return (
-    <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 1.75 }}>
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
+    <Box
+      sx={{
+        display: "flex", alignItems: "center", justifyContent: "space-between", mb: 1.1, p: 0.7,
+        borderLeft: `3px solid ${color}`, bgcolor: tint(color, 0.05), borderRadius: "2px",
+      }}
+    >
+      <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
         <Box
           sx={{
-            width: 28,
-            height: 28,
-            borderRadius: "6px",
-            display: "grid",
-            placeItems: "center",
-            color,
-            bgcolor: `${color}1A`,
-            "& svg": { fontSize: 16 },
+            width: 24, height: 24, borderRadius: R, display: "grid", placeItems: "center",
+            color, bgcolor: tint(color, 0.16), "& svg": { fontSize: 15 },
           }}
         >
           {icon}
         </Box>
-        <Typography sx={{ fontSize: 12, color: "#64748b", fontWeight: 500 }}>{label}</Typography>
+        <Typography sx={{ fontSize: 11.5, color: MUTED, fontWeight: 500 }}>{label}</Typography>
       </Box>
-      <Typography sx={{ fontSize: 13, fontWeight: 700, color }}>{value}</Typography>
+      <Typography sx={{ fontSize: 12, fontWeight: 800, color }}>{value}</Typography>
     </Box>
   );
 }
@@ -556,46 +539,51 @@ function QuickActionButton({ label, color, icon, onClick }) {
       role="button"
       tabIndex={0}
       onClick={onClick}
-      onKeyDown={(e) => e.key === "Enter" && onClick?.()}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onClick?.();
+        }
+      }}
       sx={{
-        p: 1.5,
+        p: 1.1,
         textAlign: "center",
-        borderRadius: "8px",
+        borderRadius: R,
         cursor: "pointer",
         color,
-        background: `linear-gradient(160deg,${color}14,${color}26)`,
-        border: `1px solid ${color}22`,
-        transition: `all .3s ${EASE}`,
-        "& svg": { fontSize: 20, mb: 0.5, transition: `transform .3s ${EASE}` },
+        background: tint(color, 0.1),
+        border: `1px solid ${tint(color, 0.22)}`,
+        transition: `all .2s ${EASE}`,
+        "& svg": { fontSize: 18, mb: 0.3 },
         "&:hover, &:focus-visible": {
           outline: "none",
-          transform: "translateY(-3px)",
+          transform: "translateY(-2px)",
           color: "#fff",
           background: color,
-          boxShadow: `0 10px 20px ${color}59`,
+          boxShadow: `0 6px 14px ${tint(color, 0.4)}`,
         },
-        "&:hover svg": { transform: "scale(1.15) rotate(-6deg)" },
         "&:active": { transform: "scale(.97)" },
+        ...NO_MOTION,
       }}
     >
       {icon}
-      <Typography sx={{ fontSize: 11, fontWeight: 600, color: "inherit", lineHeight: 1.3 }}>{label}</Typography>
+      <Typography sx={{ fontSize: 11, fontWeight: 700, color: "inherit", lineHeight: 1.3 }}>{label}</Typography>
     </Box>
   );
 }
 
 function IncomeExpenseRow({ label, cashAmount, bankAmount, total }) {
   return (
-    <Box sx={{ mb: 1.25 }}>
+    <Box sx={{ mb: 1, pb: 1, borderBottom: `1px dashed ${LINE}`, "&:last-of-type": { borderBottom: "none", mb: 0, pb: 0 } }}>
       <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <Typography sx={{ fontSize: 11, color: "#64748b", fontWeight: 500 }}>{label}</Typography>
-        <Typography sx={{ fontSize: 13, fontWeight: 700, color: "#1e293b" }}>{formatCurrency(total)}</Typography>
+        <Typography sx={{ fontSize: 10.5, color: MUTED, fontWeight: 500 }}>{label}</Typography>
+        <Typography sx={{ fontSize: 12.5, fontWeight: 800, color: TEXT }}>{formatCurrency(total)}</Typography>
       </Box>
-      <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 0.75, mt: 0.25 }}>
-        <Box sx={{ px: 0.75, borderRadius: "4px", bgcolor: "#10b9811A", color: "#059669", fontSize: 9.5, fontWeight: 600 }}>
+      <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 0.6, mt: 0.3 }}>
+        <Box sx={{ px: 0.7, borderRadius: "2px", bgcolor: "#10b9811A", color: "#059669", fontSize: 9.5, fontWeight: 700 }}>
           Cash {formatCurrency(cashAmount)}
         </Box>
-        <Box sx={{ px: 0.75, borderRadius: "4px", bgcolor: "#3b82f61A", color: "#2563eb", fontSize: 9.5, fontWeight: 600 }}>
+        <Box sx={{ px: 0.7, borderRadius: "2px", bgcolor: "#3b82f61A", color: "#2563eb", fontSize: 9.5, fontWeight: 700 }}>
           Bank {formatCurrency(bankAmount)}
         </Box>
       </Box>
@@ -603,38 +591,29 @@ function IncomeExpenseRow({ label, cashAmount, bankAmount, total }) {
   );
 }
 
-function BalanceRow({ emoji, title, sub, amount, g }) {
+function BalanceRow({ icon, title, sub, amount, g }) {
   return (
     <Box
       sx={{
-        display: "flex",
-        alignItems: "center",
-        gap: 1.5,
-        p: 1,
-        mx: -1,
-        borderRadius: "8px",
-        transition: "background .25s ease, transform .25s ease",
-        "&:hover": { bgcolor: "#f8fafc", transform: "translateX(3px)" },
+        display: "flex", alignItems: "center", gap: 1.2, p: 0.8, mb: 0.5,
+        borderLeft: `3px solid ${g[1]}`, borderRadius: "2px", bgcolor: tint(g[1], 0.04),
+        transition: `background .2s ${EASE}`,
+        "&:hover": { bgcolor: tint(g[1], 0.1) },
       }}
     >
       <Box
         sx={{
-          width: 34,
-          height: 34,
-          borderRadius: "7px",
-          display: "grid",
-          placeItems: "center",
-          fontSize: 16,
-          background: `linear-gradient(135deg,${g[0]}33,${g[1]}33)`,
+          width: 30, height: 30, borderRadius: R, display: "grid", placeItems: "center", color: g[1],
+          background: `linear-gradient(135deg,${g[0]}33,${g[1]}33)`, "& svg": { fontSize: 17 },
         }}
       >
-        {emoji}
+        {icon}
       </Box>
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography noWrap sx={{ fontWeight: 600, fontSize: 12.5, color: "#1e293b" }}>{title}</Typography>
-        <Typography noWrap sx={{ fontSize: 11, color: "#64748b" }}>{sub}</Typography>
+        <Typography noWrap sx={{ fontWeight: 700, fontSize: 12, color: TEXT }}>{title}</Typography>
+        <Typography noWrap sx={{ fontSize: 10.5, color: MUTED }}>{sub}</Typography>
       </Box>
-      <Typography sx={{ fontWeight: 700, fontSize: 14, color: "#1e293b" }}>{formatCurrency(amount)}</Typography>
+      <Typography sx={{ fontWeight: 800, fontSize: 13, color: TEXT }}>{formatCurrency(amount)}</Typography>
     </Box>
   );
 }
@@ -643,38 +622,46 @@ function BalanceRow({ emoji, title, sub, amount, g }) {
 function TrendChart({ data }) {
   const items = data.map((t) => ({
     label: t.month ?? t.label ?? t.name ?? "",
-    value: Number(t.amount ?? t.total ?? t.collection ?? t.value ?? 0),
+    value: Number(t.amount ?? t.total ?? t.collected ?? t.collection ?? t.value ?? 0),
   }));
   const max = Math.max(...items.map((i) => i.value), 1);
 
   return (
-    <Box sx={{ display: "flex", alignItems: "flex-end", gap: 1, height: 180 }}>
-      {items.map((it, i) => {
-        const [a, b] = GRADIENTS[i % GRADIENTS.length];
-        return (
-          <Box
-            key={i}
-            sx={{ flex: 1, minWidth: 0, height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end" }}
-          >
-            <Typography sx={{ fontSize: 9, color: "#64748b", mb: 0.5 }}>{formatCurrency(it.value)}</Typography>
+    <Box sx={{ position: "relative", height: 190, pb: 0 }}>
+      {/* guide lines */}
+      {[0, 25, 50, 75].map((p) => (
+        <Box key={p} sx={{ position: "absolute", left: 0, right: 0, bottom: `calc(${p}% * 0.7 + 18px)`, borderTop: `1px dashed ${LINE}` }} />
+      ))}
+      <Box sx={{ position: "relative", display: "flex", alignItems: "flex-end", gap: 0.8, height: "100%" }}>
+        {items.map((it, i) => {
+          const [a, b] = GRADIENTS[i % GRADIENTS.length];
+          return (
             <Box
-              sx={{
-                width: "100%",
-                maxWidth: 28,
-                height: `${Math.max((it.value / max) * 70, 3)}%`,
-                borderRadius: "8px 8px 3px 3px",
-                background: `linear-gradient(180deg,${a},${b})`,
-                transformOrigin: "bottom",
-                animation: `${grow} .9s ${EASE} both`,
-                animationDelay: `${i * 60}ms`,
-                transition: "filter .2s ease, transform .2s ease",
-                "&:hover": { filter: "brightness(1.12) saturate(1.1)" },
-              }}
-            />
-            <Typography noWrap sx={{ fontSize: 9, color: "#94a3b8", mt: 0.5, maxWidth: "100%" }}>{it.label}</Typography>
-          </Box>
-        );
-      })}
+              key={i}
+              title={`${it.label}: ₹${it.value.toLocaleString("en-IN")}`}
+              sx={{ flex: 1, minWidth: 0, height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end" }}
+            >
+              <Typography sx={{ fontSize: 9, color: MUTED, mb: 0.4 }}>{formatCurrency(it.value)}</Typography>
+              <Box
+                sx={{
+                  width: "100%",
+                  maxWidth: 28,
+                  height: `${Math.max((it.value / max) * 70, 3)}%`,
+                  borderRadius: "2px 2px 1px 1px",
+                  background: `linear-gradient(180deg,${a},${b})`,
+                  transformOrigin: "bottom",
+                  animation: `${grow} .7s ${EASE} both`,
+                  animationDelay: `${i * 40}ms`,
+                  transition: "filter .2s ease",
+                  "&:hover": { filter: "brightness(1.12) saturate(1.1)" },
+                  ...NO_MOTION,
+                }}
+              />
+              <Typography noWrap sx={{ fontSize: 9, color: "#94a3b8", mt: 0.5, maxWidth: "100%", height: 12 }}>{it.label}</Typography>
+            </Box>
+          );
+        })}
+      </Box>
     </Box>
   );
 }

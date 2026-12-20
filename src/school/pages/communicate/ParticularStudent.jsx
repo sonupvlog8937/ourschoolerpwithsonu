@@ -1,2 +1,5 @@
-import ParticularMessage from "./ParticularMessage";
-export default function ParticularStudent() { return <ParticularMessage resource="particular-student" />; }
+import ParticularStudentMessage from "./ParticularStudentMessage";
+
+export default function ParticularStudent() {
+  return <ParticularStudentMessage />;
+}

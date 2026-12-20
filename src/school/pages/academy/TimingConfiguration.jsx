@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Box, Button, Card, CardContent, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, Grid, IconButton, InputLabel, MenuItem, Select, Switch, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography, Chip, Grow } from "@mui/material";
+import { Alert, Box, Button, Card, CardContent, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControl, Grid, IconButton, InputLabel, MenuItem, Pagination, Select, Switch, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography, Chip, Grow } from "@mui/material";
 import CloseIcon from "@mui/icons-material/Close";
 import AddIcon from "@mui/icons-material/Add";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
@@ -14,14 +14,33 @@ import {
 const ACCENTS = ["#6366f1", "#14b8a6", "#f59e0b", "#f43f5e", "#8b5cf6", "#06b6d4"];
 
 const DialogTransition = (props) => <Grow {...props} timeout={280} />;
+const toTimeInputValue = (value) => {
+  const time = String(value || "").trim();
+  const match = time.match(/^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/i);
+  if (match) {
+    let hours = Number(match[1]);
+    if (match[3]) {
+      hours %= 12;
+      if (match[3].toUpperCase() === "PM") hours += 12;
+    }
+    return `${String(hours).padStart(2, "0")}:${match[2]}`;
+  }
+  const date = new Date(time);
+  return Number.isNaN(date.getTime())
+    ? ""
+    : `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+};
 
 export default function TimingConfiguration() {
   const dispatch = useDispatch();
-  const { modules, loading, error } = useSelector((state) => state.academicModule);
+  const { modules, modulePagination, loading, error } = useSelector((state) => state.academicModule);
   const timings = modules["timing"] || [];
+  const pagination = modulePagination.timing || { page: 1, totalPages: 1, total: 0 };
   
   const [openDialog, setOpenDialog] = useState(false);
   const [editing, setEditing] = useState(null);
+  const [page, setPage] = useState(1);
+  const [actionError, setActionError] = useState("");
   const [formData, setFormData] = useState({
     period: "",
     startTime: "",
@@ -31,18 +50,13 @@ export default function TimingConfiguration() {
   const [showInactive, setShowInactive] = useState(false);
 
   useEffect(() => {
-    dispatch(fetchAcademicModule("timing"));
-  }, [dispatch]);
-
-  useEffect(() => {
-    console.log("Timings from state:", timings);
-    console.log("Loading state:", loading);
-    console.log("Error state:", error);
-  }, [timings, loading, error]);
+    dispatch(fetchAcademicModule({ module: "timing", page, limit: 10, includeInactive: showInactive }));
+  }, [dispatch, page, showInactive]);
 
   const handleOpenDialog = () => {
     setFormData({ period: "", startTime: "", endTime: "", status: "Active" });
     setEditing(null);
+    setActionError("");
     setOpenDialog(true);
   };
 
@@ -54,23 +68,34 @@ export default function TimingConfiguration() {
   const handleEdit = (record) => {
     setFormData({
       period: record.period || "",
-      startTime: record.startTime || "",
-      endTime: record.endTime || "",
+      startTime: toTimeInputValue(record.startTime),
+      endTime: toTimeInputValue(record.endTime),
       status: record.status || "Active"
     });
     setEditing(record);
+    setActionError("");
     setOpenDialog(true);
   };
 
-  const handleDelete = (id) => {
+  const handleDelete = async (id) => {
     if (window.confirm("Are you sure you want to delete this timing?")) {
-      dispatch(deleteAcademicRecord({ module: "timing", id }));
+      try {
+        await dispatch(deleteAcademicRecord({ module: "timing", id })).unwrap();
+        const result = await dispatch(fetchAcademicModule({ module: "timing", page, limit: 10, includeInactive: showInactive })).unwrap();
+        if (result.pagination?.page !== page) setPage(result.pagination.page);
+      } catch (requestError) {
+        setActionError(typeof requestError === "string" ? requestError : "Unable to remove timing");
+      }
     }
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!formData.period || !formData.startTime || !formData.endTime) {
-      alert("Please fill all required fields");
+      setActionError("Please fill all required fields");
+      return;
+    }
+    if (formData.startTime >= formData.endTime) {
+      setActionError("End time must be after start time");
       return;
     }
 
@@ -81,22 +106,19 @@ export default function TimingConfiguration() {
       status: formData.status
     };
 
-    if (editing) {
-      dispatch(updateAcademicRecord({ module: "timing", id: editing._id, payload })).then(() => {
-        handleCloseDialog();
-      });
-    } else {
-      dispatch(createAcademicRecord({ module: "timing", payload })).then(() => {
-        handleCloseDialog();
-      });
+    try {
+      if (editing) {
+        await dispatch(updateAcademicRecord({ module: "timing", id: editing._id, payload })).unwrap();
+      } else {
+        await dispatch(createAcademicRecord({ module: "timing", payload })).unwrap();
+      }
+      handleCloseDialog();
+      if (!editing && page !== 1) setPage(1);
+      else dispatch(fetchAcademicModule({ module: "timing", page: editing ? page : 1, limit: 10, includeInactive: showInactive }));
+    } catch (requestError) {
+      setActionError(typeof requestError === "string" ? requestError : "Unable to save timing");
     }
   };
-
-  const filteredTimings = showInactive 
-    ? timings 
-    : timings.filter(t => t.status === "Active");
-
-  console.log("Filtered timings:", filteredTimings);
 
   return (
     <Box
@@ -159,7 +181,10 @@ export default function TimingConfiguration() {
                   transition: "all 0.2s ease",
                   "&:hover": { transform: "translateY(-1px)", bgcolor: showInactive ? undefined : "#e2e5ec" }
                 }}
-                onClick={() => setShowInactive(!showInactive)}
+                onClick={() => {
+                  setPage(1);
+                  setShowInactive(!showInactive);
+                }}
               >
                 Inactive
               </Button>
@@ -184,6 +209,8 @@ export default function TimingConfiguration() {
             </Box>
           </Box>
 
+          {actionError && !openDialog && <Alert severity="error" sx={{ mb: 2 }}>{actionError}</Alert>}
+          {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
           {loading ? (
             <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
               <CircularProgress size={26} sx={{ color: "#06b6d4" }} />
@@ -200,8 +227,8 @@ export default function TimingConfiguration() {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {filteredTimings.length > 0 ? (
-                  filteredTimings.map((row, index) => (
+                {timings.length > 0 ? (
+                  timings.map((row, index) => (
                     <TableRow
                       key={row._id}
                       sx={{
@@ -228,6 +255,18 @@ export default function TimingConfiguration() {
                           <Switch 
                             checked={row.status === "Active"}
                             size="small"
+                            onChange={async (event) => {
+                              try {
+                                await dispatch(updateAcademicRecord({
+                                  module: "timing",
+                                  id: row._id,
+                                  payload: { status: event.target.checked ? "Active" : "Inactive" },
+                                })).unwrap();
+                                dispatch(fetchAcademicModule({ module: "timing", page, limit: 10, includeInactive: showInactive }));
+                              } catch (requestError) {
+                                setActionError(typeof requestError === "string" ? requestError : "Unable to update timing status");
+                              }
+                            }}
                             sx={{ 
                               "& .MuiSwitch-switchBase.Mui-checked": { color: "#14b8a6" },
                               "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track": { bgcolor: "#14b8a6" },
@@ -297,6 +336,17 @@ export default function TimingConfiguration() {
               </TableBody>
             </Table>
           )}
+          {pagination.totalPages > 1 && (
+            <Box sx={{ display: "flex", justifyContent: "center", mt: 2 }}>
+              <Pagination
+                page={Math.min(page, pagination.totalPages)}
+                count={pagination.totalPages}
+                onChange={(_, nextPage) => setPage(nextPage)}
+                color="primary"
+                size="small"
+              />
+            </Box>
+          )}
         </CardContent>
       </Card>
 
@@ -318,6 +368,7 @@ export default function TimingConfiguration() {
           </IconButton>
         </DialogTitle>
         <DialogContent sx={{ pt: 2 }}>
+          {actionError && <Alert severity="error" sx={{ mb: 2 }}>{actionError}</Alert>}
           <Grid container spacing={2}>
             <Grid item xs={12}>
               <TextField

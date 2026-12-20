@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import PropTypes from "prop-types";
 import {
   Alert,
   Box,
@@ -85,9 +86,15 @@ const getDefaultRange = () => {
   const end = new Date();
   const start = new Date();
   start.setDate(start.getDate() - 29);
+  const toLocalDate = (date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  };
   return {
-    startDate: start.toISOString().split("T")[0],
-    endDate: end.toISOString().split("T")[0],
+    startDate: toLocalDate(start),
+    endDate: toLocalDate(end),
   };
 };
 
@@ -114,6 +121,10 @@ function EmptyTableState({ colSpan }) {
     </TableRow>
   );
 }
+
+EmptyTableState.propTypes = {
+  colSpan: PropTypes.number.isRequired,
+};
 
 const UI_ACCENT = "#f26522";
 const UPGRADE_SX = {
@@ -168,10 +179,15 @@ export default function CampusFeedEngagement() {
 
   const [contribSort, setContribSort] = useState({ key: "posts", dir: "desc" });
   const [audienceSortDir, setAudienceSortDir] = useState("desc");
+  const invalidDateRange = !startDate || !endDate || startDate > endDate;
+  const dateRangeError = !startDate || !endDate
+    ? "Choose both a start date and an end date."
+    : "Start date must be on or before end date.";
 
   useEffect(() => {
+    if (!startDate || !endDate || invalidDateRange) return;
     dispatch(fetchCampusFeedEngagement({ startDate, endDate }));
-  }, [dispatch, startDate, endDate]);
+  }, [dispatch, startDate, endDate, invalidDateRange]);
 
   const sortedContributors = useMemo(() => {
     const list = [...(contributorActivity || [])];
@@ -201,6 +217,14 @@ export default function CampusFeedEngagement() {
 
   const hasExportData =
     (summary?.posts || 0) > 0 || (contributorActivity?.length || 0) > 0;
+  const handleStartDateChange = (value) => {
+    setStartDate(value);
+    if (endDate && value > endDate) setEndDate(value);
+  };
+  const handleEndDateChange = (value) => {
+    setEndDate(value);
+    if (startDate && value < startDate) setStartDate(value);
+  };
 
   return (
     <Box
@@ -248,7 +272,8 @@ export default function CampusFeedEngagement() {
                 <input
                   type="date"
                   value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
+                  max={endDate || undefined}
+                  onChange={(e) => handleStartDateChange(e.target.value)}
                   style={{
                     border: "none",
                     outline: "none",
@@ -263,7 +288,8 @@ export default function CampusFeedEngagement() {
                 <input
                   type="date"
                   value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
+                  min={startDate || undefined}
+                  onChange={(e) => handleEndDateChange(e.target.value)}
                   style={{
                     border: "none",
                     outline: "none",
@@ -278,7 +304,7 @@ export default function CampusFeedEngagement() {
               <Button
                 variant="outlined"
                 size="small"
-                disabled={exporting || !hasExportData}
+                disabled={exporting || !hasExportData || invalidDateRange}
                 startIcon={
                   exporting ? (
                     <CircularProgress size={14} color="inherit" />
@@ -295,6 +321,11 @@ export default function CampusFeedEngagement() {
               </Button>
             </Stack>
           </Stack>
+          {invalidDateRange && (
+            <Alert severity="warning" sx={{ mb: 2, py: 0 }}>
+              {dateRangeError}
+            </Alert>
+          )}
 
           {/* KPI Summary Cards */}
           <Box

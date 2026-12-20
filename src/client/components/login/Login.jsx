@@ -41,7 +41,7 @@ const SCHOOL_BRAND = {
   nameHindi: "अमेरिकन पब्लिक स्कूल",
   address: "Paibigha Kodihara Road, Pai Bigha, Bihar 804424",
   plusCode: "3W39+86R",
-  phoneDisplay: "093089 40377",
+  phoneDisplay: "93089 40377",
   phoneLink: "tel:+919308940377",
   opens: "Opens 7:15 AM",
 };

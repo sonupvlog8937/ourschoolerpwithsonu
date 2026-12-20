@@ -153,6 +153,71 @@ export const fetchActiveTimetable = createAsyncThunk(
   }
 );
 
+export const fetchStudentTimetableOptions = createAsyncThunk(
+  "timetable/fetchStudentTimetableOptions",
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await axios.get(`${baseUrl}/student-timetable/options`, config());
+      return response.data.data;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || "Unable to load student timetable options");
+    }
+  }
+);
+
+export const fetchStudentTimetable = createAsyncThunk(
+  "timetable/fetchStudentTimetable",
+  async ({ classId, sectionId }, { rejectWithValue }) => {
+    try {
+      const response = await axios.get(`${baseUrl}/student-timetable/${classId}`, {
+        ...config(),
+        params: sectionId ? { sectionId } : undefined,
+      });
+      return response.data.data;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || "Unable to load student timetable");
+    }
+  }
+);
+
+export const fetchTeacherTimetable = createAsyncThunk(
+  "timetable/fetchTeacherTimetable",
+  async (teacherId, { rejectWithValue }) => {
+    try {
+      const response = await axios.get(`${baseUrl}/student-timetable/teachers/${teacherId}`, config());
+      return response.data.data;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || "Unable to load teacher timetable");
+    }
+  }
+);
+
+export const saveStudentTimetableSlot = createAsyncThunk(
+  "timetable/saveStudentTimetableSlot",
+  async ({ id, data }, { rejectWithValue }) => {
+    try {
+      const response = id
+        ? await axios.put(`${baseUrl}/student-timetable/slots/${id}`, data, config())
+        : await axios.post(`${baseUrl}/student-timetable/slots`, data, config());
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || "Unable to save timetable entry");
+    }
+  }
+);
+
+export const deleteStudentTimetableSlot = createAsyncThunk(
+  "timetable/deleteStudentTimetableSlot",
+  async (id, { rejectWithValue }) => {
+    try {
+      await axios.delete(`${baseUrl}/student-timetable/slots/${id}`, config());
+      return id;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || "Unable to remove timetable entry");
+    }
+  }
+);
+
 export const createTimetable = createAsyncThunk("timetable/create", async ({ resource, data }, { rejectWithValue }) => {
   try {
     const response = await axios.post(`${baseUrl}/timetable-resource/${resource}`, data, config());
@@ -195,6 +260,13 @@ const slice = createSlice({
     },
     activeTimetable: null,
     activeTimetableLoading: false,
+    studentTimetableOptions: { classSections: [], periods: [], subjects: [], teachers: [], days: [] },
+    studentSchedule: null,
+    teacherSchedule: null,
+    studentTimetableOptionsLoading: false,
+    studentScheduleLoading: false,
+    teacherScheduleLoading: false,
+    studentTimetableSaving: false,
     optionsLoading: false,
     loading: false,
     saving: false,
@@ -287,6 +359,77 @@ const slice = createSlice({
       })
       .addCase(fetchActiveTimetable.rejected, (state, action) => {
         state.activeTimetableLoading = false;
+        state.error = action.payload;
+      })
+      .addCase(fetchStudentTimetableOptions.pending, (state) => {
+        state.studentTimetableOptionsLoading = true;
+        state.error = null;
+      })
+      .addCase(fetchStudentTimetableOptions.fulfilled, (state, action) => {
+        state.studentTimetableOptionsLoading = false;
+        state.studentTimetableOptions = action.payload;
+      })
+      .addCase(fetchStudentTimetableOptions.rejected, (state, action) => {
+        state.studentTimetableOptionsLoading = false;
+        state.error = action.payload;
+      })
+      .addCase(fetchStudentTimetable.pending, (state) => {
+        state.studentScheduleLoading = true;
+        state.studentSchedule = null;
+        state.error = null;
+        state.success = null;
+      })
+      .addCase(fetchStudentTimetable.fulfilled, (state, action) => {
+        state.studentScheduleLoading = false;
+        state.studentSchedule = action.payload;
+      })
+      .addCase(fetchStudentTimetable.rejected, (state, action) => {
+        state.studentScheduleLoading = false;
+        state.error = action.payload;
+      })
+      .addCase(fetchTeacherTimetable.pending, (state) => {
+        state.teacherScheduleLoading = true;
+        state.teacherSchedule = null;
+        state.error = null;
+      })
+      .addCase(fetchTeacherTimetable.fulfilled, (state, action) => {
+        state.teacherScheduleLoading = false;
+        state.teacherSchedule = action.payload;
+      })
+      .addCase(fetchTeacherTimetable.rejected, (state, action) => {
+        state.teacherScheduleLoading = false;
+        state.error = action.payload;
+      })
+      .addCase(saveStudentTimetableSlot.pending, (state) => {
+        state.studentTimetableSaving = true;
+        state.error = null;
+      })
+      .addCase(saveStudentTimetableSlot.fulfilled, (state, action) => {
+        state.studentTimetableSaving = false;
+        const slot = action.payload.data;
+        if (slot && state.studentSchedule) {
+          const index = state.studentSchedule.slots.findIndex((item) => item._id === slot._id);
+          if (index >= 0) state.studentSchedule.slots[index] = slot;
+          else state.studentSchedule.slots.push(slot);
+        }
+        state.success = action.payload.message;
+      })
+      .addCase(saveStudentTimetableSlot.rejected, (state, action) => {
+        state.studentTimetableSaving = false;
+        state.error = action.payload;
+      })
+      .addCase(deleteStudentTimetableSlot.fulfilled, (state, action) => {
+        state.studentTimetableSaving = false;
+        if (state.studentSchedule) {
+          state.studentSchedule.slots = state.studentSchedule.slots.filter((slot) => slot._id !== action.payload);
+        }
+      })
+      .addCase(deleteStudentTimetableSlot.pending, (state) => {
+        state.studentTimetableSaving = true;
+        state.error = null;
+      })
+      .addCase(deleteStudentTimetableSlot.rejected, (state, action) => {
+        state.studentTimetableSaving = false;
         state.error = action.payload;
       })
       .addCase(createTimetable.pending, (state) => {

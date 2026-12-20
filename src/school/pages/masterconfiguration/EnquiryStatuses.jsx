@@ -6,8 +6,8 @@ const config = {
   defaultKey: "isDefault",
   fields: [
     field("name", "Name", { required: true }),
-    field("order", "Order"),
-    field("colour", "Colour"),
+    field("order", "Order", { type: "number", required: true }),
+    field("colour", "Colour", { placeholder: "e.g. #1890ff" }),
     field("isDefault", "Default", { boolean: true }),
     field("active", "Active", { boolean: true }),
   ],

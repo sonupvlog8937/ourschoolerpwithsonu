@@ -1,6 +1,15 @@
 import MasterConfiguration from "./MasterConfiguration";
-import { simple } from "./configHelpers";
+import { field } from "./configHelpers";
 
-const config = simple("RELIGION NAME", "Religion Name");
+const config = {
+  title: "RELIGION NAME",
+  fields: [
+    field("name", "Religion Name", { required: true }),
+    field("active", "Active", { boolean: true }),
+  ],
+  columns: [
+    field("name", "Religion Name"),
+  ],
+};
 
 export default function Religion() { return <MasterConfiguration fixedModule="religion" config={config} />; }

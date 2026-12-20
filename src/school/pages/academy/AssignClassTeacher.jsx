@@ -24,9 +24,11 @@ import {
   TableRow,
   TextField,
   Typography,
+  Pagination,
   Chip,
   Grow,
   Slide,
+  Stack,
   useMediaQuery,
   useTheme,
 } from "@mui/material";
@@ -54,8 +56,9 @@ export default function AssignClassTeacher() {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
 
-  const { modules, loading, error, dropdownData } = useSelector((state) => state.academicModule);
+  const { modules, modulePagination, loading, error, dropdownData } = useSelector((state) => state.academicModule);
   const classTeachers = modules["class-teacher"] || [];
+  const pagination = modulePagination["class-teacher"] || { page: 1, totalPages: 1, total: 0 };
   const classes = dropdownData.classes || [];
   const teachers = dropdownData.teachers || [];
   const sections = dropdownData.sections || [];
@@ -69,13 +72,15 @@ export default function AssignClassTeacher() {
     status: "Active",
   });
   const [showInactive, setShowInactive] = useState(false);
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
 
   useEffect(() => {
-    dispatch(fetchAcademicModule("class-teacher"));
+    dispatch(fetchAcademicModule({ module: "class-teacher", page, limit: pageSize, status: showInactive ? "all" : "Active" }));
     dispatch(fetchClassesForDropdown());
     dispatch(fetchTeachersForDropdown());
     dispatch(fetchSectionsForDropdown());
-  }, [dispatch]);
+  }, [dispatch, page, showInactive]);
 
   const handleOpenDialog = () => {
     setFormData({ class: "", sections: [], teacher: "", status: "Active" });
@@ -433,6 +438,15 @@ export default function AssignClassTeacher() {
               </Table>
             </Box>
           )}
+          <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 1.5 }}>
+            <Typography sx={{ fontSize: 11.5, color: "#64748b" }}>{pagination.total || 0} assignments</Typography>
+            <Pagination
+              size="small"
+              count={pagination.totalPages || 1}
+              page={pagination.page || page}
+              onChange={(_, value) => setPage(value)}
+            />
+          </Stack>
         </CardContent>
       </Card>
 

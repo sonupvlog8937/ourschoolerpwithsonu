@@ -22,6 +22,8 @@ const config = {
     field("minSupported", "Min"),
     field("latest", "Latest"),
     field("forceUpdate", "Force"),
+    field("title", "Title"),
+    field("downloadUrl", "Store URL"),
   ],
 };
 

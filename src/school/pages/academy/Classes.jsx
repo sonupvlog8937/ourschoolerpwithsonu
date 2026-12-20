@@ -43,6 +43,7 @@ export default function Classes() {
   const [subjects, setSubjects] = useState([]);
   const [loadingOptions, setLoadingOptions] = useState(true);
   const [showInactive, setShowInactive] = useState(false);
+  const [positionDrafts, setPositionDrafts] = useState({});
 
   const [formData, setFormData] = useState({
     sectionId: "",
@@ -56,6 +57,10 @@ export default function Classes() {
   useEffect(() => {
     loadInitialData();
   }, [dispatch]);
+
+  useEffect(() => {
+    setPositionDrafts(Object.fromEntries(classes.map((record) => [record._id, record.class_num || 0])));
+  }, [classes]);
 
   const loadInitialData = async () => {
     try {
@@ -116,11 +121,11 @@ export default function Classes() {
   const handleEdit = (record) => {
     setEditing(record._id);
     setFormData({
-      sectionId: record.section?._id || "",
+      sectionId: record.section?._id || record.section || "",
       className: record.class_text || "",
       position: record.class_num || 0,
-      subjects: record.asignSubTeach?.map(item => item.subject?._id || item.subject) || [],
-      additionalSubjects: record.additionalSubjects || [],
+      subjects: record.asignSubTeach?.map(item => String(item.subject?._id || item.subject || "")).filter(Boolean) || [],
+      additionalSubjects: (record.additionalSubjects || []).map((item) => String(item?._id || item || "")).filter(Boolean),
     });
   };
 
@@ -145,6 +150,23 @@ export default function Classes() {
       subjects: [],
       additionalSubjects: [],
     });
+  };
+
+  const savePositions = async () => {
+    try {
+      await Promise.all(
+        filteredClasses.map((record) =>
+          dispatch(updateAcademicRecord({
+            module: "classes",
+            id: record._id,
+            payload: { class_num: Number(positionDrafts[record._id] ?? record.class_num ?? 0) || 0 },
+          })).unwrap()
+        )
+      );
+      dispatch(fetchAcademicModule("classes"));
+    } catch (error) {
+      console.error("Error saving positions:", error);
+    }
   };
 
   const filteredClasses = showInactive ? classes : classes.filter(c => c.active !== false);
@@ -414,6 +436,7 @@ export default function Classes() {
                       size="small"
                       startIcon={<SaveOutlinedIcon sx={{ fontSize: 16 }} />}
                       variant="contained"
+                      onClick={savePositions}
                       sx={{
                         background: "linear-gradient(90deg,#6366f1,#8b5cf6)",
                         textTransform: "none",
@@ -503,14 +526,8 @@ export default function Classes() {
                               <TextField
                                 size="small"
                                 type="number"
-                                value={record.class_num || 0}
-                                onChange={(e) =>
-                                  dispatch(updateAcademicRecord({
-                                    module: "classes",
-                                    id: record._id,
-                                    payload: { class_num: Number(e.target.value) }
-                                  }))
-                                }
+                                value={positionDrafts[record._id] ?? record.class_num ?? 0}
+                                onChange={(e) => setPositionDrafts((current) => ({ ...current, [record._id]: e.target.value }))}
                                 sx={{ width: 60, "& .MuiOutlinedInput-root": { borderRadius: "2px" } }}
                                 inputProps={{ style: { padding: "4px 8px", fontSize: 11.5 } }}
                               />

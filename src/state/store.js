@@ -101,6 +101,7 @@ import activitySeatMatrixReducer from "./activitySeatMatrixSlice";
 import activityStudentRegistrationReducer from "./activityStudentRegistrationSlice";
 import activityStudentIdCardReducer from "./activityStudentIdCardSlice";
 import activityAchievementReducer from "./activityAchievementSlice";
+import homeworkReducer from "./homeworkSlice";
 
 export default configureStore({
     reducer: {
@@ -206,5 +207,6 @@ export default configureStore({
         activityStudentRegistration: activityStudentRegistrationReducer,
         activityStudentIdCard: activityStudentIdCardReducer,
         activityAchievement: activityAchievementReducer,
+        homework: homeworkReducer,
     }
 });

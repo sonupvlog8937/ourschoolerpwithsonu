@@ -28,7 +28,7 @@ import "./Navbar.css";
 
 const SCHOOL = {
   name: 'American Public School',
-  phoneDisplay: '093089 40377',
+  phoneDisplay: '93089 40377',
   phoneLink: 'tel:+919308940377',
 };
 const R = '4px'; // single small radius

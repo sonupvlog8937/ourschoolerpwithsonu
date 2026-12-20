@@ -6,6 +6,7 @@ import {
   Button,
   Card,
   CardContent,
+  LinearProgress,
   Skeleton,
   Stack,
   Table,
@@ -17,6 +18,7 @@ import {
   Typography,
   InputAdornment,
   IconButton,
+  Pagination,
 } from "@mui/material";
 import { keyframes } from "@mui/material/styles";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
@@ -36,15 +38,15 @@ import { fetchSchoolDashboard } from "../../../state/schoolDashboardsSlice";
 
 /* ---------- Animations ---------- */
 const fadeUp = keyframes`
-  from { opacity: 0; transform: translateY(14px); }
+  from { opacity: 0; transform: translateY(12px); }
   to   { opacity: 1; transform: translateY(0); }
 `;
 const rowIn = keyframes`
-  from { opacity: 0; transform: translateX(-10px); }
+  from { opacity: 0; transform: translateX(-8px); }
   to   { opacity: 1; transform: translateX(0); }
 `;
 const popIn = keyframes`
-  from { opacity: 0; transform: scale(.85); }
+  from { opacity: 0; transform: scale(.88); }
   to   { opacity: 1; transform: scale(1); }
 `;
 const floatA = keyframes`
@@ -70,7 +72,9 @@ const dotPulse = keyframes`
 
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
 const NO_MOTION = { "@media (prefers-reduced-motion: reduce)": { animation: "none" } };
-const enter = (ms = 0) => ({ animation: `${fadeUp} .55s ${EASE} ${ms}ms backwards`, ...NO_MOTION });
+const enter = (ms = 0) => ({ animation: `${fadeUp} .5s ${EASE} ${ms}ms backwards`, ...NO_MOTION });
+
+const R = "3px"; // one small corner radius for the whole page
 
 /* ---------- Colors ---------- */
 const STATUS = {
@@ -121,7 +125,7 @@ const formatTime = (dateString) => {
 };
 
 /* ---------- Count-up hook ---------- */
-function useCountUp(target, duration = 900, decimals = 0) {
+function useCountUp(target, duration = 800, decimals = 0) {
   const [val, setVal] = useState(0);
   useEffect(() => {
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -145,33 +149,33 @@ function useCountUp(target, duration = 900, decimals = 0) {
 
 /* ---------- Stat card ---------- */
 function StatCard({ label, value, decimals = 0, icon, from, to, delay = 0, loading }) {
-  const shown = useCountUp(Number(value) || 0, 900, decimals);
+  const shown = useCountUp(Number(value) || 0, 800, decimals);
   return (
     <Card
       sx={{
         ...enter(delay),
         position: "relative",
         overflow: "hidden",
-        borderRadius: "8px",
-        border: "1px solid rgba(148,163,184,.16)",
-        boxShadow: `0 4px 14px ${from}14`,
-        background: `linear-gradient(135deg, #ffffff 55%, ${from}12 100%)`,
-        transition: `transform .35s ${EASE}, box-shadow .35s ${EASE}`,
-        "&:hover": { transform: "translateY(-3px)", boxShadow: `0 14px 26px ${from}30` },
+        borderRadius: R,
+        border: "1px solid rgba(148,163,184,.18)",
+        boxShadow: `0 3px 10px ${from}14`,
+        background: `linear-gradient(135deg, #ffffff 55%, ${from}14 100%)`,
+        transition: `transform .3s ${EASE}, box-shadow .3s ${EASE}`,
+        "&:hover": { transform: "translateY(-3px)", boxShadow: `0 10px 22px ${from}30` },
       }}
     >
-      <Box sx={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 3.5, background: `linear-gradient(180deg, ${from}, ${to})` }} />
-      <CardContent sx={{ p: 1.75, pl: 2.25, "&:last-child": { pb: 1.75 } }}>
+      <Box sx={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 4, background: `linear-gradient(180deg, ${from}, ${to})` }} />
+      <CardContent sx={{ p: 1.5, pl: 2.25, "&:last-child": { pb: 1.5 } }}>
         <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1}>
           <Box sx={{ minWidth: 0 }}>
-            <Typography sx={{ fontSize: 11, fontWeight: 600, color: "#64748b", whiteSpace: "nowrap" }}>{label}</Typography>
+            <Typography sx={{ fontSize: 10.5, fontWeight: 600, color: "#64748b", whiteSpace: "nowrap" }}>{label}</Typography>
             {loading ? (
-              <Skeleton width={44} height={30} animation="wave" />
+              <Skeleton width={44} height={28} animation="wave" />
             ) : (
               <Typography
                 sx={{
-                  mt: 0.25,
-                  fontSize: 22,
+                  mt: 0.2,
+                  fontSize: 20,
                   fontWeight: 800,
                   lineHeight: 1.25,
                   background: `linear-gradient(135deg, ${from}, ${to})`,
@@ -186,14 +190,14 @@ function StatCard({ label, value, decimals = 0, icon, from, to, delay = 0, loadi
           <Box
             sx={{
               flexShrink: 0,
-              width: 36,
-              height: 36,
-              borderRadius: "7px",
+              width: 32,
+              height: 32,
+              borderRadius: R,
               display: "grid",
               placeItems: "center",
               color: "#fff",
               background: `linear-gradient(135deg, ${from}, ${to})`,
-              boxShadow: `0 6px 14px ${from}55`,
+              boxShadow: `0 4px 10px ${from}55`,
               transition: `transform .4s ${EASE}`,
               ".MuiCard-root:hover &": { transform: "rotate(-8deg) scale(1.1)" },
             }}
@@ -206,16 +210,48 @@ function StatCard({ label, value, decimals = 0, icon, from, to, delay = 0, loadi
   );
 }
 
+// Small rounded-rectangle tag used all over the table
+const tagSx = (color, bg, extra = {}) => ({
+  display: "inline-flex",
+  alignItems: "center",
+  gap: 0.5,
+  px: 0.9,
+  py: 0.2,
+  borderRadius: "2px",
+  fontSize: 10.5,
+  fontWeight: 700,
+  color,
+  bgcolor: bg,
+  border: `1px solid ${color}22`,
+  whiteSpace: "nowrap",
+  ...extra,
+});
+
 export default function ChatDashboard() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { data, loading, error } = useSelector((state) => state.schoolDashboards["chat"]) || {};
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
+
+  // wait until the user stops typing before asking the server (smoother, fewer requests)
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedSearch(search), 350);
+    return () => clearTimeout(t);
+  }, [search]);
 
   useEffect(() => {
-    dispatch(fetchSchoolDashboard("chat"));
-  }, [dispatch]);
+    dispatch(fetchSchoolDashboard({
+      type: "chat",
+      page,
+      limit: pageSize,
+      status: statusFilter,
+      search: debouncedSearch,
+    }));
+  }, [dispatch, page, statusFilter, debouncedSearch]);
 
   const tickets = useMemo(() => (data && data.tickets) || [], [data]);
   const isInitialLoading = Boolean(loading && !data);
@@ -235,12 +271,13 @@ export default function ChatDashboard() {
   }, [tickets, search, statusFilter]);
 
   const statusCounts = useMemo(() => {
+    if (data?.statusCounts) return data.statusCounts;
     const counts = {};
     tickets.forEach((t) => {
       if (t.status) counts[t.status] = (counts[t.status] || 0) + 1;
     });
     return counts;
-  }, [tickets]);
+  }, [tickets, data]);
 
   const statusList = useMemo(() => ["All", ...Object.keys(statusCounts)], [statusCounts]);
 
@@ -248,41 +285,56 @@ export default function ChatDashboard() {
     const rated = tickets.filter((t) => Number(t.rating) > 0);
     const avg = rated.length ? rated.reduce((sum, t) => sum + Number(t.rating), 0) / rated.length : 0;
     return {
-      total: tickets.length,
-      open: statusCounts["Open"] || 0,
-      inProgress: statusCounts["In Progress"] || 0,
-      resolved: statusCounts["Resolved"] || 0,
+      total: data?.total ?? tickets.length,
+      open: data?.open ?? statusCounts["Open"] ?? 0,
+      inProgress: data?.inProgress ?? statusCounts["In Progress"] ?? 0,
+      resolved: data?.resolved ?? statusCounts["Resolved"] ?? 0,
       avgRating: avg,
-      reopened: tickets.filter((t) => t.reopened).length,
+      reopened: data?.reopened ?? tickets.filter((t) => t.reopened).length,
     };
-  }, [tickets, statusCounts]);
+  }, [tickets, statusCounts, data]);
 
   const hasActiveFilter = Boolean(search) || statusFilter !== "All";
   const clearFilters = () => {
     setSearch("");
+    setDebouncedSearch("");
     setStatusFilter("All");
+    setPage(1);
   };
+
+  const refresh = () =>
+    dispatch(fetchSchoolDashboard({ type: "chat", page, limit: pageSize, status: statusFilter, search: debouncedSearch }));
 
   const glassBtn = {
     color: "#fff",
     textTransform: "none",
     fontSize: 11.5,
     fontWeight: 600,
-    borderRadius: "6px",
+    borderRadius: R,
     px: 1.5,
     bgcolor: "rgba(255,255,255,.16)",
     backdropFilter: "blur(6px)",
     border: "1px solid rgba(255,255,255,.28)",
-    transition: `all .3s ${EASE}`,
+    transition: `all .25s ${EASE}`,
     "&:hover": { bgcolor: "rgba(255,255,255,.28)", transform: "translateY(-1px)" },
     "&.Mui-disabled": { color: "rgba(255,255,255,.7)" },
+  };
+
+  const headCellSx = {
+    background: "linear-gradient(90deg,#4f46e5,#7c3aed 45%,#db2777)",
+    fontWeight: 700,
+    fontSize: 11,
+    color: "#fff",
+    borderBottom: "none",
+    whiteSpace: "nowrap",
+    py: 0.9,
   };
 
   return (
     <Box
       sx={{
         minHeight: "100vh",
-        p: { xs: 1.5, md: 3 },
+        p: { xs: 1.5, md: 2.5 },
         fontSize: 12,
         background:
           "radial-gradient(900px 500px at 0% 0%, #ede9fe 0%, transparent 60%), radial-gradient(800px 500px at 100% 10%, #cffafe 0%, transparent 55%), radial-gradient(900px 600px at 50% 100%, #fce7f3 0%, transparent 60%), #f8fafc",
@@ -292,24 +344,24 @@ export default function ChatDashboard() {
       <Card
         sx={{
           ...enter(0),
-          mb: 2.5,
+          mb: 2,
           position: "relative",
           overflow: "hidden",
           color: "#fff",
-          borderRadius: "10px",
+          borderRadius: R,
           border: "none",
           background: "linear-gradient(120deg, #4f46e5 0%, #7c3aed 40%, #db2777 75%, #f97316 100%)",
           backgroundSize: "220% 220%",
-          animation: `${gradientShift} 14s ease-in-out infinite, ${fadeUp} .55s ${EASE} backwards`,
-          boxShadow: "0 16px 36px rgba(99,102,241,.28)",
+          animation: `${gradientShift} 14s ease-in-out infinite, ${fadeUp} .5s ${EASE} backwards`,
+          boxShadow: "0 10px 24px rgba(99,102,241,.28)",
           "@media (prefers-reduced-motion: reduce)": { animation: "none" },
         }}
       >
         <Box
           sx={{
             position: "absolute",
-            width: 220,
-            height: 220,
+            width: 200,
+            height: 200,
             top: -90,
             right: -40,
             borderRadius: "50%",
@@ -322,8 +374,8 @@ export default function ChatDashboard() {
         <Box
           sx={{
             position: "absolute",
-            width: 180,
-            height: 180,
+            width: 170,
+            height: 170,
             bottom: -90,
             left: "35%",
             borderRadius: "50%",
@@ -333,22 +385,22 @@ export default function ChatDashboard() {
             ...NO_MOTION,
           }}
         />
-        <CardContent sx={{ position: "relative", p: { xs: 2, md: 2.5 }, "&:last-child": { pb: { xs: 2, md: 2.5 } } }}>
+        <CardContent sx={{ position: "relative", p: { xs: 2, md: 2.25 }, "&:last-child": { pb: { xs: 2, md: 2.25 } } }}>
           <Stack direction="row" justifyContent="space-between" alignItems="center" gap={2} flexWrap="wrap">
             <Box>
               <Button
                 startIcon={<ArrowBackIcon sx={{ fontSize: 14, transition: `transform .3s ${EASE}` }} />}
                 onClick={() => navigate("/school")}
-                sx={{ ...glassBtn, mb: 1.25, py: 0.3, fontSize: 11, "&:hover .MuiSvgIcon-root": { transform: "translateX(-3px)" } }}
+                sx={{ ...glassBtn, mb: 1, py: 0.25, fontSize: 11, "&:hover .MuiSvgIcon-root": { transform: "translateX(-3px)" } }}
               >
                 Back to dashboard
               </Button>
               <Stack direction="row" alignItems="center" gap={1.25}>
                 <Box
                   sx={{
-                    width: 38,
-                    height: 38,
-                    borderRadius: "8px",
+                    width: 34,
+                    height: 34,
+                    borderRadius: R,
                     display: "grid",
                     placeItems: "center",
                     bgcolor: "rgba(255,255,255,.2)",
@@ -357,11 +409,11 @@ export default function ChatDashboard() {
                     ...NO_MOTION,
                   }}
                 >
-                  <ChatBubbleOutlineIcon sx={{ fontSize: 20 }} />
+                  <ChatBubbleOutlineIcon sx={{ fontSize: 19 }} />
                 </Box>
                 <Box>
-                  <Typography sx={{ fontWeight: 800, fontSize: { xs: 17, md: 20 }, lineHeight: 1.2 }}>Chat analytics dashboard</Typography>
-                  <Typography sx={{ mt: 0.25, fontSize: 11.5, color: "rgba(255,255,255,.85)" }}>
+                  <Typography sx={{ fontWeight: 800, fontSize: { xs: 16, md: 18 }, lineHeight: 1.2 }}>Chat analytics dashboard</Typography>
+                  <Typography sx={{ mt: 0.2, fontSize: 11, color: "rgba(255,255,255,.88)" }}>
                     Monitor chat activity, staff performance, and student interactions
                   </Typography>
                 </Box>
@@ -370,17 +422,17 @@ export default function ChatDashboard() {
             <Button
               size="small"
               disabled={loading}
-              startIcon={<RefreshIcon sx={{ fontSize: 16, animation: loading ? `${spin} .9s linear infinite` : "none" }} />}
-              onClick={() => dispatch(fetchSchoolDashboard("chat"))}
+              startIcon={<RefreshIcon sx={{ fontSize: 15, animation: loading ? `${spin} .9s linear infinite` : "none" }} />}
+              onClick={refresh}
               sx={{
                 ...glassBtn,
                 bgcolor: "#fff",
                 color: "#4f46e5",
                 fontWeight: 700,
-                py: 0.6,
+                py: 0.55,
                 border: "none",
-                boxShadow: "0 6px 16px rgba(15,23,42,.18)",
-                "&:hover": { bgcolor: "#f5f3ff", transform: "translateY(-2px)", boxShadow: "0 10px 22px rgba(15,23,42,.24)" },
+                boxShadow: "0 4px 12px rgba(15,23,42,.18)",
+                "&:hover": { bgcolor: "#f5f3ff", transform: "translateY(-2px)", boxShadow: "0 8px 18px rgba(15,23,42,.24)" },
                 "&.Mui-disabled": { bgcolor: "rgba(255,255,255,.85)", color: "#818cf8" },
               }}
             >
@@ -390,16 +442,29 @@ export default function ChatDashboard() {
         </CardContent>
       </Card>
 
+      {/* thin progress bar while data reloads (search / filter / page / refresh) */}
+      <Box sx={{ height: 3, mb: 1.5, mt: -1, overflow: "hidden", borderRadius: "2px" }}>
+        {loading && data ? (
+          <LinearProgress
+            sx={{
+              height: 3,
+              bgcolor: "#e0e7ff",
+              "& .MuiLinearProgress-bar": { background: "linear-gradient(90deg,#4f46e5,#db2777,#f97316)" },
+            }}
+          />
+        ) : null}
+      </Box>
+
       {error && (
         <Box
           sx={{
-            mb: 2,
-            px: 2,
-            py: 1,
-            borderRadius: "8px",
+            mb: 1.5,
+            px: 1.5,
+            py: 0.9,
+            borderRadius: R,
             bgcolor: "#fff1f2",
             color: "#be123c",
-            border: "1px solid #fecdd3",
+            borderLeft: "3px solid #e11d48",
             fontSize: 12,
             fontWeight: 500,
             animation: `${fadeUp} .4s ${EASE}`,
@@ -414,61 +479,63 @@ export default function ChatDashboard() {
       <Box
         sx={{
           display: "grid",
-          gap: 1.5,
-          mb: 2.5,
+          gap: 1.25,
+          mb: 2,
           gridTemplateColumns: { xs: "repeat(2, 1fr)", md: "repeat(3, 1fr)", lg: "repeat(6, 1fr)" },
         }}
       >
-        <StatCard label="Total chats" value={stats.total} icon={<ChatBubbleOutlineIcon sx={{ fontSize: 18 }} />} from="#6366f1" to="#8b5cf6" delay={80} loading={isInitialLoading} />
-        <StatCard label="Open" value={stats.open} icon={<ErrorOutlineIcon sx={{ fontSize: 18 }} />} from="#f59e0b" to="#f97316" delay={130} loading={isInitialLoading} />
-        <StatCard label="In progress" value={stats.inProgress} icon={<HourglassEmptyIcon sx={{ fontSize: 18 }} />} from="#0ea5e9" to="#2563eb" delay={180} loading={isInitialLoading} />
-        <StatCard label="Resolved" value={stats.resolved} icon={<CheckCircleOutlineIcon sx={{ fontSize: 18 }} />} from="#10b981" to="#14b8a6" delay={230} loading={isInitialLoading} />
-        <StatCard label="Avg. rating" value={stats.avgRating} decimals={1} icon={<StarIcon sx={{ fontSize: 18 }} />} from="#ec4899" to="#f43f5e" delay={280} loading={isInitialLoading} />
-        <StatCard label="Reopened" value={stats.reopened} icon={<ReplayIcon sx={{ fontSize: 18 }} />} from="#8b5cf6" to="#d946ef" delay={330} loading={isInitialLoading} />
+        <StatCard label="Total chats" value={stats.total} icon={<ChatBubbleOutlineIcon sx={{ fontSize: 17 }} />} from="#6366f1" to="#8b5cf6" delay={60} loading={isInitialLoading} />
+        <StatCard label="Open" value={stats.open} icon={<ErrorOutlineIcon sx={{ fontSize: 17 }} />} from="#f59e0b" to="#f97316" delay={110} loading={isInitialLoading} />
+        <StatCard label="In progress" value={stats.inProgress} icon={<HourglassEmptyIcon sx={{ fontSize: 17 }} />} from="#0ea5e9" to="#2563eb" delay={160} loading={isInitialLoading} />
+        <StatCard label="Resolved" value={stats.resolved} icon={<CheckCircleOutlineIcon sx={{ fontSize: 17 }} />} from="#10b981" to="#14b8a6" delay={210} loading={isInitialLoading} />
+        <StatCard label="Avg. rating" value={stats.avgRating} decimals={1} icon={<StarIcon sx={{ fontSize: 17 }} />} from="#ec4899" to="#f43f5e" delay={260} loading={isInitialLoading} />
+        <StatCard label="Reopened" value={stats.reopened} icon={<ReplayIcon sx={{ fontSize: 17 }} />} from="#8b5cf6" to="#d946ef" delay={310} loading={isInitialLoading} />
       </Box>
 
       {/* ---------- Recent chats ---------- */}
       <Card
         sx={{
-          ...enter(380),
+          ...enter(360),
           overflow: "hidden",
-          borderRadius: "10px",
-          border: "1px solid rgba(148,163,184,.18)",
-          boxShadow: "0 10px 30px rgba(79,70,229,.08)",
-          bgcolor: "rgba(255,255,255,.92)",
+          borderRadius: R,
+          border: "1px solid rgba(148,163,184,.2)",
+          borderTop: "3px solid #7c3aed",
+          boxShadow: "0 6px 20px rgba(79,70,229,.08)",
+          bgcolor: "rgba(255,255,255,.94)",
           backdropFilter: "blur(8px)",
         }}
       >
         <CardContent sx={{ p: { xs: 1.5, md: 2 }, "&:last-child": { pb: { xs: 1.5, md: 2 } } }}>
           {/* Toolbar */}
-          <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1.5} flexWrap="wrap" mb={1.5}>
+          <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1.5} flexWrap="wrap" mb={1.25}>
             <Stack direction="row" alignItems="center" gap={1}>
               <Box
                 sx={{
-                  width: 28,
-                  height: 28,
-                  borderRadius: "6px",
+                  width: 24,
+                  height: 24,
+                  borderRadius: R,
                   display: "grid",
                   placeItems: "center",
                   color: "#fff",
                   background: "linear-gradient(135deg, #6366f1, #ec4899)",
-                  boxShadow: "0 4px 10px rgba(99,102,241,.35)",
+                  boxShadow: "0 3px 8px rgba(99,102,241,.35)",
                 }}
               >
-                <ChatBubbleOutlineIcon sx={{ fontSize: 15 }} />
+                <ChatBubbleOutlineIcon sx={{ fontSize: 14 }} />
               </Box>
-              <Typography sx={{ fontWeight: 800, fontSize: 14, color: "#17233b" }}>Recent chats</Typography>
+              <Typography sx={{ fontWeight: 800, fontSize: 13, color: "#17233b" }}>Recent chats</Typography>
               <Box
                 key={filteredTickets.length}
                 sx={{
-                  px: 1,
-                  py: 0.15,
-                  borderRadius: "12px",
+                  px: 0.9,
+                  py: 0.1,
+                  borderRadius: "2px",
                   fontSize: 10.5,
                   fontWeight: 700,
                   color: "#4f46e5",
                   bgcolor: "#eef2ff",
-                  animation: `${popIn} .35s ${EASE}`,
+                  border: "1px solid #c7d2fe",
+                  animation: `${popIn} .3s ${EASE}`,
                   ...NO_MOTION,
                 }}
               >
@@ -481,17 +548,17 @@ export default function ChatDashboard() {
               size="small"
               placeholder="Search student, ticket, or subject"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => { setSearch(e.target.value); setPage(1); }}
               InputProps={{
                 startAdornment: (
                   <InputAdornment position="start">
-                    <SearchIcon sx={{ fontSize: 17, color: "#6366f1" }} />
+                    <SearchIcon sx={{ fontSize: 16, color: "#6366f1" }} />
                   </InputAdornment>
                 ),
                 endAdornment: search ? (
                   <InputAdornment position="end">
-                    <IconButton size="small" aria-label="Clear search" onClick={() => setSearch("")} sx={{ p: 0.25 }}>
-                      <CloseIcon sx={{ fontSize: 15 }} />
+                    <IconButton size="small" aria-label="Clear search" onClick={() => setSearch("")} sx={{ p: 0.25, borderRadius: R }}>
+                      <CloseIcon sx={{ fontSize: 14 }} />
                     </IconButton>
                   </InputAdornment>
                 ) : null,
@@ -499,16 +566,16 @@ export default function ChatDashboard() {
               sx={{
                 width: "100%",
                 maxWidth: 300,
-                transition: `max-width .45s ${EASE}`,
-                "&:focus-within": { maxWidth: 420 },
-                "& .MuiInputBase-input": { fontSize: 12 },
+                transition: `max-width .4s ${EASE}`,
+                "&:focus-within": { maxWidth: 400 },
+                "& .MuiInputBase-input": { fontSize: 12, py: "6.5px" },
                 "& .MuiOutlinedInput-root": {
-                  borderRadius: "6px",
+                  borderRadius: R,
                   bgcolor: "#f8fafc",
-                  transition: "background .3s ease, box-shadow .3s ease",
-                  "& fieldset": { borderColor: "#e2e8f0", transition: "border-color .3s ease" },
+                  transition: "background .25s ease, box-shadow .25s ease",
+                  "& fieldset": { borderColor: "#e2e8f0", transition: "border-color .25s ease" },
                   "&:hover fieldset": { borderColor: "#a5b4fc" },
-                  "&.Mui-focused": { bgcolor: "#fff", boxShadow: "0 0 0 3px rgba(99,102,241,.16)" },
+                  "&.Mui-focused": { bgcolor: "#fff", boxShadow: "0 0 0 3px rgba(99,102,241,.15)" },
                   "&.Mui-focused fieldset": { borderColor: "#6366f1", borderWidth: 1 },
                 },
               }}
@@ -516,35 +583,35 @@ export default function ChatDashboard() {
           </Stack>
 
           {/* Status filter chips */}
-          <Stack direction="row" gap={0.75} flexWrap="wrap" mb={1.75}>
+          <Stack direction="row" gap={0.75} flexWrap="wrap" mb={1.5} alignItems="center">
             {statusList.map((s) => {
               const active = statusFilter === s;
               const tone = s === "All" ? { color: "#4f46e5", bg: "#eef2ff" } : statusStyle(s);
-              const count = s === "All" ? tickets.length : statusCounts[s];
+              const count = s === "All" ? (data?.total ?? tickets.length) : (statusCounts[s] || 0);
               return (
                 <Box
                   key={s}
                   component="button"
                   type="button"
-                  onClick={() => setStatusFilter(s)}
+                  onClick={() => { setStatusFilter(s); setPage(1); }}
                   sx={{
                     display: "inline-flex",
                     alignItems: "center",
                     gap: 0.75,
-                    px: 1.25,
-                    py: 0.45,
+                    px: 1.1,
+                    py: 0.4,
                     fontFamily: "inherit",
                     fontSize: 11,
                     fontWeight: 700,
                     cursor: "pointer",
-                    borderRadius: "12px",
-                    border: `1px solid ${active ? tone.color : "transparent"}`,
+                    borderRadius: R,
+                    border: `1px solid ${active ? tone.color : `${tone.color}33`}`,
                     color: active ? "#fff" : tone.color,
                     bgcolor: active ? tone.color : tone.bg,
-                    boxShadow: active ? `0 6px 14px ${tone.color}55` : "none",
-                    transition: `all .3s ${EASE}`,
-                    "&:hover": { transform: "translateY(-1px)", boxShadow: `0 6px 14px ${tone.color}40` },
-                    "&:active": { transform: "scale(.96)" },
+                    boxShadow: active ? `0 4px 12px ${tone.color}55` : "none",
+                    transition: `all .25s ${EASE}`,
+                    "&:hover": { transform: "translateY(-1px)", boxShadow: `0 4px 12px ${tone.color}40` },
+                    "&:active": { transform: "scale(.97)" },
                     "&:focus-visible": { outline: `2px solid ${tone.color}`, outlineOffset: 2 },
                   }}
                 >
@@ -552,12 +619,12 @@ export default function ChatDashboard() {
                   <Box
                     component="span"
                     sx={{
-                      px: 0.7,
-                      borderRadius: "6px",
+                      px: 0.6,
+                      borderRadius: "2px",
                       fontSize: 10,
                       lineHeight: "16px",
-                      bgcolor: active ? "rgba(255,255,255,.28)" : "rgba(255,255,255,.75)",
-                      transition: "background .3s ease",
+                      bgcolor: active ? "rgba(255,255,255,.28)" : "rgba(255,255,255,.8)",
+                      transition: "background .25s ease",
                     }}
                   >
                     {count}
@@ -565,6 +632,20 @@ export default function ChatDashboard() {
                 </Box>
               );
             })}
+            {hasActiveFilter && (
+              <Button
+                size="small"
+                onClick={clearFilters}
+                startIcon={<CloseIcon sx={{ fontSize: 13 }} />}
+                sx={{
+                  textTransform: "none", fontSize: 11, fontWeight: 600, borderRadius: R, py: 0.3, px: 1,
+                  color: "#e11d48", border: "1px solid #fecdd3", bgcolor: "#fff",
+                  "&:hover": { bgcolor: "#fff1f2" },
+                }}
+              >
+                Clear
+              </Button>
+            )}
           </Stack>
 
           {/* Table */}
@@ -572,41 +653,19 @@ export default function ChatDashboard() {
             sx={{
               overflow: "auto",
               maxHeight: 560,
-              borderRadius: "8px",
+              borderRadius: R,
               border: "1px solid #eef2f7",
               "&::-webkit-scrollbar": { height: 8, width: 8 },
-              "&::-webkit-scrollbar-thumb": { background: "linear-gradient(135deg,#a5b4fc,#f9a8d4)", borderRadius: 4.5 },
+              "&::-webkit-scrollbar-thumb": { background: "linear-gradient(135deg,#a5b4fc,#f9a8d4)", borderRadius: "3px" },
               "&::-webkit-scrollbar-track": { background: "#f8fafc" },
             }}
           >
             <Table size="small" stickyHeader>
               <TableHead>
-                <TableRow
-                  sx={{
-                    "& th": {
-                      background: "linear-gradient(180deg, #f5f3ff, #eef2ff)",
-                      fontWeight: 700,
-                      fontSize: 11,
-                      color: "#4338ca",
-                      borderBottom: "2px solid #c7d2fe",
-                      whiteSpace: "nowrap",
-                      py: 1,
-                    },
-                  }}
-                >
-                  <TableCell>Ticket</TableCell>
-                  <TableCell>Subject</TableCell>
-                  <TableCell>Category</TableCell>
-                  <TableCell>Student</TableCell>
-                  <TableCell>Grade</TableCell>
-                  <TableCell>Section</TableCell>
-                  <TableCell>Assigned to</TableCell>
-                  <TableCell>Status</TableCell>
-                  <TableCell>Rating</TableCell>
-                  <TableCell>TAT</TableCell>
-                  <TableCell>Reopened</TableCell>
-                  <TableCell>Created</TableCell>
-                  <TableCell>Action</TableCell>
+                <TableRow>
+                  {["Ticket", "Subject", "Category", "Student", "Grade", "Section", "Assigned to", "Status", "Rating", "TAT", "Reopened", "Created", "Action"].map((h) => (
+                    <TableCell key={h} sx={headCellSx}>{h}</TableCell>
+                  ))}
                 </TableRow>
               </TableHead>
 
@@ -615,7 +674,7 @@ export default function ChatDashboard() {
                   Array.from({ length: 6 }).map((_, i) => (
                     <TableRow key={`sk-${i}`}>
                       <TableCell colSpan={13} sx={{ py: 1 }}>
-                        <Skeleton variant="rounded" height={22} animation="wave" />
+                        <Skeleton variant="rectangular" sx={{ borderRadius: R }} height={22} animation="wave" />
                       </TableCell>
                     </TableRow>
                   ))}
@@ -629,21 +688,19 @@ export default function ChatDashboard() {
                       <TableRow
                         key={ticket.id || `${ticket.ticketNumber}-${index}`}
                         sx={{
-                          animation: `${rowIn} .45s ${EASE} ${Math.min(index * 35, 450)}ms backwards`,
+                          animation: `${rowIn} .4s ${EASE} ${Math.min(index * 30, 400)}ms backwards`,
                           ...NO_MOTION,
-                          transition: "background .25s ease",
-                          "& td": { fontSize: 11.5, color: "#475569", borderBottom: "1px solid #f1f5f9", py: 0.9 },
+                          transition: "background .2s ease",
+                          "& td": { fontSize: 11.5, color: "#475569", borderBottom: "1px solid #f1f5f9", py: 0.8 },
+                          "&:nth-of-type(even)": { bgcolor: "#fafbff" },
                           "&:hover": { background: "linear-gradient(90deg, #eef2ff, #fdf4ff 60%, #fff)" },
-                          "& td:first-of-type": { boxShadow: "inset 3px 0 0 transparent", transition: "box-shadow .25s ease" },
+                          "& td:first-of-type": { boxShadow: "inset 3px 0 0 transparent", transition: "box-shadow .2s ease" },
                           "&:hover td:first-of-type": { boxShadow: "inset 3px 0 0 #6366f1" },
                           "&:last-child td": { borderBottom: 0 },
                         }}
                       >
                         <TableCell>
-                          <Box
-                            component="span"
-                            sx={{ px: 0.9, py: 0.25, borderRadius: "4px", fontSize: 11, fontWeight: 700, color: "#4f46e5", bgcolor: "#eef2ff", whiteSpace: "nowrap" }}
-                          >
+                          <Box component="span" sx={tagSx("#4f46e5", "#eef2ff")}>
                             {ticket.ticketNumber || "-"}
                           </Box>
                         </TableCell>
@@ -654,7 +711,7 @@ export default function ChatDashboard() {
 
                         <TableCell>
                           {ticket.category ? (
-                            <Box component="span" sx={{ px: 1, py: 0.25, borderRadius: "12px", fontSize: 10.5, fontWeight: 600, color: cat.color, bgcolor: cat.bg, whiteSpace: "nowrap" }}>
+                            <Box component="span" sx={tagSx(cat.color, cat.bg, { fontWeight: 600 })}>
                               {ticket.category}
                             </Box>
                           ) : (
@@ -663,20 +720,20 @@ export default function ChatDashboard() {
                         </TableCell>
 
                         <TableCell>
-                          <Stack direction="row" alignItems="center" gap={1}>
+                          <Stack direction="row" alignItems="center" gap={0.9}>
                             <Box
                               sx={{
                                 width: 24,
                                 height: 24,
                                 flexShrink: 0,
-                                borderRadius: "50%",
+                                borderRadius: "2px",
                                 display: "grid",
                                 placeItems: "center",
                                 fontSize: 9.5,
                                 fontWeight: 700,
                                 color: "#fff",
                                 background: `linear-gradient(135deg, ${g1}, ${g2})`,
-                                boxShadow: `0 3px 8px ${g1}55`,
+                                boxShadow: `0 2px 6px ${g1}55`,
                               }}
                             >
                               {initialsOf(ticket.student)}
@@ -691,7 +748,7 @@ export default function ChatDashboard() {
 
                         <TableCell>
                           {ticket.section ? (
-                            <Box component="span" sx={{ px: 0.8, py: 0.2, borderRadius: "4px", fontSize: 10.5, fontWeight: 600, bgcolor: "#f1f5f9", color: "#475569" }}>
+                            <Box component="span" sx={tagSx("#475569", "#f1f5f9", { fontWeight: 600 })}>
                               {ticket.section}
                             </Box>
                           ) : (
@@ -703,22 +760,7 @@ export default function ChatDashboard() {
 
                         <TableCell>
                           {ticket.status ? (
-                            <Box
-                              component="span"
-                              sx={{
-                                display: "inline-flex",
-                                alignItems: "center",
-                                gap: 0.6,
-                                px: 1,
-                                py: 0.3,
-                                borderRadius: "12px",
-                                fontSize: 10.5,
-                                fontWeight: 700,
-                                color: st.color,
-                                bgcolor: st.bg,
-                                whiteSpace: "nowrap",
-                              }}
-                            >
+                            <Box component="span" sx={tagSx(st.color, st.bg, { gap: 0.6 })}>
                               <Box
                                 component="span"
                                 sx={{
@@ -739,7 +781,7 @@ export default function ChatDashboard() {
 
                         <TableCell>
                           {ticket.rating ? (
-                            <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.4, px: 0.9, py: 0.25, borderRadius: "12px", fontSize: 10.5, fontWeight: 700, color: "#b45309", bgcolor: "#fffbeb" }}>
+                            <Box component="span" sx={tagSx("#b45309", "#fffbeb", { gap: 0.4 })}>
                               <StarIcon sx={{ fontSize: 12, color: "#f59e0b" }} />
                               {ticket.rating}
                             </Box>
@@ -750,7 +792,7 @@ export default function ChatDashboard() {
 
                         <TableCell>
                           {ticket.tat ? (
-                            <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.4, px: 0.9, py: 0.25, borderRadius: "12px", fontSize: 10.5, fontWeight: 600, color: "#0e7490", bgcolor: "#ecfeff", whiteSpace: "nowrap" }}>
+                            <Box component="span" sx={tagSx("#0e7490", "#ecfeff", { gap: 0.4, fontWeight: 600 })}>
                               <AccessTimeIcon sx={{ fontSize: 12 }} />
                               {ticket.tat}
                             </Box>
@@ -761,7 +803,7 @@ export default function ChatDashboard() {
 
                         <TableCell>
                           {ticket.reopened ? (
-                            <Box component="span" sx={{ px: 0.9, py: 0.25, borderRadius: "12px", fontSize: 10.5, fontWeight: 700, color: "#be123c", bgcolor: "#fff1f2" }}>
+                            <Box component="span" sx={tagSx("#be123c", "#fff1f2")}>
                               Yes
                             </Box>
                           ) : (
@@ -783,21 +825,21 @@ export default function ChatDashboard() {
                             startIcon={<VisibilityOutlinedIcon sx={{ fontSize: 13 }} />}
                             sx={{
                               minWidth: 0,
-                              px: 1.25,
-                              py: 0.3,
+                              px: 1.1,
+                              py: 0.25,
                               fontSize: 10.5,
                               fontWeight: 700,
                               textTransform: "none",
                               color: "#fff",
-                              borderRadius: "5px",
+                              borderRadius: R,
                               background: "linear-gradient(135deg, #6366f1, #8b5cf6)",
-                              boxShadow: "0 4px 10px rgba(99,102,241,.3)",
-                              transition: `all .3s ${EASE}`,
+                              boxShadow: "0 3px 8px rgba(99,102,241,.3)",
+                              transition: `all .25s ${EASE}`,
                               "& .MuiButton-startIcon": { mr: 0.5, ml: 0 },
                               "&:hover": {
                                 background: "linear-gradient(135deg, #4f46e5, #db2777)",
                                 transform: "translateY(-1px)",
-                                boxShadow: "0 8px 16px rgba(124,58,237,.38)",
+                                boxShadow: "0 6px 14px rgba(124,58,237,.38)",
                               },
                               "&:active": { transform: "scale(.96)" },
                             }}
@@ -811,32 +853,32 @@ export default function ChatDashboard() {
 
                 {!isInitialLoading && filteredTickets.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={13} align="center" sx={{ py: 7, borderBottom: 0 }}>
-                      <Box sx={{ animation: `${popIn} .5s ${EASE}`, ...NO_MOTION }}>
+                    <TableCell colSpan={13} align="center" sx={{ py: 6, borderBottom: 0 }}>
+                      <Box sx={{ animation: `${popIn} .45s ${EASE}`, ...NO_MOTION }}>
                         <Box
                           sx={{
                             mx: "auto",
-                            mb: 1.5,
-                            width: 56,
-                            height: 56,
-                            borderRadius: "10px",
+                            mb: 1.25,
+                            width: 48,
+                            height: 48,
+                            borderRadius: R,
                             display: "grid",
                             placeItems: "center",
                             color: "#6366f1",
                             background: "linear-gradient(135deg, #eef2ff, #fce7f3)",
                           }}
                         >
-                          <InboxOutlinedIcon sx={{ fontSize: 28 }} />
+                          <InboxOutlinedIcon sx={{ fontSize: 26 }} />
                         </Box>
-                        <Typography sx={{ fontWeight: 700, fontSize: 13, color: "#334155" }}>No chats found</Typography>
-                        <Typography sx={{ mt: 0.25, fontSize: 11.5, color: "#94a3b8" }}>
+                        <Typography sx={{ fontWeight: 700, fontSize: 12.5, color: "#334155" }}>No chats found</Typography>
+                        <Typography sx={{ mt: 0.25, fontSize: 11, color: "#94a3b8" }}>
                           {hasActiveFilter ? "Try a different search or status." : "New chats will show up here."}
                         </Typography>
                         {hasActiveFilter && (
                           <Button
                             size="small"
                             onClick={clearFilters}
-                            sx={{ mt: 1.5, textTransform: "none", fontSize: 11.5, fontWeight: 700, color: "#4f46e5", borderRadius: "6px", bgcolor: "#eef2ff", px: 1.5, "&:hover": { bgcolor: "#e0e7ff" } }}
+                            sx={{ mt: 1.25, textTransform: "none", fontSize: 11.5, fontWeight: 700, color: "#4f46e5", borderRadius: R, bgcolor: "#eef2ff", px: 1.5, "&:hover": { bgcolor: "#e0e7ff" } }}
                           >
                             Clear filters
                           </Button>
@@ -848,6 +890,23 @@ export default function ChatDashboard() {
               </TableBody>
             </Table>
           </Box>
+
+          <Stack direction="row" justifyContent="space-between" alignItems="center" mt={1.5} flexWrap="wrap" gap={1}>
+            <Typography sx={{ fontSize: 11, color: "#64748b" }}>
+              Total <b style={{ color: "#4f46e5" }}>{data?.pagination?.total ?? filteredTickets.length}</b> chats
+            </Typography>
+            <Pagination
+              count={data?.pagination?.totalPages || 1}
+              page={data?.pagination?.page || page}
+              onChange={(_, nextPage) => setPage(nextPage)}
+              size="small"
+              shape="rounded"
+              sx={{
+                "& .MuiPaginationItem-root": { borderRadius: R, fontSize: 11.5, minWidth: 26, height: 26, transition: "all .2s ease" },
+                "& .Mui-selected": { background: "linear-gradient(90deg,#4f46e5,#7c3aed)", color: "#fff", "&:hover": { background: "linear-gradient(90deg,#4338ca,#6d28d9)" } },
+              }}
+            />
+          </Stack>
         </CardContent>
       </Card>
     </Box>

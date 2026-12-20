@@ -156,14 +156,18 @@ const ParticularStudent = lazy(() => import("./school/pages/communicate/Particul
 const ParticularStaff = lazy(() => import("./school/pages/communicate/ParticularStaff"));
 const ParticularNumberSms = lazy(() => import("./school/pages/communicate/ParticularNumberSms"));
 const ParticularEmail = lazy(() => import("./school/pages/communicate/ParticularEmail"));
+const CommunicationSmsTemplate = lazy(() => import("./school/pages/communicate/SmsTemplate"));
 const CommunicationHomework = lazy(() => import("./school/pages/communicate/Homework"));
+const CommunicationHomeworkForm = lazy(() => import("./school/pages/communicate/HomeworkForm"));
 const CommunicationHolidays = lazy(() => import("./school/pages/communicate/Holidays"));
 const CommunicationEvents = lazy(() => import("./school/pages/communicate/Events"));
+const CommunicationEventForm = lazy(() => import("./school/pages/communicate/EventForm"));
 const AcademicCalendar = lazy(() => import("./school/pages/communicate/AcademicCalendar"));
 const CommunicationBirthday = lazy(() => import("./school/pages/communicate/Birthday"));
 const CommunicationGallery = lazy(() => import("./school/pages/communicate/Gallery"));
 const HobbyGroupMembers = lazy(() => import("./school/pages/communicate/HobbyGroupMembers"));
 const CommunicationCircular = lazy(() => import("./school/pages/communicate/Circular"));
+const CommunicationCircularForm = lazy(() => import("./school/pages/communicate/CircularForm"));
 const CommunicationPopups = lazy(() => import("./school/pages/communicate/Popups"));
 const HomeContent = lazy(() => import("./school/pages/communicate/HomeContent"));
 const SmsStudentUsername = lazy(() => import("./school/pages/communicate/SmsStudentUsername"));
@@ -498,13 +502,19 @@ export default function AppRoutes() {
           <Route path="communicate/particular-staff" element={<ParticularStaff />} />
           <Route path="communicate/particular-number-sms" element={<ParticularNumberSms />} />
           <Route path="communicate/particular-email" element={<ParticularEmail />} />
+          <Route path="communicate/sms-templates" element={<CommunicationSmsTemplate />} />
+          <Route path="communicate/homework/new" element={<CommunicationHomeworkForm />} />
+          <Route path="communicate/homework/:homeworkId/edit" element={<CommunicationHomeworkForm />} />
           <Route path="communicate/homework" element={<CommunicationHomework />} />
           <Route path="communicate/holidays" element={<CommunicationHolidays />} />
+          <Route path="communicate/events/addevent" element={<CommunicationEventForm />} />
+          <Route path="communicate/events/:eventId/edit" element={<CommunicationEventForm />} />
           <Route path="communicate/events" element={<CommunicationEvents />} />
           <Route path="communicate/academic-calendar" element={<AcademicCalendar />} />
           <Route path="communicate/birthday" element={<CommunicationBirthday />} />
           <Route path="communicate/gallery" element={<CommunicationGallery />} />
           <Route path="communicate/hobby-group-members" element={<HobbyGroupMembers />} />
+          <Route path="communicate/circular/new/:audience" element={<CommunicationCircularForm />} />
           <Route path="communicate/circular" element={<CommunicationCircular />} />
           <Route path="communicate/popups" element={<CommunicationPopups />} />
           <Route path="communicate/home-content" element={<HomeContent />} />

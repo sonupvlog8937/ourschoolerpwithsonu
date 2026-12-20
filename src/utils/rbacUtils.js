@@ -2,14 +2,27 @@
 
 const ROUTE_MODULE_MAP = [
   { prefix: "/school/dashboard", moduleKey: "dashboards" },
+  { prefix: "/school/teacher-dashboard", moduleKey: "dashboards" },
+  { prefix: "/school/accountant-dashboard", moduleKey: "dashboards" },
   { prefix: "/school/master", moduleKey: "master_configuration" },
   { prefix: "/school/academics", moduleKey: "academics" },
+  { prefix: "/school/class-details", moduleKey: "academics" },
+  { prefix: "/school/class", moduleKey: "academics" },
+  { prefix: "/school/subject", moduleKey: "academics" },
   { prefix: "/school/communicate", moduleKey: "communicate" },
+  { prefix: "/school/notice", moduleKey: "communicate" },
+  { prefix: "/school/homework", moduleKey: "communicate" },
   { prefix: "/school/campus-feed", moduleKey: "campus_feed" },
   { prefix: "/school/student-profile", moduleKey: "student_profile" },
   { prefix: "/school/activity", moduleKey: "school_activity" },
+  { prefix: "/school/front-office", moduleKey: "school_activity" },
+  { prefix: "/school/student-info", moduleKey: "student_info" },
   { prefix: "/school/students", moduleKey: "student_info" },
+  { prefix: "/school/attendance-student", moduleKey: "student_info" },
   { prefix: "/school/attendance", moduleKey: "student_info" },
+  { prefix: "/school/teachers", moduleKey: "human_resource" },
+  { prefix: "/school/assign-period", moduleKey: "timetable" },
+  { prefix: "/school/periods", moduleKey: "timetable" },
   { prefix: "/school/leave/apply-staff", moduleKey: "leave" },
   { prefix: "/school/leave/staff", moduleKey: "leave" },
   { prefix: "/school/leave/type", moduleKey: "leave" },
@@ -18,6 +31,7 @@ const ROUTE_MODULE_MAP = [
   { prefix: "/school/fees", moduleKey: "student_fee" },
   { prefix: "/school/fee-collection", moduleKey: "student_fee" },
   { prefix: "/school/exam", moduleKey: "exam" },
+  { prefix: "/school/examinations", moduleKey: "exam" },
   { prefix: "/school/student-bank", moduleKey: "student_bank" },
   { prefix: "/school/accounts", moduleKey: "accounts" },
   { prefix: "/school/income", moduleKey: "accounts" },
@@ -82,79 +96,97 @@ const ROUTE_MODULE_MAP = [
 ];
 
 export function hasPermission(myPermissions, targetKey, action = "view") {
-  if (!myPermissions) return true; // Fallback before permissions finish loading
+  if (!myPermissions) return false;
   if (myPermissions.isSuperAdmin) return true;
   if (myPermissions.permissions?.[targetKey]?.[action]) return true;
   if (myPermissions.moduleActions?.[targetKey]?.[action]) return true;
   return false;
 }
 
+const hasSubmoduleViewPermission = (myPermissions, submoduleKey, moduleKey) => {
+  const submodulePermissions = myPermissions.permissions?.[submoduleKey];
+  if (submodulePermissions) return Boolean(submodulePermissions.view);
+  return submoduleKey === "communicate.sms_templates" && Boolean(myPermissions.moduleActions?.[moduleKey]?.view);
+};
+
 const ALWAYS_ALLOWED_ROUTES = new Set([
-  "/school",
   "/school/myprofile",
   "/school/profile",
-  "/teacher",
   "/teacher/details",
-  "/student",
+  "/student/myprofile",
   "/student/student-details",
   "/student/profile",
-  "/parent",
   "/parent/details",
-  "/accountant",
   "/accountant/details",
-  "/librarian",
   "/librarian/details",
-  "/receptionist",
   "/receptionist/details",
+  "/vice-admin/profile",
+]);
+
+const PORTAL_HOME_ROUTES = new Set([
+  "/school",
+  "/teacher",
+  "/student",
+  "/parent",
+  "/accountant",
+  "/librarian",
+  "/receptionist",
   "/vice-admin",
   "/vice-admin/dashboard",
-  "/vice-admin/profile",
-  "/super-admin",
-  "/super-admin/dashboard",
 ]);
 
 export function canAccessRoute(myPermissions, pathname = "", catalog = []) {
-  if (!myPermissions) return true;
+  const normalizedPath = String(pathname || "").replace(/\/+$/, "") || "/";
+  if (!myPermissions) return false;
   if (myPermissions.isSuperAdmin) return true;
   if (
-    pathname === "/school/students/online-admission" ||
-    pathname.startsWith("/school/students/online-admission/")
+    normalizedPath === "/school/students/online-admission" ||
+    normalizedPath.startsWith("/school/students/online-admission/")
   ) {
     return false;
   }
-  if (!pathname || ALWAYS_ALLOWED_ROUTES.has(pathname)) {
+  if (PORTAL_HOME_ROUTES.has(normalizedPath)) {
+    const hasViewPermission =
+      Object.values(myPermissions.permissions || {}).some((actions) => Boolean(actions?.view)) ||
+      Object.values(myPermissions.moduleActions || {}).some((actions) => Boolean(actions?.view));
+    return hasViewPermission;
+  }
+  if (!normalizedPath || ALWAYS_ALLOWED_ROUTES.has(normalizedPath)) {
     return true;
   }
 
   // Exact submodule route match first
   for (const mod of catalog) {
     for (const sub of mod.submodules || []) {
-      if (pathname === sub.route || pathname.startsWith(`${sub.route}/`)) {
-        return Boolean(myPermissions.permissions?.[sub.key]?.view);
+      if (normalizedPath === sub.route || normalizedPath.startsWith(`${sub.route}/`)) {
+        return hasSubmoduleViewPermission(myPermissions, sub.key, mod.moduleKey);
       }
     }
   }
 
   // Prefix-based module fallback
   for (const rule of ROUTE_MODULE_MAP) {
-    if (pathname === rule.prefix || pathname.startsWith(`${rule.prefix}/`)) {
+    if (normalizedPath === rule.prefix || normalizedPath.startsWith(`${rule.prefix}/`)) {
       return Boolean(myPermissions.moduleActions?.[rule.moduleKey]?.view);
     }
   }
 
-  return true;
+  return false;
 }
 
 export function filterNavItemsByPermissions(navItems, myPermissions, catalog = []) {
-  if (!myPermissions || myPermissions.isSuperAdmin) {
+  if (myPermissions?.isSuperAdmin) {
     return navItems;
+  }
+  if (!myPermissions) {
+    return navItems.filter((item) => item.link === "/logout");
   }
 
   // Build route -> submoduleKey lookup
-  const routeToKey = new Map();
+  const routeToSubmodule = new Map();
   for (const mod of catalog) {
     for (const sub of mod.submodules || []) {
-      routeToKey.set(sub.route, sub.key);
+      routeToSubmodule.set(sub.route, { key: sub.key, moduleKey: mod.moduleKey });
     }
   }
 
@@ -167,9 +199,9 @@ export function filterNavItemsByPermissions(navItems, myPermissions, catalog = [
 
       const visibleChildren = item.children.filter((child) => {
         if (child.superAdminOnly && !myPermissions?.isSuperAdmin) return false;
-        const subKey = routeToKey.get(child.link);
-        if (subKey) {
-          return Boolean(myPermissions.permissions?.[subKey]?.view);
+        const submodule = routeToSubmodule.get(child.link);
+        if (submodule) {
+          return hasSubmoduleViewPermission(myPermissions, submodule.key, submodule.moduleKey);
         }
         return canAccessRoute(myPermissions, child.link, catalog);
       });

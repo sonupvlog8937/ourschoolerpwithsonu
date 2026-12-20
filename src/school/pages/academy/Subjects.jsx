@@ -195,6 +195,7 @@ export default function Subjects() {
         {/* Left Panel - Form */}
         <Box sx={{ minWidth: 0 }}>
           <Card
+            className="subject-form-card"
             sx={{
               borderRadius: "4px",
               boxShadow: "0 4px 20px rgba(99,102,241,0.08)",
@@ -291,7 +292,7 @@ export default function Subjects() {
                         {selected.length > 0 ? (
                           selected.map((value, i) => {
                             const board = boards.find(b => b._id === value);
-                            const boardName = board?.data?.shortName || board?.name || value;
+                            const boardName = board?.data?.shortName || board?.data?.name || board?.name || value;
                             return (
                               <Chip
                                 key={value}
@@ -315,7 +316,7 @@ export default function Subjects() {
                   >
                     {boards.map((board) => (
                       <MenuItem key={board._id} value={board._id} sx={{ fontSize: 12.5 }}>
-                        {board.data?.shortName || board.name}
+                        {board.data?.shortName || board.data?.name || board.name}
                       </MenuItem>
                     ))}
                   </Select>
@@ -383,6 +384,7 @@ export default function Subjects() {
         {/* Right Panel - List */}
         <Box sx={{ minWidth: 0 }}>
           <Card
+            className="subject-form-card"
             sx={{
               borderRadius: "4px",
               boxShadow: "0 4px 20px rgba(20,184,166,0.08)",
@@ -437,6 +439,11 @@ export default function Subjects() {
                       size="small"
                       variant="contained"
                       startIcon={<AddIcon sx={{ fontSize: 16 }} />}
+                      onClick={() => {
+                        setEditing(null);
+                        setFormData({ subjectName: "", subjectCode: "", subjectType: "theory", boards: [], optional: false });
+                        document.querySelector(".subject-form-card")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                      }}
                       sx={{
                         background: "linear-gradient(90deg,#6366f1,#8b5cf6)",
                         textTransform: "none",
@@ -520,7 +527,7 @@ export default function Subjects() {
                                 <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
                                   {record.boards.map((boardId, i) => {
                                     const board = boards.find(b => b._id === boardId);
-                                    const boardName = board?.data?.shortName || board?.name || boardId;
+                                    const boardName = board?.data?.shortName || board?.data?.name || board?.name || boardId;
                                     return (
                                       <Chip
                                         key={boardId}

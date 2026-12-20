@@ -52,7 +52,7 @@ export const COMMUNICATE_HUBS = [
       { label: "SMS Student Username", link: "/school/communicate/sms-student-username", desc: "Student SMS sender ID" },
       { label: "SMS Staff Username", link: "/school/communicate/sms-staff-username", desc: "Staff SMS sender ID" },
       { label: "SMS Settings", link: "/school/master/sms-settings", desc: "SMS triggers & admin numbers" },
-      { label: "SMS Template", link: "/school/master/sms-template", desc: "Message templates" },
+      { label: "SMS Templates", link: "/school/communicate/sms-templates", desc: "System messages and custom templates" },
       { label: "Mail Settings", link: "/school/master/mail-settings", desc: "SMTP / email config" },
     ],
   },

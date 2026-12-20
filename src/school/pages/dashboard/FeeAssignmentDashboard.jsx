@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import { useNavigate } from 'react-router-dom';
 import {
   Box,
-  Card,
-  CardContent,
   Typography,
   Grid,
   LinearProgress,
@@ -50,18 +49,25 @@ import {
   clearError,
   clearSuccess
 } from '../../../state/feeAssignmentSlice';
+import { fetchAllMasterSettings } from '../../../state/masterConfigurationSlice';
 
-/* ---------- Animations ---------- */
+/* ---------- Design tokens ---------- */
+const R = '3px'; // poore page ka radius (kam rounded)
+const LINE = '#e3e8f2';
+const TEXT = '#1e293b';
+const MUTED = '#64748b';
+const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
+
 const fadeUp = keyframes`
-  from { opacity: 0; transform: translateY(16px); }
+  from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: translateY(0); }
 `;
 const rowIn = keyframes`
-  from { opacity: 0; transform: translateX(-10px); }
+  from { opacity: 0; transform: translateX(-6px); }
   to   { opacity: 1; transform: translateX(0); }
 `;
 const popIn = keyframes`
-  from { opacity: 0; transform: scale(0.94) translateY(8px); }
+  from { opacity: 0; transform: scale(0.97) translateY(6px); }
   to   { opacity: 1; transform: scale(1) translateY(0); }
 `;
 const shift = keyframes`
@@ -69,14 +75,12 @@ const shift = keyframes`
   50%  { background-position: 100% 50%; }
   100% { background-position: 0% 50%; }
 `;
-const EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
-const NO_MOTION = { '@media (prefers-reduced-motion: reduce)': { animation: 'none' } };
+const NO_MOTION = { '@media (prefers-reduced-motion: reduce)': { animation: 'none', transition: 'none' } };
 
-// "backwards" fill (not "both") so hover transforms still work after the entrance ends
-const enter = (ms = 0) => ({ animation: `${fadeUp} .5s ${EASE} ${ms}ms backwards`, ...NO_MOTION });
-const enterRow = (ms = 0) => ({ animation: `${rowIn} .35s ${EASE} ${ms}ms backwards`, ...NO_MOTION });
+// "backwards" fill so hover transforms still work after the entrance ends
+const enter = (ms = 0) => ({ animation: `${fadeUp} .4s ${EASE} ${Math.min(ms, 400)}ms backwards`, ...NO_MOTION });
+const enterRow = (ms = 0) => ({ animation: `${rowIn} .3s ${EASE} ${Math.min(ms, 360)}ms backwards`, ...NO_MOTION });
 
-/* ---------- Design tokens ---------- */
 const GRADS = [
   ['#34d399', '#059669'],
   ['#60a5fa', '#4f46e5'],
@@ -89,65 +93,73 @@ const ACCENTS = ['#6366f1', '#ec4899', '#10b981', '#f59e0b', '#0ea5e9', '#8b5cf6
 const pick = (str, list) =>
   list[[...String(str ?? '')].reduce((a, c) => a + c.charCodeAt(0), 0) % list.length];
 
-const cardSx = {
-  borderRadius: '10px',
-  border: '1px solid rgba(148,163,184,.18)',
-  boxShadow: '0 6px 20px rgba(15,23,42,.05)',
-  transition: `transform .35s ${EASE}, box-shadow .35s ${EASE}`,
-  '&:hover': { transform: 'translateY(-2px)', boxShadow: '0 14px 30px rgba(15,23,42,.09)' },
+const tint = (hex, a = 0.1) => {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 };
+
+const panelSx = (color = '#6366f1') => ({
+  bgcolor: '#fff',
+  border: `1px solid ${LINE}`,
+  borderTop: `3px solid ${color}`,
+  borderRadius: R,
+  p: 1.8,
+});
 
 const headSx = {
   '& th': {
     background: 'linear-gradient(90deg,#eef2ff,#fdf2f8)',
-    fontSize: 11.5,
+    fontSize: 11,
     fontWeight: 700,
     color: '#475569',
-    borderBottom: '2px solid #e2e8f0',
+    borderBottom: '2px solid #6366f1',
     whiteSpace: 'nowrap',
+    py: 0.9,
   },
 };
 
 const fieldSx = {
-  '& .MuiInputBase-input': { fontSize: 12.5 },
-  '& .MuiInputLabel-root': { fontSize: 12.5 },
+  '& .MuiInputBase-input': { fontSize: 12 },
+  '& .MuiInputLabel-root': { fontSize: 12 },
+  '& .MuiFormHelperText-root': { fontSize: 10, mx: 0 },
   '& .MuiOutlinedInput-root': {
-    borderRadius: '6px',
-    transition: 'box-shadow .25s ease',
-    '&.Mui-focused': { boxShadow: '0 0 0 3px rgba(99,102,241,.15)' },
+    borderRadius: R,
+    bgcolor: '#fff',
+    transition: 'box-shadow .2s ease',
+    '&.Mui-focused': { boxShadow: '0 0 0 2px rgba(99,102,241,.15)' },
     '&.Mui-focused fieldset': { borderColor: '#6366f1' },
   },
   '& .MuiInputLabel-root.Mui-focused': { color: '#6366f1' },
 };
 
 const gradBtn = {
-  fontSize: 12,
-  fontWeight: 600,
+  fontSize: 11.5,
+  fontWeight: 700,
   textTransform: 'none',
-  borderRadius: '6px',
+  borderRadius: R,
   color: '#fff',
   background: 'linear-gradient(135deg,#6366f1,#a855f7)',
-  boxShadow: '0 6px 16px rgba(99,102,241,.35)',
-  transition: `transform .25s ${EASE}, box-shadow .25s ${EASE}`,
+  boxShadow: 'none',
+  px: 1.6,
+  transition: `all .2s ${EASE}`,
   '&:hover': {
     background: 'linear-gradient(135deg,#5457e8,#9333ea)',
-    transform: 'translateY(-2px)',
-    boxShadow: '0 10px 22px rgba(99,102,241,.45)',
+    transform: 'translateY(-1px)',
+    boxShadow: '0 4px 12px rgba(99,102,241,.4)',
   },
-  '&.Mui-disabled': { color: 'rgba(255,255,255,.75)', background: '#cbd5e1', boxShadow: 'none' },
+  '&.Mui-disabled': { color: 'rgba(255,255,255,.8)', background: '#cbd5e1', boxShadow: 'none' },
 };
 
 const glassBtn = {
   color: '#fff',
-  fontSize: 12,
+  fontSize: 11.5,
   fontWeight: 600,
   textTransform: 'none',
-  borderRadius: '6px',
+  borderRadius: R,
   bgcolor: 'rgba(255,255,255,.18)',
-  backdropFilter: 'blur(6px)',
   border: '1px solid rgba(255,255,255,.35)',
-  transition: `all .25s ${EASE}`,
-  '&:hover': { bgcolor: 'rgba(255,255,255,.3)', transform: 'translateY(-2px)' },
+  transition: `all .2s ${EASE}`,
+  '&:hover': { bgcolor: 'rgba(255,255,255,.3)', transform: 'translateY(-1px)' },
 };
 
 /* ---------- Small components (outside main so they don't remount/re-animate) ---------- */
@@ -161,7 +173,7 @@ function CountUp({ value, suffix = '' }) {
     let start;
     const step = (t) => {
       if (start === undefined) start = t;
-      const p = Math.min((t - start) / 900, 1);
+      const p = Math.min((t - start) / 800, 1);
       setN(target * (1 - Math.pow(1 - p, 3)));
       if (p < 1) raf = requestAnimationFrame(step);
     };
@@ -173,32 +185,35 @@ function CountUp({ value, suffix = '' }) {
 
 function StatCard({ title, value, suffix, subtitle, icon, g, delay = 0 }) {
   return (
-    <Card
+    <Box
       sx={{
-        ...cardSx,
         ...enter(delay),
         position: 'relative',
         overflow: 'hidden',
         color: '#fff',
-        border: 'none',
+        borderRadius: R,
+        p: 1.5,
+        height: '100%',
         background: `linear-gradient(135deg,${g[0]},${g[1]})`,
-        boxShadow: `0 10px 24px ${g[1]}40`,
-        '&:hover': { transform: 'translateY(-4px)', boxShadow: `0 16px 32px ${g[1]}59` },
+        transition: `transform .2s ${EASE}, box-shadow .2s ${EASE}`,
+        '&:hover': { transform: 'translateY(-2px)', boxShadow: `0 8px 18px ${g[1]}55` },
       }}
     >
-      <Box sx={{ position: 'absolute', top: -28, right: -28, width: 96, height: 96, borderRadius: '50%', bgcolor: 'rgba(255,255,255,.16)' }} />
-      <Box sx={{ position: 'absolute', bottom: -36, right: 26, width: 66, height: 66, borderRadius: '50%', bgcolor: 'rgba(255,255,255,.10)' }} />
-      <CardContent sx={{ p: 2.2, position: 'relative', '&:last-child': { pb: 2.2 } }}>
-        <Box sx={{ width: 34, height: 34, borderRadius: '7px', bgcolor: 'rgba(255,255,255,.22)', display: 'grid', placeItems: 'center', mb: 1.5, '& svg': { fontSize: 19 } }}>
+      <Box sx={{ position: 'absolute', top: -20, right: -14, width: 70, height: 70, bgcolor: 'rgba(255,255,255,.14)', transform: 'rotate(30deg)', borderRadius: '4px' }} />
+      <Box sx={{ position: 'absolute', bottom: -26, right: 30, width: 46, height: 46, bgcolor: 'rgba(255,255,255,.09)', transform: 'rotate(30deg)', borderRadius: R }} />
+      <Box sx={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 1.2 }}>
+        <Box sx={{ width: 32, height: 32, flexShrink: 0, borderRadius: R, bgcolor: 'rgba(255,255,255,.22)', display: 'grid', placeItems: 'center', '& svg': { fontSize: 18 } }}>
           {icon}
         </Box>
-        <Typography sx={{ fontSize: 22, fontWeight: 800, lineHeight: 1.1, letterSpacing: '-0.02em' }}>
-          <CountUp value={value} suffix={suffix} />
-        </Typography>
-        <Typography sx={{ fontSize: 11.5, fontWeight: 600, mt: 0.5, opacity: 0.95 }}>{title}</Typography>
-        <Typography sx={{ fontSize: 10.5, opacity: 0.8 }}>{subtitle}</Typography>
-      </CardContent>
-    </Card>
+        <Box sx={{ minWidth: 0 }}>
+          <Typography noWrap sx={{ fontSize: 11, fontWeight: 600, opacity: 0.95 }}>{title}</Typography>
+          <Typography sx={{ fontSize: 19, fontWeight: 800, lineHeight: 1.15, letterSpacing: '-0.01em' }}>
+            <CountUp value={value} suffix={suffix} />
+          </Typography>
+          <Typography noWrap sx={{ fontSize: 10, opacity: 0.85 }}>{subtitle}</Typography>
+        </Box>
+      </Box>
+    </Box>
   );
 }
 
@@ -208,15 +223,13 @@ function Pill({ label, color }) {
       component="span"
       sx={{
         display: 'inline-block',
-        px: 1,
-        py: 0.2,
-        borderRadius: '5px',
-        bgcolor: `${color}1A`,
+        px: 0.9,
+        py: 0.15,
+        borderRadius: '2px',
+        bgcolor: tint(color, 0.12),
         color,
-        fontSize: 11,
+        fontSize: 10.5,
         fontWeight: 700,
-        transition: 'transform .2s ease',
-        '&:hover': { transform: 'scale(1.08)' },
       }}
     >
       {label}
@@ -233,32 +246,30 @@ function StatusChip({ assigned, label }) {
         display: 'inline-flex',
         alignItems: 'center',
         gap: 0.6,
-        px: 1,
-        py: 0.25,
-        borderRadius: '999px',
-        bgcolor: assigned ? '#10b9811F' : '#ef44441F',
+        px: 0.9,
+        py: 0.15,
+        borderRadius: '2px',
+        bgcolor: tint(c, 0.12),
         color: c,
         fontSize: 10.5,
-        fontWeight: 600,
+        fontWeight: 700,
         whiteSpace: 'nowrap',
-        transition: 'transform .2s ease',
-        '&:hover': { transform: 'scale(1.06)' },
       }}
     >
-      <Box sx={{ width: 6, height: 6, borderRadius: '50%', bgcolor: c }} />
+      <Box sx={{ width: 6, height: 6, borderRadius: '1px', bgcolor: c }} />
       {label}
     </Box>
   );
 }
 
-function Initial({ text, g, size = 28 }) {
+function Initial({ text, g, size = 26 }) {
   return (
     <Box
       sx={{
         width: size,
         height: size,
         flexShrink: 0,
-        borderRadius: '6px',
+        borderRadius: R,
         display: 'grid',
         placeItems: 'center',
         color: '#fff',
@@ -274,16 +285,17 @@ function Initial({ text, g, size = 28 }) {
 
 function SectionTitle({ color, children, hint }) {
   return (
-    <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, mb: 2 }}>
-      <Box sx={{ width: 4, height: 16, borderRadius: 1.5, bgcolor: color, alignSelf: 'center' }} />
-      <Typography sx={{ fontWeight: 700, fontSize: 15, color: '#1e293b' }}>{children}</Typography>
-      {hint && <Typography sx={{ fontSize: 11, color: '#94a3b8' }}>{hint}</Typography>}
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.4 }}>
+      <Box sx={{ width: 4, height: 14, borderRadius: '1px', bgcolor: color }} />
+      <Typography sx={{ fontWeight: 800, fontSize: 12.5, color: TEXT }}>{children}</Typography>
+      {hint && <Typography sx={{ fontSize: 10.5, color: '#94a3b8' }}>{hint}</Typography>}
     </Box>
   );
 }
 
 const FeeAssignmentDashboard = () => {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const {
     dashboard,
     students,
@@ -297,15 +309,17 @@ const FeeAssignmentDashboard = () => {
     successMessage
   } = useSelector((state) => state.feeAssignment);
 
+  const allMasterSettings = useSelector((state) => state.masterConfiguration?.allSettings);
+
   const { user } = useSelector((state) => state.login);
-  
+
   // Get schoolId from multiple sources
   const getSchoolId = () => {
     // Try Redux user first
     if (user?.school?._id) return user.school._id;
     if (user?.school) return user.school;
     if (user?.schoolId) return user.schoolId;
-    
+
     // Try localStorage
     try {
       const storedUser = localStorage.getItem('user');
@@ -315,7 +329,7 @@ const FeeAssignmentDashboard = () => {
         if (parsed?.school) return parsed.school;
         if (parsed?.schoolId) return parsed.schoolId;
       }
-      
+
       // Try token decode
       const token = localStorage.getItem('token');
       if (token) {
@@ -326,24 +340,26 @@ const FeeAssignmentDashboard = () => {
     } catch (error) {
       console.error('Error getting schoolId:', error);
     }
-    
+
     return null;
   };
-  
+
   const schoolId = getSchoolId();
 
-  // Debug: Log schoolId
-  useEffect(() => {
-    console.log('🏫 User from Redux:', user);
-    console.log('🏫 School ID:', schoolId);
-    if (!schoolId) {
-      console.error('❌ Could not determine school ID from any source!');
-    }
-  }, [user, schoolId]);
-
   // State
+  const fallbackSession = (() => {
+    const now = new Date();
+    const year = now.getFullYear();
+    return now.getMonth() >= 3 ? `${year}-${year + 1}` : `${year - 1}-${year}`;
+  })();
+  const defaultSessionName =
+    allMasterSettings?.defaultSession?.name ||
+    allMasterSettings?.defaultSession?.data?.session ||
+    allMasterSettings?.dynamicOptions?.sessions?.[0] ||
+    fallbackSession;
+
   const [filters, setFilters] = useState({
-    session: new Date().getFullYear().toString(),
+    session: defaultSessionName,
     classId: '',
     section: '',
     feeStatus: '',
@@ -359,27 +375,6 @@ const FeeAssignmentDashboard = () => {
   const feeStatusOptions = dashboard?.filters?.feeStatuses || [];
   const studentStatusOptions = dashboard?.filters?.studentStatuses || [];
 
-  // Debug: Log filter options
-  useEffect(() => {
-    console.log('📚 Full Dashboard State:', dashboard);
-    console.log('📚 Dashboard Filters:', dashboard?.filters);
-    console.log('📚 Classes from dashboard:', dashboard?.filters?.classes);
-    console.log('📚 classOptions variable:', classOptions);
-    console.log('📚 Classes Count:', classOptions.length);
-    if (classOptions.length > 0) {
-      console.log('📚 First class:', classOptions[0]);
-    } else {
-      console.warn('⚠️ No classes available! Dashboard filters:', dashboard?.filters);
-    }
-  }, [dashboard, classOptions]);
-
-  // Show alert if no classes after loading
-  useEffect(() => {
-    if (!loading && classOptions.length === 0) {
-      console.error('❌ No classes loaded even after dashboard finished loading!');
-    }
-  }, [loading, classOptions]);
-
   const [selectedStudents, setSelectedStudents] = useState([]);
   const [openAssignDialog, setOpenAssignDialog] = useState(false);
   const [selectedFeeGroup, setSelectedFeeGroup] = useState('');
@@ -388,33 +383,36 @@ const FeeAssignmentDashboard = () => {
   // Fetch data on mount
   useEffect(() => {
     if (!schoolId) {
-      console.error('❌ School ID not found! Cannot fetch dashboard data.');
+      console.error('School ID not found! Cannot fetch dashboard data.');
       return;
     }
-    
-    console.log('✅ Fetching dashboard data for schoolId:', schoolId);
-    
-    // Force fetch dashboard data
+
     dispatch(getFeeAssignmentDashboard({
       schoolId,
       session: filters.session
-    })).then((result) => {
-      console.log('📊 Dashboard API Response:', result);
-      if (result.payload) {
-        console.log('📊 Filters from API:', result.payload.filters);
-      }
-    });
-    
+    }));
+
     dispatch(getFeeGroups(schoolId));
+    dispatch(fetchAllMasterSettings());
     fetchStudents();
-  }, [schoolId, dispatch]);
+  }, [schoolId, dispatch, filters.session]);
+
+  useEffect(() => {
+    if (
+      defaultSessionName &&
+      (allMasterSettings?.defaultSession || allMasterSettings?.dynamicOptions?.sessions?.length) &&
+      filters.session !== defaultSessionName
+    ) {
+      setFilters((prev) => ({ ...prev, session: defaultSessionName, page: 1 }));
+    }
+  }, [defaultSessionName, allMasterSettings]);
 
   // Fetch students when filters change
   useEffect(() => {
     if (schoolId) {
       fetchStudents();
     }
-  }, [filters.page, filters.classId, filters.section, filters.feeStatus, filters.studentStatus, filters.search]);
+  }, [filters.page, filters.classId, filters.section, filters.feeStatus, filters.studentStatus]);
 
   const fetchStudents = () => {
     dispatch(getStudentsWithFeeStatus({
@@ -432,8 +430,9 @@ const FeeAssignmentDashboard = () => {
   };
 
   const handleSearch = () => {
-    setFilters(prev => ({ ...prev, page: 1 }));
-    fetchStudents();
+    const next = { ...filters, page: 1 };
+    setFilters(next);
+    dispatch(getStudentsWithFeeStatus({ schoolId, filters: next }));
   };
 
   const handleResetFilters = () => {
@@ -449,6 +448,9 @@ const FeeAssignmentDashboard = () => {
     };
     setFilters(resetValues);
     setSelectedStudents([]);
+    if (schoolId) {
+      dispatch(getStudentsWithFeeStatus({ schoolId, filters: resetValues }));
+    }
   };
 
   const handleSelectStudent = (studentId) => {
@@ -539,57 +541,57 @@ const FeeAssignmentDashboard = () => {
   };
 
   const notAssignedCount = students.filter(s => s.feeStatus === 'Not Assigned').length;
+  const activeFilterCount = ['classId', 'section', 'feeStatus', 'studentStatus', 'search'].filter((k) => filters[k]).length;
 
   return (
     <Box
       sx={{
-        p: { xs: 2, md: 3 },
+        p: { xs: 1.5, md: 2.2 },
         minHeight: '100vh',
+        fontSize: 12,
         background:
-          'radial-gradient(900px 420px at 0% 0%, rgba(99,102,241,.10), transparent 60%), radial-gradient(800px 420px at 100% 0%, rgba(244,63,94,.08), transparent 60%), radial-gradient(800px 500px at 50% 100%, rgba(16,185,129,.08), transparent 60%), #f8fafc',
+          'radial-gradient(800px 380px at 0% 0%, rgba(99,102,241,.12), transparent 60%), radial-gradient(700px 380px at 100% 0%, rgba(244,81,44,.10), transparent 60%), radial-gradient(700px 420px at 50% 100%, rgba(16,185,129,.09), transparent 60%), #f4f6fb',
       }}
     >
       {/* Header */}
       <Box
         sx={{
-          ...enter(0),
           position: 'relative',
           overflow: 'hidden',
           display: 'flex',
           flexWrap: 'wrap',
-          gap: 2,
+          gap: 1.5,
           justifyContent: 'space-between',
           alignItems: 'center',
-          mb: 3,
-          p: 2.5,
-          borderRadius: '10px',
+          mb: 1.8,
+          p: 1.8,
+          borderRadius: R,
           color: '#fff',
           background: 'linear-gradient(120deg,#6366f1 0%,#a855f7 45%,#ec4899 75%,#f97316 100%)',
           backgroundSize: '200% 200%',
-          animation: `${fadeUp} .5s ${EASE} backwards, ${shift} 12s ease infinite`,
-          boxShadow: '0 12px 28px rgba(124,58,237,.30)',
+          animation: `${fadeUp} .4s ${EASE} backwards, ${shift} 14s ease infinite`,
           ...NO_MOTION,
         }}
       >
-        <Box sx={{ position: 'absolute', top: -40, right: 120, width: 120, height: 120, borderRadius: '50%', bgcolor: 'rgba(255,255,255,.12)' }} />
-        <Box sx={{ position: 'absolute', bottom: -50, right: -20, width: 130, height: 130, borderRadius: '50%', bgcolor: 'rgba(255,255,255,.10)' }} />
+        <Box sx={{ position: 'absolute', top: -34, right: 120, width: 90, height: 90, bgcolor: 'rgba(255,255,255,.12)', transform: 'rotate(30deg)', borderRadius: '4px' }} />
+        <Box sx={{ position: 'absolute', bottom: -40, right: -14, width: 100, height: 100, bgcolor: 'rgba(255,255,255,.10)', transform: 'rotate(30deg)', borderRadius: '4px' }} />
         <Box sx={{ position: 'relative' }}>
-          <Typography sx={{ fontWeight: 800, fontSize: { xs: 18, md: 20 }, letterSpacing: '-0.02em' }}>
-            Fee Assignment Dashboard
+          <Typography sx={{ fontWeight: 800, fontSize: { xs: 16, md: 18 }, letterSpacing: '-0.01em' }}>
+            Fee assignment dashboard
           </Typography>
-          <Typography sx={{ fontSize: 12, opacity: 0.92, mt: 0.4 }}>
-            Students with and without a fee group for the current session
+          <Typography sx={{ fontSize: 11.5, opacity: 0.92, mt: 0.2 }}>
+            Dekhein kin students ko fee group mila hai aur kin ko abhi dena baaki hai
           </Typography>
-          <Box sx={{ mt: 1, display: 'inline-flex', px: 1.25, py: 0.3, borderRadius: '999px', bgcolor: 'rgba(255,255,255,.22)', fontSize: 10.5, fontWeight: 600 }}>
+          <Box sx={{ mt: 0.8, display: 'inline-flex', px: 1, py: 0.2, borderRadius: '2px', bgcolor: 'rgba(255,255,255,.22)', fontSize: 10.5, fontWeight: 700 }}>
             Session {dashboard?.session || filters.session}
           </Box>
         </Box>
         <Box sx={{ display: 'flex', gap: 1, position: 'relative' }}>
-          <Button startIcon={<RefreshIcon sx={{ fontSize: 16 }} />} onClick={handleRefresh} size="small" sx={glassBtn}>
+          <Button startIcon={<RefreshIcon sx={{ fontSize: '15px !important' }} />} onClick={handleRefresh} size="small" sx={glassBtn}>
             Refresh
           </Button>
-          <Button startIcon={<ExportIcon sx={{ fontSize: 16 }} />} onClick={handleExport} size="small" sx={glassBtn}>
-            Export
+          <Button startIcon={<ExportIcon sx={{ fontSize: '15px !important' }} />} onClick={handleExport} size="small" sx={glassBtn}>
+            Export CSV
           </Button>
         </Box>
       </Box>
@@ -598,162 +600,165 @@ const FeeAssignmentDashboard = () => {
       {loading ? (
         <LinearProgress
           sx={{
-            mb: 3,
-            height: 6,
-            borderRadius: 2,
+            mb: 1.8,
+            height: 4,
+            borderRadius: '2px',
             bgcolor: '#e2e8f0',
             '& .MuiLinearProgress-bar': {
               background: 'linear-gradient(90deg,#6366f1,#ec4899,#f97316)',
-              borderRadius: 2,
+              borderRadius: '2px',
             },
           }}
         />
       ) : (
-        <Grid container spacing={2} mb={3}>
-          <Grid item xs={12} sm={6} md={3}>
+        <Grid container spacing={1.2} mb={1.8}>
+          <Grid item xs={6} md={3}>
             <StatCard
-              title="Total Students"
+              title="Total students"
               value={dashboard.totalStudents}
               subtitle={`${dashboard.totalStudents} students`}
               icon={<PeopleIcon />}
               g={GRADS[1]}
-              delay={60}
+              delay={40}
             />
           </Grid>
-          <Grid item xs={12} sm={6} md={3}>
+          <Grid item xs={6} md={3}>
             <StatCard
-              title="Fee Assigned"
+              title="Fee assigned"
               value={dashboard.feeAssigned}
               subtitle={`${((dashboard.feeAssigned / dashboard.totalStudents) * 100 || 0).toFixed(1)}% of students`}
               icon={<CheckCircleIcon />}
               g={GRADS[0]}
-              delay={120}
+              delay={80}
             />
           </Grid>
-          <Grid item xs={12} sm={6} md={3}>
+          <Grid item xs={6} md={3}>
             <StatCard
-              title="Fee Not Assigned"
+              title="Fee not assigned"
               value={dashboard.feeNotAssigned}
               subtitle={`${dashboard.feeNotAssigned} students pending`}
               icon={<CancelIcon />}
               g={GRADS[3]}
-              delay={180}
+              delay={120}
             />
           </Grid>
-          <Grid item xs={12} sm={6} md={3}>
+          <Grid item xs={6} md={3}>
             <StatCard
-              title="Grades Covered"
+              title="Grades covered"
               value={dashboard.gradesCovered}
               suffix={` / ${dashboard.totalGrades}`}
               subtitle="grades fully assigned"
               icon={<ClassIcon />}
               g={GRADS[4]}
-              delay={240}
+              delay={160}
             />
           </Grid>
         </Grid>
       )}
 
       {/* Grade-wise Breakdown */}
-      <Card sx={{ ...cardSx, ...enter(300), mb: 3 }}>
-        <CardContent sx={{ p: 2.5 }}>
-          <SectionTitle color="#6366f1" hint="Click a row to filter the list below">
-            Grade-wise Breakdown
-          </SectionTitle>
-          <TableContainer>
-            <Table size="small">
-              <TableHead>
-                <TableRow sx={headSx}>
-                  <TableCell>Grade / Class</TableCell>
-                  <TableCell align="right">Total</TableCell>
-                  <TableCell align="right">Assigned</TableCell>
-                  <TableCell align="right">Not Assigned</TableCell>
-                  <TableCell align="right" sx={{ minWidth: 180 }}>Coverage</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {dashboard.gradeWiseBreakdown.map((grade, index) => {
-                  const g = GRADS[index % GRADS.length];
-                  const done = grade.coverage === 100;
-                  return (
-                    <TableRow
-                      key={index}
-                      hover
-                      sx={{
-                        ...enterRow(index * 40),
-                        cursor: 'pointer',
-                        transition: 'background .25s ease',
-                        '& td': { fontSize: 12.5, borderBottom: '1px solid #f1f5f9' },
-                        '&:hover': { bgcolor: `${g[1]}0D` },
-                      }}
-                      onClick={() => {
-                        // Filter students by this grade
-                      }}
-                    >
-                      <TableCell>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-                          <Initial text={grade.className} g={g} />
-                          <Typography sx={{ fontSize: 12.5, fontWeight: 600 }}>{grade.className}</Typography>
-                        </Box>
-                      </TableCell>
-                      <TableCell align="right"><Pill label={grade.total} color="#3b82f6" /></TableCell>
-                      <TableCell align="right"><Pill label={grade.assigned} color="#10b981" /></TableCell>
-                      <TableCell align="right">
-                        <Pill label={grade.notAssigned} color={grade.notAssigned > 0 ? '#ef4444' : '#94a3b8'} />
-                      </TableCell>
-                      <TableCell align="right">
-                        <Box display="flex" alignItems="center" gap={1}>
-                          <LinearProgress
-                            variant="determinate"
-                            value={grade.coverage || 0}
-                            sx={{
-                              flex: 1,
-                              height: 7,
-                              borderRadius: 2.5,
-                              bgcolor: '#e2e8f0',
-                              '& .MuiLinearProgress-bar': {
-                                borderRadius: 2.5,
-                                transition: `transform 1.1s ${EASE}`,
-                                background: done
-                                  ? 'linear-gradient(90deg,#34d399,#059669)'
-                                  : 'linear-gradient(90deg,#fbbf24,#f97316,#ec4899)',
-                              },
-                            }}
-                          />
-                          <Typography sx={{ fontSize: 11, minWidth: 38, textAlign: 'right', fontWeight: 700, color: done ? '#059669' : '#f97316' }}>
-                            {(grade.coverage || 0).toFixed(0)}%
-                          </Typography>
-                        </Box>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        </CardContent>
-      </Card>
+      <Box sx={{ ...panelSx('#6366f1'), ...enter(200), mb: 1.8 }}>
+        <SectionTitle color="#6366f1">Grade-wise breakdown</SectionTitle>
+        <TableContainer sx={{ maxHeight: 320 }}>
+          <Table size="small" stickyHeader>
+            <TableHead>
+              <TableRow sx={headSx}>
+                <TableCell>Grade / class</TableCell>
+                <TableCell align="right">Total</TableCell>
+                <TableCell align="right">Assigned</TableCell>
+                <TableCell align="right">Not assigned</TableCell>
+                <TableCell align="right" sx={{ minWidth: 180 }}>Coverage</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {dashboard.gradeWiseBreakdown.map((grade, index) => {
+                const g = GRADS[index % GRADS.length];
+                const done = grade.coverage === 100;
+                return (
+                  <TableRow
+                    key={index}
+                    hover
+                    sx={{
+                      ...enterRow(index * 30),
+                      transition: 'background .2s ease',
+                      '& td': { fontSize: 12, borderBottom: `1px solid ${LINE}`, py: 0.7 },
+                      '&:hover': { bgcolor: tint(g[1], 0.06) },
+                    }}
+                  >
+                    <TableCell sx={{ borderLeft: `3px solid ${g[1]}` }}>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                        <Initial text={grade.className} g={g} />
+                        <Typography sx={{ fontSize: 12, fontWeight: 700 }}>{grade.className}</Typography>
+                      </Box>
+                    </TableCell>
+                    <TableCell align="right"><Pill label={grade.total} color="#3b82f6" /></TableCell>
+                    <TableCell align="right"><Pill label={grade.assigned} color="#10b981" /></TableCell>
+                    <TableCell align="right">
+                      <Pill label={grade.notAssigned} color={grade.notAssigned > 0 ? '#ef4444' : '#94a3b8'} />
+                    </TableCell>
+                    <TableCell align="right">
+                      <Box display="flex" alignItems="center" gap={1}>
+                        <LinearProgress
+                          variant="determinate"
+                          value={grade.coverage || 0}
+                          sx={{
+                            flex: 1,
+                            height: 6,
+                            borderRadius: '2px',
+                            bgcolor: '#e8ecf4',
+                            '& .MuiLinearProgress-bar': {
+                              borderRadius: '2px',
+                              transition: `transform 1s ${EASE}`,
+                              background: done
+                                ? 'linear-gradient(90deg,#34d399,#059669)'
+                                : 'linear-gradient(90deg,#fbbf24,#f97316,#ec4899)',
+                            },
+                          }}
+                        />
+                        <Typography sx={{ fontSize: 11, minWidth: 36, textAlign: 'right', fontWeight: 800, color: done ? '#059669' : '#f97316' }}>
+                          {(grade.coverage || 0).toFixed(0)}%
+                        </Typography>
+                      </Box>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      </Box>
 
       {/* Students List */}
-      <Card sx={{ ...cardSx, ...enter(360) }}>
-        <CardContent sx={{ p: 2.5 }}>
-          <Box display="flex" flexWrap="wrap" gap={1} justifyContent="space-between" alignItems="center" mb={2}>
-            <SectionTitle color="#ec4899">Student List</SectionTitle>
+      <Box sx={{ ...panelSx('#ec4899'), ...enter(260) }}>
+        <Box display="flex" flexWrap="wrap" gap={1} justifyContent="space-between" alignItems="center" mb={1.4}>
+          <SectionTitle color="#ec4899">Student list</SectionTitle>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.4 }}>
+            {selectedStudents.length > 0 && (
+              <Button
+                size="small"
+                onClick={() => setSelectedStudents([])}
+                sx={{ fontSize: 11, textTransform: 'none', fontWeight: 600, color: MUTED, borderRadius: R }}
+              >
+                Clear selection
+              </Button>
+            )}
             <Button
               variant="contained"
               size="small"
-              startIcon={<AddIcon sx={{ fontSize: 16 }} />}
+              startIcon={<AddIcon sx={{ fontSize: '15px !important' }} />}
               disabled={selectedStudents.length === 0}
               onClick={() => setOpenAssignDialog(true)}
-              sx={{ ...gradBtn, mb: 2 }}
+              sx={gradBtn}
             >
-              Assign Fee ({selectedStudents.length})
+              Assign fee ({selectedStudents.length})
             </Button>
           </Box>
+        </Box>
 
-          {/* Filters */}
-          <Grid container spacing={2} mb={2}>
-            <Grid item xs={12} sm={6} md={2}>
+        {/* Filters */}
+        <Box sx={{ p: 1.2, mb: 1.4, bgcolor: '#f8fafd', border: `1px solid ${LINE}`, borderRadius: R }}>
+          <Grid container spacing={1.2}>
+            <Grid item xs={6} md={2}>
               <TextField
                 select
                 fullWidth
@@ -764,23 +769,20 @@ const FeeAssignmentDashboard = () => {
                 sx={fieldSx}
                 helperText={`${classOptions.length} classes available`}
               >
-                <MenuItem value="" sx={{ fontSize: 12.5 }}>All Classes</MenuItem>
+                <MenuItem value="" sx={{ fontSize: 12 }}>All classes</MenuItem>
                 {classOptions.length === 0 && (
-                  <MenuItem disabled sx={{ fontSize: 12.5, color: '#ef4444' }}>
+                  <MenuItem disabled sx={{ fontSize: 12, color: '#ef4444' }}>
                     No classes found
                   </MenuItem>
                 )}
-                {classOptions.map((cls, idx) => {
-                  console.log(`Rendering class ${idx}:`, cls);
-                  return (
-                    <MenuItem key={cls._id || cls.value || `cls-${idx}`} value={cls._id || cls.value} sx={{ fontSize: 12.5 }}>
-                      {cls.name || cls.label || cls.class_text || 'Class'}
-                    </MenuItem>
-                  );
-                })}
+                {classOptions.map((cls, idx) => (
+                  <MenuItem key={cls._id || cls.value || `cls-${idx}`} value={cls._id || cls.value} sx={{ fontSize: 12 }}>
+                    {cls.name || cls.label || cls.class_text || 'Class'}
+                  </MenuItem>
+                ))}
               </TextField>
             </Grid>
-            <Grid item xs={12} sm={6} md={2}>
+            <Grid item xs={6} md={2}>
               <TextField
                 select
                 fullWidth
@@ -790,72 +792,72 @@ const FeeAssignmentDashboard = () => {
                 size="small"
                 sx={fieldSx}
               >
-                <MenuItem value="" sx={{ fontSize: 12.5 }}>All Sections</MenuItem>
+                <MenuItem value="" sx={{ fontSize: 12 }}>All sections</MenuItem>
                 {sectionOptions.map((section, idx) => (
-                  <MenuItem 
-                    key={section.value || section || `section-${idx}`} 
-                    value={section.value || section} 
-                    sx={{ fontSize: 12.5 }}
+                  <MenuItem
+                    key={section.value || section || `section-${idx}`}
+                    value={section.value || section}
+                    sx={{ fontSize: 12 }}
                   >
                     {section.label || section}
                   </MenuItem>
                 ))}
               </TextField>
             </Grid>
-            <Grid item xs={12} sm={6} md={2}>
+            <Grid item xs={6} md={2}>
               <TextField
                 select
                 fullWidth
-                label="Fee Status"
+                label="Fee status"
                 value={filters.feeStatus}
                 onChange={(e) => handleFilterChange('feeStatus', e.target.value)}
                 size="small"
                 sx={fieldSx}
               >
-                <MenuItem value="" sx={{ fontSize: 12.5 }}>All Students</MenuItem>
+                <MenuItem value="" sx={{ fontSize: 12 }}>All students</MenuItem>
                 {feeStatusOptions.map((option) => (
-                  <MenuItem key={option.value} value={option.value} sx={{ fontSize: 12.5, color: option.value === 'Assigned' ? '#059669' : '#dc2626' }}>
+                  <MenuItem key={option.value} value={option.value} sx={{ fontSize: 12, color: option.value === 'Assigned' ? '#059669' : '#dc2626' }}>
                     {option.label}
                   </MenuItem>
                 ))}
               </TextField>
             </Grid>
-            <Grid item xs={12} sm={6} md={2}>
+            <Grid item xs={6} md={2}>
               <TextField
                 select
                 fullWidth
-                label="Student Status"
+                label="Student status"
                 value={filters.studentStatus}
                 onChange={(e) => handleFilterChange('studentStatus', e.target.value)}
                 size="small"
                 sx={fieldSx}
               >
-                <MenuItem value="" sx={{ fontSize: 12.5 }}>All Status</MenuItem>
+                <MenuItem value="" sx={{ fontSize: 12 }}>All status</MenuItem>
                 {studentStatusOptions.map((option) => (
-                  <MenuItem key={option.value} value={option.value} sx={{ fontSize: 12.5 }}>
+                  <MenuItem key={option.value} value={option.value} sx={{ fontSize: 12 }}>
                     {option.label}
                   </MenuItem>
                 ))}
               </TextField>
             </Grid>
-            <Grid item xs={12} sm={12} md={6}>
+            <Grid item xs={12} md={4}>
               <TextField
                 fullWidth
-                placeholder="Search name, admission no..."
+                placeholder="Name ya admission no. search karein"
                 value={filters.search}
                 onChange={(e) => handleFilterChange('search', e.target.value)}
-                onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+                onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
                 size="small"
                 sx={fieldSx}
                 InputProps={{
                   startAdornment: (
                     <InputAdornment position="start">
-                      <SearchIcon sx={{ fontSize: 18, color: '#6366f1' }} />
+                      <SearchIcon sx={{ fontSize: 17, color: '#6366f1' }} />
                     </InputAdornment>
                   ),
                   endAdornment: (
                     <InputAdornment position="end">
-                      <Button onClick={handleSearch} size="small" sx={{ fontSize: 11.5, textTransform: 'none', fontWeight: 600, color: '#6366f1' }}>
+                      <Button onClick={handleSearch} size="small" sx={{ fontSize: 11, textTransform: 'none', fontWeight: 700, color: '#6366f1', borderRadius: R, minWidth: 0 }}>
                         Search
                       </Button>
                     </InputAdornment>
@@ -863,183 +865,215 @@ const FeeAssignmentDashboard = () => {
                 }}
               />
             </Grid>
-            <Grid item xs={12} sm={12} md={2}>
-              <Button
-                fullWidth
-                variant="outlined"
-                startIcon={<FilterListIcon sx={{ fontSize: 16 }} />}
-                onClick={handleResetFilters}
-                sx={{
-                  height: '100%',
-                  fontSize: 12,
-                  fontWeight: 600,
-                  textTransform: 'none',
-                  borderRadius: '6px',
-                  color: '#ec4899',
-                  borderColor: '#ec489966',
-                  transition: `all .25s ${EASE}`,
-                  '&:hover': { borderColor: '#ec4899', bgcolor: '#fdf2f8', transform: 'translateY(-2px)' },
-                }}
-              >
-                Reset
-              </Button>
-            </Grid>
           </Grid>
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 1 }}>
+            <Button
+              size="small"
+              startIcon={<FilterListIcon sx={{ fontSize: '15px !important' }} />}
+              onClick={handleResetFilters}
+              sx={{
+                fontSize: 11,
+                fontWeight: 700,
+                textTransform: 'none',
+                borderRadius: R,
+                color: '#ec4899',
+                bgcolor: tint('#ec4899', 0.1),
+                '&:hover': { bgcolor: tint('#ec4899', 0.2) },
+              }}
+            >
+              Reset filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
+            </Button>
+          </Box>
+        </Box>
 
-          {/* Table */}
-          {studentsLoading ? (
-            <Box display="flex" justifyContent="center" py={4}>
-              <CircularProgress sx={{ color: '#a855f7' }} />
-            </Box>
-          ) : (
-            <>
-              <TableContainer sx={{ borderRadius: '8px', border: '1px solid #f1f5f9' }}>
-                <Table size="small">
-                  <TableHead>
-                    <TableRow sx={headSx}>
-                      <TableCell padding="checkbox">
-                        <Checkbox
-                          size="small"
-                          sx={{ color: '#a5b4fc', '&.Mui-checked, &.MuiCheckbox-indeterminate': { color: '#6366f1' } }}
-                          indeterminate={selectedStudents.length > 0 && selectedStudents.length < notAssignedCount}
-                          checked={notAssignedCount > 0 && selectedStudents.length === notAssignedCount}
-                          onChange={handleSelectAll}
-                        />
+        {/* Table */}
+        {studentsLoading ? (
+          <Box display="flex" justifyContent="center" py={4}>
+            <CircularProgress size={26} sx={{ color: '#a855f7' }} />
+          </Box>
+        ) : (
+          <>
+            <TableContainer sx={{ maxHeight: 560, borderRadius: R, border: `1px solid ${LINE}` }}>
+              <Table size="small" stickyHeader>
+                <TableHead>
+                  <TableRow sx={headSx}>
+                    <TableCell padding="checkbox">
+                      <Checkbox
+                        size="small"
+                        sx={{ color: '#a5b4fc', borderRadius: R, '&.Mui-checked, &.MuiCheckbox-indeterminate': { color: '#6366f1' } }}
+                        indeterminate={selectedStudents.length > 0 && selectedStudents.length < notAssignedCount}
+                        checked={notAssignedCount > 0 && selectedStudents.length === notAssignedCount}
+                        onChange={handleSelectAll}
+                      />
+                    </TableCell>
+                    <TableCell>S.No</TableCell>
+                    <TableCell>Adm no</TableCell>
+                    <TableCell>Username</TableCell>
+                    <TableCell>Name</TableCell>
+                    <TableCell>Class</TableCell>
+                    <TableCell>Section</TableCell>
+                    <TableCell>Father name</TableCell>
+                    <TableCell>Contact</TableCell>
+                    <TableCell>Fee status</TableCell>
+                    <TableCell>Fee groups</TableCell>
+                    <TableCell align="right">Total fee</TableCell>
+                    <TableCell align="right">Paid</TableCell>
+                    <TableCell align="right">Balance</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {students.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={14} align="center" sx={{ py: 5, color: '#94a3b8', fontSize: 12 }}>
+                        {filters.search ? 'Search se koi student match nahi hua' : 'Koi student data nahi mila'}
                       </TableCell>
-                      <TableCell>S.No</TableCell>
-                      <TableCell>Adm No</TableCell>
-                      <TableCell>Username</TableCell>
-                      <TableCell>Name</TableCell>
-                      <TableCell>Class</TableCell>
-                      <TableCell>Section</TableCell>
-                      <TableCell>Father Name</TableCell>
-                      <TableCell>Contact</TableCell>
-                      <TableCell>Fee Status</TableCell>
-                      <TableCell>Fee Groups</TableCell>
-                      <TableCell align="right">Total Fee</TableCell>
-                      <TableCell align="right">Paid</TableCell>
-                      <TableCell align="right">Balance</TableCell>
                     </TableRow>
-                  </TableHead>
-                  <TableBody>
-                    {students.map((student, index) => {
-                      const g = GRADS[(index + 1) % GRADS.length];
-                      return (
-                        <TableRow
-                          key={student._id}
-                          hover
-                          selected={selectedStudents.includes(student._id)}
-                          sx={{
-                            ...enterRow(Math.min(index, 12) * 30),
-                            transition: 'background .25s ease',
-                            '& td': { fontSize: 12.5, borderBottom: '1px solid #f1f5f9', whiteSpace: 'nowrap' },
-                            '&:hover': { bgcolor: '#f5f7ff' },
-                            '&.Mui-selected, &.Mui-selected:hover': { bgcolor: '#eef2ff' },
-                          }}
-                        >
-                          <TableCell padding="checkbox">
-                            <Checkbox
-                              size="small"
-                              sx={{ color: '#a5b4fc', '&.Mui-checked': { color: '#6366f1' } }}
-                              checked={selectedStudents.includes(student._id)}
-                              onChange={() => handleSelectStudent(student._id)}
-                              disabled={student.feeStatus === 'Assigned'}
-                            />
-                          </TableCell>
-                          <TableCell sx={{ color: '#94a3b8' }}>{(pagination.currentPage - 1) * pagination.recordsPerPage + index + 1}</TableCell>
-                          <TableCell>{student.admissionNo}</TableCell>
-                          <TableCell sx={{ color: '#64748b' }}>{student.admissionNo}</TableCell>
-                          <TableCell>
-                            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                              <Initial text={student.name} g={g} size={26} />
-                              <Typography sx={{ fontSize: 12.5, fontWeight: 600, color: '#1e293b' }}>{student.name}</Typography>
-                            </Box>
-                          </TableCell>
-                          <TableCell><Pill label={student.class} color={pick(student.class, ACCENTS)} /></TableCell>
-                          <TableCell>
-                            {student.section ? <Pill label={student.section} color={pick(student.section, ACCENTS)} /> : '-'}
-                          </TableCell>
-                          <TableCell>{student.fatherName || '-'}</TableCell>
-                          <TableCell>{student.contact || '-'}</TableCell>
-                          <TableCell>
-                            <StatusChip assigned={student.feeStatus === 'Assigned'} label={student.feeStatus} />
-                          </TableCell>
-                          <TableCell sx={{ color: '#7c3aed', fontWeight: 500 }}>{student.feeGroup}</TableCell>
-                          <TableCell align="right" sx={{ fontWeight: 600, color: '#1e293b' }}>₹{student.totalFee}</TableCell>
-                          <TableCell align="right" sx={{ color: '#059669', fontWeight: 600 }}>₹{student.paidAmount}</TableCell>
-                          <TableCell align="right" sx={{ color: student.balance > 0 ? '#dc2626' : '#64748b', fontWeight: 600 }}>₹{student.balance}</TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
-              </TableContainer>
+                  ) : students.map((student, index) => {
+                    const g = GRADS[(index + 1) % GRADS.length];
+                    const isSel = selectedStudents.includes(student._id);
+                    return (
+                      <TableRow
+                        key={student._id}
+                        hover
+                        selected={isSel}
+                        sx={{
+                          ...enterRow(Math.min(index, 12) * 25),
+                          transition: 'background .2s ease',
+                          '& td': { fontSize: 12, borderBottom: `1px solid ${LINE}`, whiteSpace: 'nowrap', py: 0.6 },
+                          '&:hover': { bgcolor: '#f5f7ff' },
+                          '&.Mui-selected, &.Mui-selected:hover': { bgcolor: '#eef2ff' },
+                        }}
+                      >
+                        <TableCell padding="checkbox" sx={{ borderLeft: `3px solid ${isSel ? '#6366f1' : 'transparent'}` }}>
+                          <Checkbox
+                            size="small"
+                            sx={{ color: '#a5b4fc', '&.Mui-checked': { color: '#6366f1' } }}
+                            checked={isSel}
+                            onChange={() => handleSelectStudent(student._id)}
+                            disabled={student.feeStatus === 'Assigned'}
+                          />
+                        </TableCell>
+                        <TableCell sx={{ color: '#94a3b8' }}>{(pagination.currentPage - 1) * pagination.recordsPerPage + index + 1}</TableCell>
+                        <TableCell>{student.admissionNo}</TableCell>
+                        <TableCell sx={{ color: MUTED }}>{student.username || '-'}</TableCell>
+                        <TableCell>
+                          <Box
+                            role="button"
+                            tabIndex={0}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (student._id) navigate(`/school/students/admission/view/${student._id}`);
+                            }}
+                            onKeyDown={(e) => {
+                              if ((e.key === 'Enter' || e.key === ' ') && student._id) {
+                                e.preventDefault();
+                                navigate(`/school/students/admission/view/${student._id}`);
+                              }
+                            }}
+                            sx={{
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 1,
+                              cursor: 'pointer',
+                              width: 'fit-content',
+                              outline: 'none',
+                              '&:hover, &:focus-visible': { '& .student-name': { color: '#4f46e5', textDecoration: 'underline' } },
+                            }}
+                          >
+                            <Initial text={student.name} g={g} size={24} />
+                            <Typography
+                              className="student-name"
+                              sx={{ fontSize: 12, fontWeight: 700, color: TEXT, transition: 'color .2s ease' }}
+                            >
+                              {student.name}
+                            </Typography>
+                          </Box>
+                        </TableCell>
+                        <TableCell><Pill label={student.class} color={pick(student.class, ACCENTS)} /></TableCell>
+                        <TableCell>
+                          {student.section ? <Pill label={student.section} color={pick(student.section, ACCENTS)} /> : '-'}
+                        </TableCell>
+                        <TableCell>{student.fatherName || '-'}</TableCell>
+                        <TableCell>{student.contact || '-'}</TableCell>
+                        <TableCell>
+                          <StatusChip assigned={student.feeStatus === 'Assigned'} label={student.feeStatus} />
+                        </TableCell>
+                        <TableCell sx={{ color: '#7c3aed', fontWeight: 600 }}>{student.feeGroup}</TableCell>
+                        <TableCell align="right" sx={{ fontWeight: 700, color: TEXT }}>₹{student.totalFee}</TableCell>
+                        <TableCell align="right" sx={{ color: '#059669', fontWeight: 700 }}>₹{student.paidAmount}</TableCell>
+                        <TableCell align="right" sx={{ color: student.balance > 0 ? '#dc2626' : MUTED, fontWeight: 700 }}>₹{student.balance}</TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </TableContainer>
 
-              {/* Pagination */}
-              <Box display="flex" flexWrap="wrap" gap={1} justifyContent="space-between" alignItems="center" mt={2}>
-                <Typography sx={{ fontSize: 11.5, color: '#64748b' }}>
-                  Total {pagination.totalRecords} students | {selectedStudents.length} selected | {pagination.currentPage} / {pagination.totalPages} pages
-                </Typography>
-                <Pagination
-                  count={pagination.totalPages}
-                  page={pagination.currentPage}
-                  onChange={(e, page) => handleFilterChange('page', page)}
-                  size="small"
-                  sx={{
-                    '& .MuiPaginationItem-root': { fontSize: 12, transition: `all .25s ${EASE}` },
-                    '& .MuiPaginationItem-root.Mui-selected': {
-                      color: '#fff',
-                      background: 'linear-gradient(135deg,#6366f1,#a855f7)',
-                      boxShadow: '0 4px 10px rgba(99,102,241,.35)',
-                    },
-                  }}
-                />
-              </Box>
-            </>
-          )}
-        </CardContent>
-      </Card>
+            {/* Pagination */}
+            <Box display="flex" flexWrap="wrap" gap={1} justifyContent="space-between" alignItems="center" mt={1.4}>
+              <Typography sx={{ fontSize: 11, color: MUTED }}>
+                Total {pagination.totalRecords} students | {selectedStudents.length} selected | page {pagination.currentPage} / {pagination.totalPages}
+              </Typography>
+              <Pagination
+                count={pagination.totalPages}
+                page={pagination.currentPage}
+                onChange={(e, page) => handleFilterChange('page', page)}
+                size="small"
+                shape="rounded"
+                sx={{
+                  '& .MuiPaginationItem-root': { fontSize: 11.5, borderRadius: R, transition: `all .2s ${EASE}` },
+                  '& .MuiPaginationItem-root.Mui-selected': {
+                    color: '#fff',
+                    background: 'linear-gradient(135deg,#6366f1,#a855f7)',
+                  },
+                }}
+              />
+            </Box>
+          </>
+        )}
+      </Box>
 
       {/* Assign Fee Dialog */}
       <Dialog
         open={openAssignDialog}
         onClose={() => setOpenAssignDialog(false)}
-        maxWidth="sm"
+        maxWidth="xs"
         fullWidth
-        PaperProps={{ sx: { borderRadius: '10px', animation: `${popIn} .35s ${EASE}`, ...NO_MOTION } }}
+        PaperProps={{ sx: { borderRadius: '4px', overflow: 'hidden', animation: `${popIn} .25s ${EASE}`, ...NO_MOTION } }}
       >
         <DialogTitle
           sx={{
-            fontSize: 16,
+            fontSize: 13.5,
             fontWeight: 700,
+            py: 1.2,
             color: '#fff',
             background: 'linear-gradient(120deg,#6366f1,#a855f7,#ec4899)',
           }}
         >
-          Assign Fee Group
+          Assign fee group
         </DialogTitle>
-        <DialogContent sx={{ pt: 2.5 }}>
-          <Box sx={{ mt: 2, mb: 2, display: 'inline-flex', px: 1.25, py: 0.4, borderRadius: '999px', bgcolor: '#6366f11A', color: '#4f46e5', fontSize: 12, fontWeight: 600 }}>
-            Assigning fee to {selectedStudents.length} student(s)
+        <DialogContent sx={{ pt: 2 }}>
+          <Box sx={{ mt: 2, mb: 1.5, display: 'inline-flex', px: 1, py: 0.3, borderRadius: '2px', bgcolor: tint('#6366f1', 0.1), color: '#4f46e5', fontSize: 11.5, fontWeight: 700 }}>
+            {selectedStudents.length} student(s) ko fee assign hogi
           </Box>
           <FormControl fullWidth sx={{ mt: 1, ...fieldSx }} size="small">
-            <InputLabel>Select Fee Group</InputLabel>
+            <InputLabel>Select fee group</InputLabel>
             <Select
               value={selectedFeeGroup}
               onChange={(e) => setSelectedFeeGroup(e.target.value)}
-              label="Select Fee Group"
-              sx={{ fontSize: 13 }}
+              label="Select fee group"
+              sx={{ fontSize: 12.5 }}
             >
               {feeGroups.map((group) => (
-                <MenuItem key={group._id} value={group._id} sx={{ fontSize: 13 }}>
+                <MenuItem key={group._id} value={group._id} sx={{ fontSize: 12.5 }}>
                   {group.name}
                 </MenuItem>
               ))}
             </Select>
           </FormControl>
         </DialogContent>
-        <DialogActions sx={{ p: 2 }}>
-          <Button onClick={() => setOpenAssignDialog(false)} sx={{ fontSize: 12.5, textTransform: 'none', color: '#64748b' }}>
+        <DialogActions sx={{ px: 2, pb: 1.5 }}>
+          <Button onClick={() => setOpenAssignDialog(false)} sx={{ fontSize: 12, textTransform: 'none', color: MUTED, borderRadius: R }}>
             Cancel
           </Button>
           <Button
@@ -1048,7 +1082,7 @@ const FeeAssignmentDashboard = () => {
             disabled={!selectedFeeGroup || assignmentLoading}
             sx={gradBtn}
           >
-            {assignmentLoading ? <CircularProgress size={20} sx={{ color: '#fff' }} /> : 'Assign Fee'}
+            {assignmentLoading ? <CircularProgress size={18} sx={{ color: '#fff' }} /> : 'Assign fee'}
           </Button>
         </DialogActions>
       </Dialog>
@@ -1064,7 +1098,7 @@ const FeeAssignmentDashboard = () => {
           variant="filled"
           onClose={() => setSnackbar({ ...snackbar, open: false })}
           severity={snackbar.severity}
-          sx={{ fontSize: 12.5, borderRadius: '8px', boxShadow: '0 10px 24px rgba(15,23,42,.18)' }}
+          sx={{ fontSize: 12, borderRadius: R, py: 0 }}
         >
           {snackbar.message}
         </Alert>
