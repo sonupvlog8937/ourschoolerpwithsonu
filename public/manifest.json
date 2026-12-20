@@ -1,0 +1,25 @@
+{
+  "name": "EduSmart - School Management System",
+  "short_name": "EduSmart",
+  "description": "Complete school management system for classes, attendance, schedules, exams and more",
+  "theme_color": "#1976d2",
+  "background_color": "#ffffff",
+  "display": "standalone",
+  "orientation": "portrait",
+  "scope": "/",
+  "start_url": "/",
+  "icons": [
+    {
+      "src": "https://res.cloudinary.com/dn7ko6gut/image/upload/v1776425546/ChatGPT_Image_Apr_17_2026_05_02_07_PM_mqa7gd.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "https://res.cloudinary.com/dn7ko6gut/image/upload/v1776425546/ChatGPT_Image_Apr_17_2026_05_02_07_PM_mqa7gd.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
