@@ -10,8 +10,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg'],
       manifest: {
-        name: 'EduSmart - School Management System',
-        short_name: 'EduSmart',
+        name: 'SMS - School Management System',
+        short_name: 'SMS',
         description: 'Complete school management system for classes, attendance, schedules, exams and more',
         theme_color: '#1976d2',
         background_color: '#ffffff',
