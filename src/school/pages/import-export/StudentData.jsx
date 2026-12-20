@@ -16,7 +16,7 @@ import { clearImportExportNotice, importStudentData } from "../../../state/impor
 
 const ACCENT = "#4f46e5";
 const ACCENT_HOVER = "#4338ca";
-const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5MB
+const MAX_FILE_BYTES = 50 * 1024 * 1024; // 50MB
 
 const SAMPLE_HEADERS = [
   "session", "username", "student_class", "section", "roll_no", "first_name", "last_name",
@@ -91,7 +91,7 @@ export default function StudentData() {
       return;
     }
     if (file.size > MAX_FILE_BYTES) {
-      setLocalError("File size exceeds maximum limit of 5MB.");
+      setLocalError("File size exceeds maximum limit of 50MB.");
       setSelectedFile(null);
       event.target.value = "";
       return;
@@ -115,7 +115,10 @@ export default function StudentData() {
     setLocalError("");
 
     try {
+      console.log("Reading file:", selectedFile.name, selectedFile.type, selectedFile.size);
       const buffer = await selectedFile.arrayBuffer();
+      console.log("File buffer read successfully, size:", buffer.byteLength);
+      
       const workbook = XLSX.read(buffer, { type: "array" });
       const firstSheet = workbook.SheetNames[0];
       if (!firstSheet) {
@@ -124,11 +127,15 @@ export default function StudentData() {
       }
 
       const rows = XLSX.utils.sheet_to_json(workbook.Sheets[firstSheet], { defval: "" });
+      console.log("Parsed rows from Excel:", rows.length, "rows");
+      console.log("First row sample:", rows[0]);
+      
       if (!rows.length) {
         setLocalError("No student rows found in the selected file.");
         return;
       }
 
+      console.log("Dispatching importStudentData with", rows.length, "rows");
       const result = await dispatch(
         importStudentData({
           fileName: selectedFile.name,
@@ -136,11 +143,14 @@ export default function StudentData() {
         })
       );
 
+      console.log("Import result:", result);
+      
       if (!result.error) {
         setSelectedFile(null);
         if (fileInputRef.current) fileInputRef.current.value = "";
       }
     } catch (err) {
+      console.error("Error during file upload:", err);
       setLocalError(err?.message || "Unable to read the selected file.");
     }
   };
@@ -270,7 +280,7 @@ export default function StudentData() {
           </Stack>
 
           <Typography sx={{ fontSize: "11.5px", color: "#64748b", mt: 0.75, mb: 1.25 }}>
-            Max file size: 5MB
+            Max file size: 50MB
           </Typography>
 
           <Link

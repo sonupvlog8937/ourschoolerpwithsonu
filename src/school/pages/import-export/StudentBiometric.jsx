@@ -16,7 +16,7 @@ import { clearImportExportNotice, importStudentBiometric } from "../../../state/
 
 const ACCENT = "#0d9488";
 const ACCENT_HOVER = "#0f766e";
-const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5MB
+const MAX_FILE_BYTES = 50 * 1024 * 1024; // 50MB
 
 const SAMPLE_HEADERS = ["username", "biometeric_id", "biometeric_shift"];
 const SAMPLE_ROWS = [
@@ -45,7 +45,7 @@ export default function StudentBiometric() {
       return;
     }
     if (file.size > MAX_FILE_BYTES) {
-      setLocalError("File size exceeds maximum limit of 5MB.");
+      setLocalError("File size exceeds maximum limit of 50MB.");
       setSelectedFile(null);
       event.target.value = "";
       return;
@@ -224,7 +224,7 @@ export default function StudentBiometric() {
           </Stack>
 
           <Typography sx={{ fontSize: "11.5px", color: "#64748b", mt: 0.75, mb: 1.25 }}>
-            Max file size: 5MB
+            Max file size: 50MB
           </Typography>
 
           <Link
