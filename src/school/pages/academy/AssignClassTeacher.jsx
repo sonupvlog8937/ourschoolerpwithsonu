@@ -79,7 +79,10 @@ export default function AssignClassTeacher() {
     dispatch(fetchAcademicModule({ module: "class-teacher", page, limit: pageSize, status: showInactive ? "all" : "Active" }));
     dispatch(fetchClassesForDropdown());
     dispatch(fetchTeachersForDropdown()).then((result) => {
-      console.log("Teachers fetched:", result.payload);
+      console.log("📚 Teachers fetch result:", result);
+      console.log("  - Type:", result.type);
+      console.log("  - Payload:", result.payload);
+      console.log("  - Teachers count:", result.payload?.length || 0);
     });
     dispatch(fetchSectionsForDropdown());
   }, [dispatch, page, showInactive]);
