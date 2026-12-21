@@ -9,6 +9,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg'],
+      // Disable notification prompts
+      injectRegister: 'auto',
       manifest: {
         name: 'SMS - School Management System',
         short_name: 'SMS',
@@ -19,6 +21,8 @@ export default defineConfig({
         orientation: 'portrait',
         scope: '/',
         start_url: '/',
+        // Explicitly disable push notifications
+        permissions: [],
         icons: [
           {
             src: 'https://res.cloudinary.com/dn7ko6gut/image/upload/v1776425546/ChatGPT_Image_Apr_17_2026_05_02_07_PM_mqa7gd.png',
@@ -39,6 +43,9 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,jpeg,webp}'],
         // Exclude large uploaded images from precaching
         globIgnores: ['**/images/uploaded/**'],
+        // Disable push notifications
+        skipWaiting: true,
+        clientsClaim: true,
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
