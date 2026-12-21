@@ -1,7 +1,7 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import axios from 'axios';
 
-const API_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5001';
+const API_URL = import.meta.env.VITE_BACKEND_URL || 'http://localhost:5001' || 'https://ourschoolerpwithsonuserver-wdar.onrender.com';
 
 // Get Inventory Dashboard
 export const getInventoryDashboard = createAsyncThunk(
