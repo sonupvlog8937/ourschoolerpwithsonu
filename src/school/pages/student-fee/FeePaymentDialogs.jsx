@@ -163,6 +163,14 @@ export function CollectPaymentDialog({ open, onClose, student, session, feeDetai
     setLumpSumMode(true);
   };
 
+  // Keep "Amount Paid" in sync when discount/fine changes (unless user
+  // manually entered a lump-sum amount).
+  useEffect(() => {
+    if (lumpSumMode) return;
+    const sum = selectedIds.reduce((s, id) => s + (Number(allocInputs[id]) || 0), 0);
+    setAmountPaid(String(Math.max(0, sum - (Number(feeDiscount) || 0) + (Number(fineAmount) || 0))));
+  }, [feeDiscount, fineAmount, lumpSumMode, selectedIds, allocInputs]);
+
   const handleSave = () => {
     const numPaid = Math.max(0, Number(amountPaid) || 0);
     const numDisc = Math.max(0, Number(feeDiscount) || 0);
@@ -181,6 +189,26 @@ export function CollectPaymentDialog({ open, onClose, student, session, feeDetai
         const p = Math.max(0, Number((rawPay + f - d).toFixed(2)));
         return { feeCollectionId: id, paidAmount: p, discountAmount: d, fineAmount: f };
       });
+
+      // If discount exceeds the selected rows, apply the leftover as
+      // discount-only allocations on the remaining unpaid rows so the
+      // student's total due actually reduces.
+      if (remDisc > 0) {
+        for (const row of unpaidRows) {
+          if (remDisc <= 0) break;
+          if (selectedIds.includes(row._id)) continue;
+          const capacity = Math.max(0, Number(row.feeBalance) || 0);
+          const d = Math.min(capacity, remDisc);
+          if (d <= 0) continue;
+          remDisc = Number((remDisc - d).toFixed(2));
+          allocations.push({
+            feeCollectionId: row._id,
+            paidAmount: 0,
+            discountAmount: Number(d.toFixed(2)),
+            fineAmount: 0,
+          });
+        }
+      }
     }
 
     onSubmit({

@@ -1,6 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useState } from "react";
+import axios from "axios";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
+import { AuthContext } from "../../../context/AuthContext";
+import { baseUrl } from "../../../environment";
 import {
   Alert,
   Box,
@@ -8,6 +11,7 @@ import {
   Card,
   CardContent,
   Chip,
+  CircularProgress,
   Dialog,
   DialogActions,
   DialogContent,
@@ -37,6 +41,7 @@ import {
   Add,
   AssignmentOutlined,
   AttachFile,
+  Close,
   Delete,
   Edit,
   EventBusyOutlined,
@@ -145,6 +150,9 @@ const dueStatus = (value) => {
 };
 
 const nameOf = (value, field) => (value && typeof value === "object" ? value[field] || "-" : "-");
+const isImageAttachment = (record) =>
+  /\.(?:avif|bmp|gif|jpe?g|png|svg|webp)(?:$|[?#\s])/i.test(`${record.attachmentName || ""} ${record.attachment || ""}`)
+  || /^data:image\//i.test(record.attachment || "");
 
 // Render a value as a colored tag, or "-" when empty
 const Tag = ({ value, color }) => (value && value !== "-" ? <Chip size="small" label={value} sx={tagSx(color)} /> : "-");
@@ -164,7 +172,274 @@ const StatBox = ({ icon, label, value, color }) => (
   </Stack>
 );
 
+const studentRequestConfig = () => {
+  const token = localStorage.getItem("token");
+  return {
+    headers: {
+      Authorization: token?.startsWith("Bearer ") ? token : `Bearer ${token || ""}`,
+    },
+  };
+};
+
+function StudentHomework() {
+  useDocumentTitle("My Homework");
+  const [records, setRecords] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [selected, setSelected] = useState(null);
+  const [submissionText, setSubmissionText] = useState("");
+  const [attachment, setAttachment] = useState("");
+  const [imagePreview, setImagePreview] = useState(null);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
+  const loadHomework = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const response = await axios.get(`${baseUrl}/homework/all`, studentRequestConfig());
+      setRecords(response.data.data || []);
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || "Unable to load your homework.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadHomework();
+  }, [loadHomework]);
+
+  const closeSubmission = () => {
+    if (saving) return;
+    setSelected(null);
+    setSubmissionText("");
+    setAttachment("");
+  };
+
+  const submitHomework = async (event) => {
+    event.preventDefault();
+    if (!selected) return;
+    setSaving(true);
+    setError("");
+    setSuccess("");
+    try {
+      const response = await axios.post(
+        `${baseUrl}/homework/submit`,
+        { homeworkId: selected._id, submission_text: submissionText, attachment },
+        studentRequestConfig()
+      );
+      setRecords((current) => current.map((record) => (
+        record._id === selected._id ? { ...record, studentSubmission: response.data.data } : record
+      )));
+      setSelected(null);
+      setSubmissionText("");
+      setAttachment("");
+      setSuccess(response.data.message || "Homework submitted successfully.");
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || "Unable to submit your homework.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <CommunicateShell accent={ACCENT}>
+      <Box sx={{ px: { xs: 1, sm: 1.5, md: 2 }, py: { xs: 1, md: 2 }, maxWidth: 1100, mx: "auto" }}>
+        <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 2 }}>
+          <Box>
+            <Typography variant="h5" fontWeight={800}>My Homework</Typography>
+            <Typography color="text.secondary">Assignments for your class</Typography>
+          </Box>
+          <Button onClick={loadHomework} disabled={loading} startIcon={<Refresh />}>Refresh</Button>
+        </Stack>
+
+        {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError("")}>{error}</Alert>}
+        {success && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setSuccess("")}>{success}</Alert>}
+        {loading ? (
+          <Box sx={{ display: "grid", placeItems: "center", py: 6 }}><CircularProgress /></Box>
+        ) : records.length === 0 ? (
+          <Card><CardContent><Typography color="text.secondary">No homework is currently available for your class.</Typography></CardContent></Card>
+        ) : (
+          <Stack spacing={1.5}>
+            {records.map((record) => (
+              <Card key={record._id} sx={cardSx(ACCENT)}>
+                <CardContent>
+                  <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" spacing={1.5}>
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography variant="h6" fontWeight={700}>{record.title}</Typography>
+                      <Typography variant="body2" color="text.secondary">
+                        {[record.subject?.subject_name, record.class?.class_text, record.teacher?.name].filter(Boolean).join(" | ")}
+                      </Typography>
+                      <Typography sx={{ mt: 1, whiteSpace: "pre-wrap" }}>{record.description}</Typography>
+                      {record.attachment && (
+                        isImageAttachment(record) ? (
+                          <Box sx={{ mt: 1.25 }}>
+                            <Box
+                              component="img"
+                              src={record.attachment}
+                              alt={record.attachmentName || record.title || "Homework attachment"}
+                              onClick={() =>
+                                setImagePreview({
+                                  src: record.attachment,
+                                  name: record.attachmentName || record.title || "Homework image",
+                                })
+                              }
+                              sx={{
+                                maxWidth: 220,
+                                maxHeight: 160,
+                                borderRadius: "4px",
+                                border: "1px solid #e2e8f0",
+                                cursor: "pointer",
+                                display: "block",
+                                objectFit: "cover",
+                                mb: 0.5,
+                                "&:hover": { opacity: 0.9 },
+                              }}
+                            />
+                            <Button
+                              size="small"
+                              variant="text"
+                              onClick={() =>
+                                setImagePreview({
+                                  src: record.attachment,
+                                  name: record.attachmentName || record.title || "Homework image",
+                                })
+                              }
+                              sx={{ p: 0, textTransform: "none", fontSize: 12.5, fontWeight: 600 }}
+                            >
+                              View assignment image
+                            </Button>
+                          </Box>
+                        ) : (
+                          <Typography sx={{ mt: 1 }}>
+                            <a href={record.attachment} target="_blank" rel="noreferrer">View assignment attachment</a>
+                          </Typography>
+                        )
+                      )}
+                      <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 1 }}>
+                        Due: {record.submission_date ? new Date(record.submission_date).toLocaleDateString() : "Not specified"}
+                      </Typography>
+                      {record.studentSubmission && (
+                        <Alert severity="info" sx={{ mt: 1 }}>
+                          Submitted {record.studentSubmission.submitted_date ? new Date(record.studentSubmission.submitted_date).toLocaleString() : ""}
+                          {record.studentSubmission.status === "Evaluated" && ` - Marks: ${record.studentSubmission.marks}/${record.studentSubmission.max_marks}`}
+                        </Alert>
+                      )}
+                    </Box>
+                    {!record.studentSubmission && (
+                      <Button variant="contained" onClick={() => setSelected(record)} sx={{ alignSelf: { sm: "flex-start" }, flexShrink: 0 }}>
+                        Submit homework
+                      </Button>
+                    )}
+                  </Stack>
+                </CardContent>
+              </Card>
+            ))}
+          </Stack>
+        )}
+
+        <Dialog open={Boolean(selected)} onClose={closeSubmission} fullWidth maxWidth="sm">
+          <Box component="form" onSubmit={submitHomework}>
+            <DialogTitle>Submit: {selected?.title}</DialogTitle>
+            <DialogContent>
+              <TextField
+                autoFocus
+                fullWidth
+                multiline
+                minRows={4}
+                label="Your submission"
+                value={submissionText}
+                onChange={(event) => setSubmissionText(event.target.value)}
+                sx={{ mt: 1, mb: 2 }}
+              />
+              <TextField
+                fullWidth
+                label="Attachment URL (optional)"
+                type="url"
+                value={attachment}
+                onChange={(event) => setAttachment(event.target.value)}
+              />
+            </DialogContent>
+            <DialogActions>
+              <Button onClick={closeSubmission} disabled={saving}>Cancel</Button>
+              <Button type="submit" variant="contained" disabled={saving || (!submissionText.trim() && !attachment.trim())}>
+                {saving ? "Submitting..." : "Submit"}
+              </Button>
+            </DialogActions>
+          </Box>
+        </Dialog>
+        <Dialog
+          fullScreen
+          open={Boolean(imagePreview)}
+          onClose={() => setImagePreview(null)}
+          PaperProps={{ sx: { bgcolor: "rgba(15, 23, 42, 0.96)", color: "#fff" } }}
+        >
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              px: 2.5,
+              py: 1.5,
+              borderBottom: "1px solid rgba(255,255,255,0.12)",
+            }}
+          >
+            <Typography fontSize={14} fontWeight={600} noWrap>
+              {imagePreview?.name || "Homework Image"}
+            </Typography>
+            <IconButton
+              aria-label="Close image preview"
+              onClick={() => setImagePreview(null)}
+              sx={{
+                color: "#fff",
+                bgcolor: "rgba(255,255,255,0.12)",
+                "&:hover": { bgcolor: "rgba(255,255,255,0.24)" },
+              }}
+            >
+              <Close />
+            </IconButton>
+          </Box>
+          <Box
+            onClick={() => setImagePreview(null)}
+            sx={{
+              flex: 1,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              p: 2,
+              overflow: "auto",
+            }}
+          >
+            {imagePreview?.src ? (
+              <Box
+                component="img"
+                src={imagePreview.src}
+                alt={imagePreview.name || "Homework image"}
+                onClick={(e) => e.stopPropagation()}
+                sx={{
+                  maxWidth: "100%",
+                  maxHeight: "calc(100vh - 88px)",
+                  objectFit: "contain",
+                  borderRadius: "4px",
+                  boxShadow: "0 12px 40px rgba(0,0,0,0.45)",
+                }}
+              />
+            ) : null}
+          </Box>
+        </Dialog>
+      </Box>
+    </CommunicateShell>
+  );
+}
+
 export default function Homework() {
+  const { user } = useContext(AuthContext);
+  const roleUpper = String(user?.portalRole || user?.role || "").toUpperCase();
+  return roleUpper === "STUDENT" || roleUpper === "PARENT" ? <StudentHomework /> : <ManageHomework />;
+}
+
+function ManageHomework() {
   useDocumentTitle("Homework");
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -172,6 +447,7 @@ export default function Homework() {
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [query, setQuery] = useState("");
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [imagePreview, setImagePreview] = useState(null);
   const hasFilters = Object.values(filters).some(Boolean);
 
   useEffect(() => {
@@ -392,6 +668,7 @@ export default function Homework() {
                   <TableBody>
                     {visibleRecords.length ? visibleRecords.map((record) => {
                       const status = dueStatus(record.submission_date);
+                      const imageAttachment = isImageAttachment(record);
                       return (
                         <TableRow
                           key={record._id}
@@ -421,9 +698,13 @@ export default function Homework() {
                               <Button
                                 size="small"
                                 startIcon={<AttachFile sx={{ fontSize: 14 }} />}
-                                href={record.attachment}
-                                target="_blank"
-                                rel="noreferrer"
+                                onClick={imageAttachment ? () => setImagePreview({
+                                  src: record.attachment,
+                                  name: record.attachmentName || "Homework image",
+                                }) : undefined}
+                                href={imageAttachment ? undefined : record.attachment}
+                                target={imageAttachment ? undefined : "_blank"}
+                                rel={imageAttachment ? undefined : "noreferrer"}
                                 sx={{ ...btnBase, fontSize: 10.5, fontWeight: 600, color: "#0284c7", "&:hover": { bgcolor: alpha("#0ea5e9", 0.1) } }}
                               >
                                 {record.attachmentName || "View"}
@@ -501,6 +782,32 @@ export default function Homework() {
             Delete
           </Button>
         </DialogActions>
+      </Dialog>
+
+      <Dialog
+        fullScreen
+        open={Boolean(imagePreview)}
+        onClose={() => setImagePreview(null)}
+        PaperProps={{ sx: { bgcolor: "#080b13", color: "#fff", display: "flex" } }}
+      >
+        <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ px: 2, py: 1 }}>
+          <Typography noWrap sx={{ fontSize: 13, fontWeight: 600, pr: 2 }}>
+            {imagePreview?.name}
+          </Typography>
+          <IconButton aria-label="Close image preview" onClick={() => setImagePreview(null)} sx={{ color: "#fff" }}>
+            <Close />
+          </IconButton>
+        </Stack>
+        <Box sx={{ flex: 1, minHeight: 0, display: "grid", placeItems: "center", p: 2, overflow: "hidden" }}>
+          {imagePreview && (
+            <Box
+              component="img"
+              src={imagePreview.src}
+              alt={imagePreview.name}
+              sx={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }}
+            />
+          )}
+        </Box>
       </Dialog>
 
       <Snackbar open={Boolean(error || success)} autoHideDuration={4500} onClose={closeNotice} anchorOrigin={{ vertical: "bottom", horizontal: "right" }}>

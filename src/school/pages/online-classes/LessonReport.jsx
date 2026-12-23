@@ -33,8 +33,8 @@ import {
   fetchOnlineClass,
 } from "../../../state/onlineClassSlice";
 
-const BRAND = "#ef5a29";
-const BRAND_DARK = "#d9481a";
+const BRAND = "#4f46e5";
+const BRAND_DARK = "#4338ca";
 const INK = "#1e293b";
 const MUTED = "#64748b";
 const RADIUS = "3px";
@@ -400,8 +400,8 @@ export default function LessonReport() {
                     disabled={loading}
                     sx={{
                       height: 36,
-                      backgroundColor: BRAND,
-                      "&:hover": { backgroundColor: BRAND_DARK },
+                      backgroundImage: "linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%)",
+                      "&:hover": { backgroundImage: "linear-gradient(135deg, #4338ca 0%, #0284c7 100%)", transform: "translateY(-1px)", boxShadow: "0 4px 12px rgba(79,70,229,0.28)" },
                       textTransform: "none",
                       fontWeight: 600,
                       fontSize: "12.5px",

@@ -26,7 +26,7 @@ import {
   fetchExamStudents,
   saveCoScholasticMarksBulk,
 } from "../../../state/examSlice";
-import { ExamNotices } from "./examShared";
+import { ExamNotices, getCurrentAcademicSession, getSessionTermOptions } from "./examShared";
 
 const RESOURCE = "co-scholastic-marks";
 const ACCENTS = ["#6366f1", "#14b8a6", "#f59e0b", "#ec4899", "#06b6d4", "#8b5cf6"];
@@ -228,9 +228,12 @@ export default function CoScholasticMarks() {
   const classOptions = useMemo(() => options?.classes || [], [options]);
   const sectionOptions = useMemo(() => options?.sections || [], [options]);
   const examSystemOptions = useMemo(() => options?.examSystems || [], [options]);
-  const termOptions = useMemo(() => options?.terms || [], [options]);
   const areaOptions = useMemo(() => options?.areas || [], [options]);
-  const defaultSession = options?.sessions?.[0]?.value || allMasterSettings?.defaultSession?.name || "";
+  const defaultSession = getCurrentAcademicSession(options, allMasterSettings);
+  const termOptions = useMemo(
+    () => getSessionTermOptions(options?.terms, defaultSession),
+    [options, defaultSession]
+  );
 
   const examSystemSelectOptions = useMemo(
     () => examSystemOptions.map((s) => ({ value: s.value, label: s.name || s.label })),

@@ -22,6 +22,44 @@ export const inr = (value) => `₹${Number(value || 0).toLocaleString("en-IN")}`
 export const fmtDate = (value) =>
   value ? new Date(value).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }) : "-";
 
+export function getCurrentAcademicSession(options = {}, allSettings = {}) {
+  const configuredValues = [
+    allSettings?.defaultSession,
+    allSettings?.currentSession,
+    options?.defaultSession,
+    options?.currentSession,
+  ];
+  for (const configured of configuredValues) {
+    const name = typeof configured === "string"
+      ? configured
+      : configured?.name || configured?.data?.session || configured?.data?.name || configured?.value || "";
+    if (name) return name;
+  }
+
+  const sessions = Array.isArray(options) ? options : options?.sessions || [];
+  const current = sessions.find((session) => session?.isCurrentSession || session?.current);
+  return (typeof current === "string" ? current : current?.value) ||
+    (typeof sessions[0] === "string" ? sessions[0] : sessions[0]?.value) ||
+    "";
+}
+
+export function getSessionTermOptions(terms = [], session = "") {
+  const termList = Array.isArray(terms) ? terms : [];
+  const sessionTerms = session ? termList.filter((term) => term.session === session) : [];
+  const availableTerms = sessionTerms.length ? sessionTerms : termList;
+  const uniqueTerms = new Map();
+
+  availableTerms.forEach((term) => {
+    if (term?.value && !uniqueTerms.has(term.value)) uniqueTerms.set(term.value, term);
+  });
+
+  return Array.from(uniqueTerms.values()).map((term) => ({
+    ...term,
+    session: session || term.session,
+    label: session ? `${term.value} (${session})` : term.label,
+  }));
+}
+
 export const STATUS_COLORS = {
   Active: "success", Paid: "success", Approved: "success", Recovered: "success",
   Promoted: "success", Applied: "success", Sent: "success",

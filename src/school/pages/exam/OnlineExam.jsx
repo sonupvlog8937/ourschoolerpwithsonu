@@ -29,15 +29,18 @@ import InboxOutlinedIcon from "@mui/icons-material/InboxOutlined";
 import {
   DeleteConfirmDialog,
   ExamNotices,
+  getCurrentAcademicSession,
   useExamResource,
 } from "./examShared";
 import { uploadExamQuestionFile } from "../../../state/examSlice";
+import { useSelector } from "react-redux";
 
 const RESOURCE = "online-exam";
 const ACCENTS = ["#6366f1", "#14b8a6", "#f59e0b", "#ec4899", "#06b6d4", "#8b5cf6"];
 
 const EMPTY_FORM = {
   title: "",
+  session: "",
   classId: "",
   className: "",
   section: "",
@@ -53,11 +56,14 @@ export default function OnlineExam() {
     saving,
     error,
     success,
+    options,
     optionList,
     save,
     remove,
     dispatch,
   } = useExamResource(RESOURCE);
+  const allMasterSettings = useSelector((state) => state.masterConfiguration?.allSettings);
+  const currentSession = getCurrentAcademicSession(options, allMasterSettings);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -72,8 +78,6 @@ export default function OnlineExam() {
   const classOptions = useMemo(() => optionList("classes") || [], [optionList]);
   const sectionOptions = useMemo(() => optionList("sections") || [], [optionList]);
   const subjectOptions = useMemo(() => optionList("subjects") || [], [optionList]);
-  const defaultSession = () => optionList("sessions")?.[0]?.value || "";
-
   const formSubjects = useMemo(() => {
     const cls = classOptions.find((c) => c.value === form.classId || c.label === form.className);
     if (!cls || !cls.subjectIds?.length) return subjectOptions;
@@ -89,7 +93,7 @@ export default function OnlineExam() {
 
   const openCreate = () => {
     setEditing(null);
-    setForm(EMPTY_FORM);
+    setForm({ ...EMPTY_FORM, session: currentSession });
     setFormError("");
     setDrawerOpen(true);
   };
@@ -99,6 +103,7 @@ export default function OnlineExam() {
     setEditing(rec);
     setForm({
       title: rec.title || "",
+      session: rec.session || currentSession,
       classId: matchedClass?.value || "",
       className: rec.className || "",
       section: rec.section || "",
@@ -154,7 +159,7 @@ export default function OnlineExam() {
         section: form.section,
         subject: form.subject,
         fileUrl: form.fileUrl || "",
-        session: editing?.session || defaultSession(),
+        session: form.session || editing?.session || currentSession,
         status: editing?.status || "Active",
       },
       editing?._id
@@ -433,6 +438,24 @@ export default function OnlineExam() {
             onChange={(e) => setForm((p) => ({ ...p, title: e.target.value }))}
             sx={{ mb: 2, "& .MuiOutlinedInput-root": { borderRadius: "4px", fontSize: 13 } }}
           />
+
+          <Typography sx={{ fontSize: 12, fontWeight: 600, color: "#334155", mb: 0.75 }}>
+            Academic Session
+          </Typography>
+          <TextField
+            select
+            fullWidth
+            size="small"
+            value={form.session || ""}
+            onChange={(e) => setForm((p) => ({ ...p, session: e.target.value }))}
+            sx={{ mb: 2, "& .MuiOutlinedInput-root": { borderRadius: "4px", fontSize: 13 } }}
+          >
+            {(optionList("sessions") || []).map((session) => (
+              <MenuItem key={session.value} value={session.value} sx={{ fontSize: 12.5 }}>
+                {session.label}
+              </MenuItem>
+            ))}
+          </TextField>
 
           <Typography sx={{ fontSize: 12, fontWeight: 600, color: "#334155", mb: 0.75 }}>
             <Box component="span" sx={{ color: "#e11d48", mr: 0.4 }}>*</Box>Select Class

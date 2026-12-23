@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  Alert, Autocomplete, Box, Breadcrumbs, Button, Card, Chip, CircularProgress, Dialog,
+  Alert, Autocomplete, Box, Button, Card, Chip, CircularProgress, Dialog,
   DialogActions, DialogContent, DialogTitle, IconButton, InputAdornment, Link as MuiLink,
   MenuItem, Snackbar, Stack, Table, TableBody, TableCell, TableContainer, TableHead,
   TableRow, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography,
@@ -255,12 +255,6 @@ export default function Wallets() {
   return (
     <ThemeProvider theme={ui}>
       <Box sx={{ p: { xs: 1.5, md: 2.5 }, minHeight: "calc(100vh - 64px)", background: "linear-gradient(135deg, #eef2ff, #fdf2f8 55%, #ecfeff)" }}>
-        <Breadcrumbs separator="/" sx={{ mb: 1.5, "&, & .MuiTypography-root": { fontSize: 12 } }}>
-          <MuiLink component={RouterLink} underline="hover" color="inherit" to="/school/dashboard">Home</MuiLink>
-          <MuiLink component={RouterLink} underline="hover" color="inherit" to="/school/fees/overview">Finance</MuiLink>
-          <Typography>Student Bank</Typography>
-          <Typography color="primary" fontWeight={600}>Wallets</Typography>
-        </Breadcrumbs>
 
         {/* Summary */}
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", md: "repeat(4, 1fr)" }, gap: 1.25, mb: 1.5 }}>

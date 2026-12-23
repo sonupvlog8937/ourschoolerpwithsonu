@@ -1,5 +1,6 @@
 import { jsPDF } from "jspdf";
 import * as XLSX from "xlsx";
+import { baseUrl } from "../../../environment";
 
 const fmtAmount = (value) => {
   const num = Number(value) || 0;
@@ -18,10 +19,86 @@ const safeFilename = (str) =>
     .replace(/[^a-zA-Z0-9_-]+/g, "_")
     .replace(/^_+|_+$/g, "");
 
+const loadImageDataUrl = async (rawUrl) => {
+  const url = String(rawUrl || "").trim();
+  if (!url || typeof window === "undefined") return null;
+
+  const toPngFromImage = (src) =>
+    new Promise((resolve) => {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        try {
+          const canvas = document.createElement("canvas");
+          const w = img.naturalWidth || img.width || 128;
+          const h = img.naturalHeight || img.height || 128;
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve({
+            dataUrl: canvas.toDataURL("image/png"),
+            width: w,
+            height: h,
+          });
+        } catch {
+          resolve(null);
+        }
+      };
+      img.onerror = () => resolve(null);
+      img.src = src;
+    });
+
+  const tryLoad = async (src) => {
+    try {
+      const res = await fetch(src, { mode: "cors" });
+      if (res.ok) {
+        const blob = await res.blob();
+        const objectUrl = URL.createObjectURL(blob);
+        const loaded = await toPngFromImage(objectUrl);
+        URL.revokeObjectURL(objectUrl);
+        if (loaded) return loaded;
+      }
+    } catch {
+      // Fall through to direct Image load attempt
+    }
+    return toPngFromImage(src);
+  };
+
+  if (url.startsWith("data:image/")) {
+    return toPngFromImage(url);
+  }
+
+  if (/^https?:\/\//i.test(url)) {
+    return tryLoad(url);
+  }
+
+  // Relative school_image values are files served by the API server under
+  // /images/uploaded/school/ (same convention used by the report pages).
+  const serverBase = baseUrl.replace(/\/api\/?$/, "");
+  const cleaned = url.replace(/^\/+/, "").replace(/\\/g, "/");
+  const fileName = cleaned
+    .replace(/^images\//, "")
+    .replace(/^uploaded\/school\//, "")
+    .replace(/^uploaded\//, "");
+  const candidates = [
+    `${serverBase}/images/uploaded/school/${fileName}`,
+    `${serverBase}/images/${cleaned}`,
+    `${serverBase}/${cleaned}`,
+    `${window.location.origin}/${cleaned}`,
+  ];
+
+  for (const candidate of candidates) {
+    const loaded = await tryLoad(candidate);
+    if (loaded) return loaded;
+  }
+  return null;
+};
+
 /**
  * Generates and downloads a print-ready A4 Landscape PDF for the Class-Wise Fee Schedule.
  */
-export function downloadClassFeeSchedulePdf(schedule) {
+export async function downloadClassFeeSchedulePdf(schedule) {
   if (!schedule) return;
 
   const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "a4" });
@@ -41,13 +118,33 @@ export function downloadClassFeeSchedulePdf(schedule) {
   doc.setFillColor(234, 88, 12); // #ea580c
   doc.rect(0, 0, pageWidth, 3, "F");
 
+  // School logo (left side, if available)
+  const logoInfo = await loadImageDataUrl(school.logo);
+  const logoBox = 14;
+  const logoY = 6.5;
+  let headerTextX = marginX;
+  if (logoInfo?.dataUrl) {
+    const ratio = logoInfo.width && logoInfo.height ? logoInfo.width / logoInfo.height : 1;
+    let drawW = logoBox;
+    let drawH = logoBox;
+    if (ratio > 1) {
+      drawH = logoBox / ratio;
+    } else if (ratio < 1) {
+      drawW = logoBox * ratio;
+    }
+    const offsetX = marginX + (logoBox - drawW) / 2;
+    const offsetY = logoY + (logoBox - drawH) / 2;
+    doc.addImage(logoInfo.dataUrl, "PNG", offsetX, offsetY, drawW, drawH);
+    headerTextX = marginX + logoBox + 4;
+  }
+
   // School header
-  let cursorY = 12;
+  let cursorY = logoInfo?.dataUrl ? 12.2 : 12;
   const schoolName = (school.name || "SCHOOL FEE SCHEDULE").toUpperCase();
   doc.setFont("helvetica", "bold");
   doc.setFontSize(14);
   doc.setTextColor(15, 23, 42);
-  doc.text(schoolName, marginX, cursorY);
+  doc.text(schoolName, headerTextX, cursorY);
 
   // Right-aligned session/class badge box
   const metaTitle = `Session: ${schedule.session || "-"}  |  Class: ${schedule.className || "-"}${
@@ -69,8 +166,9 @@ export function downloadClassFeeSchedulePdf(schedule) {
     school.affiliationNo ? `Affiliation No: ${school.affiliationNo}` : "",
   ].filter(Boolean);
   if (subParts.length) {
-    const subText = doc.splitTextToSize(subParts.join("  |  "), usableWidth - 65);
-    doc.text(subText[0], marginX, cursorY);
+    const maxSubWidth = usableWidth - (headerTextX - marginX) - 60;
+    const subText = doc.splitTextToSize(subParts.join("  |  "), Math.max(maxSubWidth, 80));
+    doc.text(subText[0], headerTextX, cursorY);
   }
   const generatedStr = `Generated: ${new Date().toLocaleDateString("en-IN", {
     day: "2-digit",
@@ -80,7 +178,7 @@ export function downloadClassFeeSchedulePdf(schedule) {
   doc.text(generatedStr, pageWidth - marginX, cursorY, { align: "right" });
 
   // Divider + Section heading
-  cursorY += 4.5;
+  cursorY = logoInfo?.dataUrl ? Math.max(cursorY + 4.5, logoY + logoBox + 2.5) : cursorY + 4.5;
   doc.setDrawColor(226, 232, 240);
   doc.setLineWidth(0.35);
   doc.line(marginX, cursorY, pageWidth - marginX, cursorY);

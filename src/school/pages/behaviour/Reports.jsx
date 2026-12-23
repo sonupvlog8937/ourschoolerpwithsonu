@@ -223,13 +223,28 @@ function FilterSelect({ label, value, onChange, options, accent }) {
   );
 }
 
-function FilterField({ label, accent, ...props }) {
+function FilterField({ label, accent, type, inputProps, ...props }) {
+  const dateProps =
+    type === "date"
+      ? {
+          onClick: (e) => {
+            try {
+              e.currentTarget.showPicker?.();
+            } catch {
+              // ignore unsupported browser
+            }
+          },
+          style: { cursor: "pointer" },
+        }
+      : {};
   return (
     <TextField
       fullWidth
       size="small"
+      type={type}
       label={label}
       InputLabelProps={{ shrink: true }}
+      inputProps={{ ...dateProps, ...inputProps }}
       sx={fieldSx(accent)}
       {...props}
     />
@@ -347,6 +362,7 @@ export default function Reports() {
     classes: [],
     sections: [],
     categories: [],
+    statuses: [],
     users: [],
   };
 
@@ -820,10 +836,10 @@ export default function Reports() {
                       accent={C.amber}
                       value={conductFilters.status}
                       onChange={(v) => setConductFilters((p) => ({ ...p, status: v }))}
-                      options={[
-                        { value: "Open", label: "Open" },
-                        { value: "Closed", label: "Closed" },
-                      ]}
+                      options={(conductOptions.statuses || []).map((st) => ({
+                        value: st,
+                        label: st,
+                      }))}
                     />
                   </Grid>
                   <Grid item xs={12} sm={6} md={2}>

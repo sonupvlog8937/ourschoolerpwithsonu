@@ -1,15 +1,14 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useContext } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
   Alert,
+  Autocomplete,
   Avatar,
   Box,
   Button,
   Chip,
-  FormControl,
-  MenuItem,
   Paper,
-  Select,
   Snackbar,
   TextField,
   Typography,
@@ -26,6 +25,8 @@ import {
   clearStudentInfoNotice,
   fetchStudentDropdown,
 } from "../../../state/studentInfoSlice";
+import { AuthContext } from "../../../context/AuthContext";
+import StudentLeaveApplicationsView from "./StudentLeaveApplicationsView";
 
 /* ---------- design tokens ---------- */
 const R = "4px"; // common (small) corner radius
@@ -82,19 +83,50 @@ const Label = ({ icon, color, children }) => (
   </Box>
 );
 
-export default function ApplyStudentLeave() {
+function AdminApplyStudentLeave() {
   const dispatch = useDispatch();
-  const { students = [], saving, error, success } = useSelector((state) => state.studentInfo || {});
+  const { user } = useContext(AuthContext);
+  const isStudent = user?.role === "STUDENT";
+  const { saving, error, success } = useSelector((state) => state.studentInfo || {});
 
-  const [studentId, setStudentId] = useState("");
+  const [studentId, setStudentId] = useState(isStudent ? user?.id || "" : "");
+  const [studentSearch, setStudentSearch] = useState("");
+  const [studentOptions, setStudentOptions] = useState([]);
+  const [selectedStudent, setSelectedStudent] = useState(null);
+  const [loadingStudents, setLoadingStudents] = useState(false);
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
   const [reason, setReason] = useState("");
   const [toast, setToast] = useState({ open: false, severity: "success", text: "" });
+  const studentSearchRequest = useRef(0);
 
   useEffect(() => {
-    dispatch(fetchStudentDropdown());
-  }, [dispatch]);
+    if (isStudent) return undefined;
+    const requestId = studentSearchRequest.current + 1;
+    studentSearchRequest.current = requestId;
+    const timer = setTimeout(async () => {
+      setLoadingStudents(true);
+      const result = await dispatch(fetchStudentDropdown({ search: studentSearch.trim(), limit: 20 }));
+      if (requestId !== studentSearchRequest.current) return;
+      setLoadingStudents(false);
+      if (result.meta.requestStatus === "fulfilled") {
+        setStudentOptions(result.payload);
+      } else {
+        setToast({ open: true, severity: "error", text: result.payload || "Unable to load students" });
+      }
+    }, 300);
+    return () => {
+      clearTimeout(timer);
+      if (studentSearchRequest.current === requestId) studentSearchRequest.current += 1;
+    };
+  }, [dispatch, isStudent, studentSearch]);
+
+  useEffect(() => {
+    if (isStudent) {
+      setStudentId(user?.id || "");
+      setSelectedStudent(null);
+    }
+  }, [isStudent, user?.id]);
 
   useEffect(() => {
     if (success) {
@@ -110,13 +142,19 @@ export default function ApplyStudentLeave() {
   }, [error]);
 
   const resetForm = () => {
-    setStudentId("");
+    setStudentId(isStudent ? user?.id || "" : "");
+    setStudentSearch("");
+    setSelectedStudent(null);
     setFromDate("");
     setToDate("");
     setReason("");
   };
 
-  const selected = useMemo(() => students.find((s) => s._id === studentId), [students, studentId]);
+  const selected = selectedStudent;
+  const displayedStudentOptions =
+    selectedStudent && !studentOptions.some((student) => student._id === selectedStudent._id)
+      ? [selectedStudent, ...studentOptions]
+      : studentOptions;
 
   const days = useMemo(() => {
     if (!fromDate || !toDate) return 0;
@@ -205,36 +243,48 @@ export default function ApplyStudentLeave() {
             </Box>
           </Box>
 
-          {/* Student */}
-          <Box sx={{ mb: 2 }}>
+          {!isStudent && <Box sx={{ mb: 2 }}>
             <Label icon={<PersonOutlineIcon />} color={C.indigo}>Student</Label>
-            <FormControl fullWidth size="small" sx={fieldSx(C.indigo)}>
-              <Select
-                displayEmpty
-                value={studentId}
-                onChange={(e) => setStudentId(e.target.value)}
-                MenuProps={{ PaperProps: { sx: { maxHeight: 320, borderRadius: R } } }}
-                renderValue={(val) => {
-                  if (!val) return <span style={{ color: "#94a3b8" }}>Select student</span>;
-                  return selected ? nameOf(selected) : "Selected Student";
-                }}
-              >
-                <MenuItem value="" disabled sx={{ fontSize: "0.82rem" }}>Select student</MenuItem>
-                {students.map((s) => (
-                  <MenuItem key={s._id} value={s._id} sx={{ fontSize: "0.82rem", gap: 1.25 }}>
-                    <Avatar sx={{ width: 24, height: 24, fontSize: "0.7rem", bgcolor: C.indigo, borderRadius: "4px" }}>
-                      {nameOf(s).charAt(0).toUpperCase()}
-                    </Avatar>
-                    <Box sx={{ minWidth: 0 }}>
-                      <Typography sx={{ fontSize: "0.82rem", fontWeight: 600, lineHeight: 1.2 }}>{nameOf(s)}</Typography>
-                      <Typography sx={{ fontSize: "0.7rem", color: C.mute }}>
-                        {[classOf(s), s.admissionNo].filter(Boolean).join("  •  ")}
-                      </Typography>
-                    </Box>
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
+            <Autocomplete
+              fullWidth
+              size="small"
+              options={displayedStudentOptions}
+              value={selectedStudent}
+              inputValue={studentSearch}
+              loading={loadingStudents}
+              filterOptions={(options) => options}
+              getOptionLabel={(student) => nameOf(student)}
+              isOptionEqualToValue={(option, value) => option?._id === value?._id}
+              onInputChange={(_, value, reason) => {
+                if (reason === "input" || reason === "clear") {
+                  setStudentSearch(value);
+                  setStudentId("");
+                  setSelectedStudent(null);
+                }
+              }}
+              onChange={(_, value) => {
+                setSelectedStudent(value);
+                setStudentId(value?._id || "");
+                setStudentSearch(value ? nameOf(value) : "");
+              }}
+              noOptionsText={studentSearch ? "No matching students" : "No students found"}
+              loadingText="Loading students..."
+              renderOption={(props, student) => (
+                <Box component="li" {...props} key={student._id} sx={{ gap: 1.25, minHeight: 48 }}>
+                  <Avatar sx={{ width: 24, height: 24, fontSize: "0.7rem", bgcolor: C.indigo, borderRadius: "4px" }}>
+                    {nameOf(student).charAt(0).toUpperCase()}
+                  </Avatar>
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography sx={{ fontSize: "0.82rem", fontWeight: 600, lineHeight: 1.2 }}>{nameOf(student)}</Typography>
+                    <Typography sx={{ fontSize: "0.7rem", color: C.mute }}>
+                      {[classOf(student), student.admissionNo].filter(Boolean).join("  •  ")}
+                    </Typography>
+                  </Box>
+                </Box>
+              )}
+              renderInput={(params) => <TextField {...params} placeholder="Select or search student" sx={fieldSx(C.indigo)} />}
+              slotProps={{ paper: { sx: { maxHeight: 320, borderRadius: R } } }}
+            />
 
             {selected && (
               <Box
@@ -258,7 +308,7 @@ export default function ApplyStudentLeave() {
                 )}
               </Box>
             )}
-          </Box>
+          </Box>}
 
           {/* Dates */}
           <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2, mb: 1 }}>
@@ -389,4 +439,13 @@ export default function ApplyStudentLeave() {
       </Snackbar>
     </Box>
   );
+}
+
+export default function ApplyStudentLeave() {
+  const { user } = useContext(AuthContext);
+  const roleUpper = String(user?.portalRole || user?.role || "").toUpperCase();
+  if (roleUpper === "STUDENT" || roleUpper === "PARENT") {
+    return <StudentLeaveApplicationsView />;
+  }
+  return <AdminApplyStudentLeave />;
 }

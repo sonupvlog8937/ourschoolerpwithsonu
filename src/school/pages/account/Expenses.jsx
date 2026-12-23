@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
+import AccountDateField from "./AccountDateField";
 import {
   Alert,
   Box,
-  Breadcrumbs,
   Button,
   Card,
   CardContent,
@@ -136,8 +136,6 @@ export default function Expenses() {
   const [viewStatus, setViewStatus] = useState("Active"); // "Active" | "Inactive"
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
-  const [startFocused, setStartFocused] = useState(false);
-  const [endFocused, setEndFocused] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
   const [nameSearch, setNameSearch] = useState("");
   const [headSearch, setHeadSearch] = useState("");
@@ -299,17 +297,6 @@ export default function Expenses() {
     <ThemeProvider theme={accountUi}>
       <Box sx={{ p: { xs: 2, md: 3 }, background: "linear-gradient(135deg, #eef2ff, #fdf2f8 55%, #ecfeff)", minHeight: "calc(100vh - 64px)" }}>
         {/* Breadcrumb */}
-        <Breadcrumbs separator="/" aria-label="breadcrumb" sx={{ mb: 2, fontSize: 12, color: "text.secondary" }}>
-          <MuiLink component={RouterLink} underline="hover" color="inherit" to="/school/dashboard">
-            Home
-          </MuiLink>
-          <Typography color="text.secondary" fontSize={12}>
-            Accounts
-          </Typography>
-          <Typography color="text.primary" fontWeight={600} fontSize={12}>
-            Expenses
-          </Typography>
-        </Breadcrumbs>
 
         {viewMode === "form" ? (
           /* EXPENSES ADD / EDIT FORM */
@@ -633,31 +620,11 @@ export default function Expenses() {
               {/* Date Range Filter Bar */}
               <Box component="form" onSubmit={handleDateSearch} sx={{ mb: 2 }}>
                 <Stack direction="row" flexWrap="wrap" gap={1.5} alignItems="center">
-                  <TextField
-                    size="small"
-                    type={startFocused || startDate ? "date" : "text"}
-                    placeholder="Start date"
-                    value={startDate}
-                    onFocus={() => setStartFocused(true)}
-                    onBlur={() => setStartFocused(false)}
-                    onChange={(e) => setStartDate(e.target.value)}
-                    InputLabelProps={{ shrink: true }}
-                    sx={{ width: 155, "& .MuiOutlinedInput-root": { height: 34, fontSize: 12 } }}
-                  />
+                  <AccountDateField label="Start date" value={startDate} onChange={setStartDate} width={155} height={34} />
                   <Typography color="#9ca3af" fontSize={12}>
                     -
                   </Typography>
-                  <TextField
-                    size="small"
-                    type={endFocused || endDate ? "date" : "text"}
-                    placeholder="End date"
-                    value={endDate}
-                    onFocus={() => setEndFocused(true)}
-                    onBlur={() => setEndFocused(false)}
-                    onChange={(e) => setEndDate(e.target.value)}
-                    InputLabelProps={{ shrink: true }}
-                    sx={{ width: 155, "& .MuiOutlinedInput-root": { height: 34, fontSize: 12 } }}
-                  />
+                  <AccountDateField label="End date" value={endDate} onChange={setEndDate} width={155} height={34} />
                   <Button
                     type="submit"
                     variant="contained"

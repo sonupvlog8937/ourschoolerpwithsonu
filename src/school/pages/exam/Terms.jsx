@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { useSelector } from "react-redux";
 import {
   Alert,
   Box,
@@ -8,6 +9,7 @@ import {
   CircularProgress,
   IconButton,
   InputAdornment,
+  MenuItem,
   Paper,
   Stack,
   Switch,
@@ -28,6 +30,7 @@ import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import {
   DeleteConfirmDialog,
   ExamNotices,
+  getCurrentAcademicSession,
   useExamResource,
 } from "./examShared";
 
@@ -41,21 +44,32 @@ export default function Terms() {
     saving,
     error,
     success,
+    options,
     optionList,
     save,
     remove,
     dispatch,
   } = useExamResource(RESOURCE);
+  const allMasterSettings = useSelector((state) => state.masterConfiguration?.allSettings);
 
   const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState({ name: "", description: "" });
+  const [form, setForm] = useState({ name: "", description: "", session: "" });
   const [formError, setFormError] = useState("");
   const [showInactive, setShowInactive] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
   const [search, setSearch] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(null);
 
-  const defaultSession = () => optionList("sessions")?.[0]?.value || "";
+  const defaultSession = getCurrentAcademicSession(options, allMasterSettings);
+
+  useEffect(() => {
+    if (!editing && defaultSession) {
+      setForm((previous) => ({
+        ...previous,
+        session: previous.session || defaultSession,
+      }));
+    }
+  }, [defaultSession, editing]);
 
   const visibleRecords = useMemo(() => {
     const targetStatus = showInactive ? "Inactive" : "Active";
@@ -76,13 +90,14 @@ export default function Terms() {
     setForm({
       name: record.name || "",
       description: record.description || "",
+      session: record.session || defaultSession,
     });
     setFormError("");
   };
 
   const handleCancel = () => {
     setEditing(null);
-    setForm({ name: "", description: "" });
+    setForm({ name: "", description: "", session: defaultSession });
     setFormError("");
   };
 
@@ -98,7 +113,7 @@ export default function Terms() {
       {
         name,
         description: String(form.description || "").trim(),
-        session: editing?.session || defaultSession(),
+        session: form.session || editing?.session || defaultSession,
         status: editing?.status || "Active",
       },
       editing?._id
@@ -112,7 +127,7 @@ export default function Terms() {
       {
         name: record.name || "",
         description: record.description || "",
-        session: record.session || defaultSession(),
+        session: record.session || defaultSession,
         status: nextStatus,
       },
       record._id
@@ -193,6 +208,31 @@ export default function Terms() {
                   },
                 }}
               />
+
+              <Typography sx={{ fontSize: 12, fontWeight: 600, color: "#334155", mb: 0.75 }}>
+                Academic Session
+              </Typography>
+              <TextField
+                select
+                fullWidth
+                size="small"
+                value={form.session || ""}
+                onChange={(e) => setForm((p) => ({ ...p, session: e.target.value }))}
+                sx={{
+                  mb: 2,
+                  "& .MuiOutlinedInput-root": {
+                    borderRadius: "4px",
+                    fontSize: 13,
+                    bgcolor: "#fff",
+                  },
+                }}
+              >
+                {(optionList("sessions") || []).map((session) => (
+                  <MenuItem key={session.value} value={session.value} sx={{ fontSize: 12.5 }}>
+                    {session.label}
+                  </MenuItem>
+                ))}
+              </TextField>
 
               <Typography sx={{ fontSize: 12, fontWeight: 600, color: "#334155", mb: 0.75 }}>
                 Description

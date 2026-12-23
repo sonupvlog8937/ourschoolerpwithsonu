@@ -1,6 +1,6 @@
 import React, { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import PropTypes from "prop-types";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import {
   Alert, Autocomplete, Avatar, Box, Button, Card, Checkbox, Chip, CircularProgress,
   Collapse, GlobalStyles, Grid, IconButton, InputAdornment, MenuItem, Pagination, Snackbar, Stack,
@@ -262,6 +262,7 @@ StatTile.propTypes = {
 
 export default function FeePayment() {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const { studentId: routeStudentId } = useParams();
 
   const {
@@ -910,7 +911,17 @@ export default function FeePayment() {
                           <Chip size="small" label={st.section || "-"} sx={{ height: 18, fontSize: "10px", fontWeight: 700, bgcolor: "#fce7f3", color: "#be185d", borderRadius: R }} />
                         </TableCell>
                         <TableCell>{st.rollNo || "-"}</TableCell>
-                        <TableCell sx={{ fontWeight: 700, color: "#2563eb" }}>{st.name}</TableCell>
+                        <TableCell sx={{ fontWeight: 700, color: st.source === "admission" ? "#2563eb" : "#1e293b" }}>
+                          {st.source === "admission" ? (
+                            <Box
+                              component="span"
+                              onClick={(e) => { e.stopPropagation(); navigate(`/school/students/admission/view/${st._id}`); }}
+                              sx={{ cursor: "pointer", "&:hover": { textDecoration: "underline" } }}
+                            >
+                              {st.name}
+                            </Box>
+                          ) : st.name}
+                        </TableCell>
                         <TableCell sx={{ color: "#475569" }}>{st.fatherName || "-"}</TableCell>
                         <TableCell sx={{ color: "#475569" }}>{st.contactNo || "-"}</TableCell>
                         <TableCell sx={{ fontWeight: 600, color: "#0f766e" }}>{st.admissionNo || "-"}</TableCell>

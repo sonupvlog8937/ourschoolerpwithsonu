@@ -29,7 +29,6 @@ import {
 } from "@mui/material";
 import {
   AddBoxOutlined,
-  CalendarTodayOutlined,
   Check,
   Close,
   DownloadOutlined,
@@ -37,6 +36,7 @@ import {
   IndeterminateCheckBoxOutlined,
   PrintOutlined,
 } from "@mui/icons-material";
+import ReportDateRangePicker from "./ReportDateRangePicker";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import * as XLSX from "xlsx";
@@ -181,6 +181,7 @@ export default function FeeCollected() {
   const [statusesInitialized, setStatusesInitialized] = useState(false);
   const [createdBy, setCreatedBy] = useState("");
   const [sessions, setSessions] = useState([]);
+  const [sessionsInitialized, setSessionsInitialized] = useState(false);
   const [bankAccount, setBankAccount] = useState("");
 
   // Column toggles for Fee Collected
@@ -205,6 +206,13 @@ export default function FeeCollected() {
       setStatusesInitialized(true);
     }
   }, [options.studentStatuses, statusesInitialized]);
+
+  useEffect(() => {
+    if (!sessionsInitialized && options.currentSession) {
+      setSessions([options.currentSession]);
+      setSessionsInitialized(true);
+    }
+  }, [options.currentSession, sessionsInitialized]);
 
   const handleTabSwitch = (nextTab) => {
     if (nextTab === activeTab) return;
@@ -577,7 +585,7 @@ export default function FeeCollected() {
   const statusBadgeColor = (st) => {
     const lower = String(st || "").toLowerCase();
     if (lower === "dropout") return "#cf1322";
-    if (lower === "graduated") return "#1677ff";
+    if (lower === "graduated" || lower === "passout") return "#1677ff";
     return "#389e0d";
   };
 
@@ -781,74 +789,12 @@ export default function FeeCollected() {
   );
 
   const renderDateRange = () => (
-    <Box
-      sx={{
-        display: "flex",
-        alignItems: "center",
-        height: 38,
-        px: 1.25,
-        border: "1px solid #d9d9d9",
-        borderRadius: "2px",
-        bgcolor: "#fff",
-        "&:hover": { borderColor: PRIMARY_ORANGE },
-      }}
-    >
-      <input
-        type={startDate ? "date" : "text"}
-        placeholder="Start date"
-        value={startDate}
-        onFocus={(e) => {
-          e.target.type = "date";
-        }}
-        onBlur={(e) => {
-          if (!e.target.value) e.target.type = "text";
-        }}
-        onChange={(e) => setStartDate(e.target.value)}
-        style={{
-          border: "none",
-          outline: "none",
-          width: "100%",
-          fontSize: 11.5,
-          color: startDate ? "#1e293b" : "#94a3b8",
-          background: "transparent",
-        }}
-      />
-      <Typography sx={{ mx: 0.75, color: "#94a3b8", fontSize: 11.5 }}>~</Typography>
-      <input
-        type={endDate ? "date" : "text"}
-        placeholder="End date"
-        value={endDate}
-        onFocus={(e) => {
-          e.target.type = "date";
-        }}
-        onBlur={(e) => {
-          if (!e.target.value) e.target.type = "text";
-        }}
-        onChange={(e) => setEndDate(e.target.value)}
-        style={{
-          border: "none",
-          outline: "none",
-          width: "100%",
-          fontSize: 11.5,
-          color: endDate ? "#1e293b" : "#94a3b8",
-          background: "transparent",
-        }}
-      />
-      {startDate || endDate ? (
-        <IconButton
-          size="small"
-          onClick={() => {
-            setStartDate("");
-            setEndDate("");
-          }}
-          sx={{ p: 0.25, ml: 0.5 }}
-        >
-          <Close sx={{ fontSize: 13, color: "#94a3b8" }} />
-        </IconButton>
-      ) : (
-        <CalendarTodayOutlined sx={{ fontSize: 14, color: "#94a3b8", ml: 0.5 }} />
-      )}
-    </Box>
+    <ReportDateRangePicker
+      startDate={startDate}
+      endDate={endDate}
+      onStartDateChange={setStartDate}
+      onEndDateChange={setEndDate}
+    />
   );
 
   return (

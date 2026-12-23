@@ -105,7 +105,10 @@ const routeLabels = {
 };
 
 // Get label for a route segment
-const getLabel = (segment) => {
+const getLabel = (segment, pathnames, index) => {
+  if (segment === 'apply' && pathnames[0] === 'school' && pathnames[index - 1] === 'leave') {
+    return 'Leave Application';
+  }
   return routeLabels[segment] || segment.charAt(0).toUpperCase() + segment.slice(1);
 };
 
@@ -142,7 +145,7 @@ export default function Breadcrumb() {
     }
 
     const isLast = index === pathnames.length - 1;
-    const label = getLabel(segment);
+    const label = getLabel(segment, pathnames, index);
 
     breadcrumbItems.push({
       path: currentPath,

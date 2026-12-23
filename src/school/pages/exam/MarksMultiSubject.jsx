@@ -33,7 +33,7 @@ import {
   importExamMarks,
 } from "../../../state/examSlice";
 import { fetchSchoolData } from "../../../state/schoolSlice";
-import { ExamNotices } from "./examShared";
+import { ExamNotices, getCurrentAcademicSession } from "./examShared";
 
 const RESOURCE = "marks-multi-subject";
 const ACCENTS = ["#6366f1", "#14b8a6", "#f59e0b", "#ec4899", "#06b6d4", "#8b5cf6"];
@@ -223,7 +223,8 @@ export default function MarksMultiSubject() {
   const classOptions = useMemo(() => options?.classes || [], [options]);
   const sectionOptions = useMemo(() => options?.sections || [], [options]);
   const examTypeOptions = useMemo(() => options?.examTypes || [], [options]);
-  const defaultSession = options?.sessions?.[0]?.value || allMasterSettings?.defaultSession?.name || "";
+  const allSubjects = useMemo(() => options?.subjects || [], [options]);
+  const defaultSession = getCurrentAcademicSession(options, allMasterSettings);
 
   const classLabel = useMemo(
     () => classOptions.find((c) => c.value === filters.classId)?.label || "",
@@ -271,8 +272,16 @@ export default function MarksMultiSubject() {
         }
       });
     }
+    if (bySubj.size > 0) return Array.from(bySubj.values());
+
+    const cls = classOptions.find((c) => c.value === filters.classId);
+    if (cls?.subjectIds?.length) {
+      allSubjects
+        .filter((s) => cls.subjectIds.includes(s.id))
+        .forEach((s) => bySubj.set(s.label, { subjectName: s.label, maxMarks: 100, passingMarks: 33 }));
+    }
     return Array.from(bySubj.values());
-  }, [schedules, examSystems, classLabel, filters.section, filters.examType]);
+  }, [schedules, examSystems, classOptions, allSubjects, classLabel, filters.classId, filters.section, filters.examType]);
 
   const gradeBands = useMemo(() => {
     const sys = (examSystems || []).find(
@@ -302,21 +311,31 @@ export default function MarksMultiSubject() {
     setStudentsLoading(true);
     setHasSearched(true);
     try {
-      const list = await dispatch(
-        fetchExamStudents({ classId: filters.classId, section: filters.section })
-      ).unwrap();
+      const [list, freshMarks] = await Promise.all([
+        dispatch(
+          fetchExamStudents({ classId: filters.classId, section: filters.section })
+        ).unwrap(),
+        dispatch(fetchExam("marks")).unwrap().catch(() => null),
+      ]);
       const studentArr = Array.isArray(list) ? list : [];
       setStudents(studentArr);
 
+      const docs = freshMarks?.records || marksList || [];
+      const norm = (v) => String(v || "").trim().toLowerCase();
       const init = {};
       studentArr.forEach((stu) => {
+        const stuAdm = String(stu.admissionNo || "").trim();
         const rowMap = {};
         subjectsList.forEach((sub) => {
-          const existing = (marksList || []).find(
+          const targetSub = norm(sub.subjectName);
+          const existing = docs.find(
             (m) =>
-              m.subject === sub.subjectName &&
-              (m.admissionNo === stu.admissionNo || String(m.studentId) === String(stu.value)) &&
-              (!filters.examType || m.examType === filters.examType || m.examName?.includes(filters.examType))
+              norm(m.subject) === targetSub &&
+              ((stuAdm && String(m.admissionNo || "").trim() === stuAdm) ||
+                (stu.value && String(m.studentId) === String(stu.value))) &&
+              (!filters.examType ||
+                m.examType === filters.examType ||
+                m.examName?.includes(filters.examType))
           );
           const isAbsent = Boolean(existing?.isAbsent || existing?.grade === "AB");
           rowMap[sub.subjectName] = {
@@ -420,22 +439,35 @@ export default function MarksMultiSubject() {
       const ws = wb.Sheets[wb.SheetNames[0]];
       const rows = XLSX.utils.sheet_to_json(ws, { defval: "" });
       const mapped = [];
+      const ignoredCols = new Set([
+        "s.no", "sno", "admission no", "admission no.", "roll no", "roll no.",
+        "name", "studentname", "admissionno", "rollnumber", "exam type", "examtype",
+      ]);
+      const norm = (v) => String(v || "").trim().toLowerCase();
       rows.forEach((r) => {
         const name = String(r.Name || r.name || r.studentName || "").trim();
-        const adm = String(r["Admission NO"] || r["Admission No"] || r.admissionNo || "");
-        const roll = String(r["Roll No"] || r["Roll NO"] || r.rollNumber || "");
+        const adm = String(r["Admission NO"] || r["Admission No"] || r.admissionNo || "").trim();
+        const roll = String(r["Roll No"] || r["Roll NO"] || r.rollNumber || "").trim();
         if (!adm && !name) return;
+        const matchedStu = students.find(
+          (s) =>
+            (adm && String(s.admissionNo || "").trim() === adm) ||
+            (roll && String(s.rollNumber || "").trim() === roll) ||
+            (name && norm(s.studentName || s.label) === norm(name))
+        );
         Object.keys(r).forEach((k) => {
-          if (["S.No", "SNO", "Admission NO", "Admission No", "Roll No", "Roll NO", "Name", "name", "studentName", "admissionNo", "rollNumber", "Exam Type", "examType"].includes(k)) return;
+          const cleanKey = String(k || "").trim();
+          if (!cleanKey || ignoredCols.has(norm(cleanKey))) return;
           const valStr = String(r[k]).trim();
           if (valStr === "") return;
           const isAb = valStr.toUpperCase() === "AB";
-          const subjMeta = subjectsList.find((s) => s.subjectName === k);
+          const subjMeta = subjectsList.find((s) => norm(s.subjectName) === norm(cleanKey));
           mapped.push({
-            studentName: name,
-            admissionNo: adm,
-            rollNumber: roll,
-            subject: k,
+            studentId: matchedStu?.value || null,
+            studentName: name || matchedStu?.studentName || matchedStu?.label || "",
+            admissionNo: adm || matchedStu?.admissionNo || "",
+            rollNumber: roll || matchedStu?.rollNumber || "",
+            subject: subjMeta?.subjectName || cleanKey,
             maxMarks: subjMeta?.maxMarks || 100,
             obtainedMarks: isAb ? 0 : Number(valStr) || 0,
             isAbsent: isAb,

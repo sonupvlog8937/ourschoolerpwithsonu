@@ -348,10 +348,43 @@ const inputSx = {
 const Home = () => {
   const [showFab, setShowFab] = useState(false);
   const [admissionForm, setAdmissionForm] = useState(INITIAL_ADMISSION);
+  const [admissionSchools, setAdmissionSchools] = useState([]);
+  const [defaultAdmissionSchoolId, setDefaultAdmissionSchoolId] = useState('');
+  const [admissionSchoolsLoading, setAdmissionSchoolsLoading] = useState(true);
+  const [admissionSchoolsError, setAdmissionSchoolsError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [notice, setNotice] = useState({ open: false, severity: 'success', text: '' });
   const [lightbox, setLightbox] = useState(null);
   const location = useLocation();
+
+  useEffect(() => {
+    let cancelled = false;
+    axios.get(`${baseUrl}/school/public/admission-schools`)
+      .then((response) => {
+        if (cancelled) return;
+        const schools = Array.isArray(response.data?.data) ? response.data.data : [];
+        const defaultSchoolId = response.data?.defaultSchoolId || '';
+        setAdmissionSchools(schools);
+        setDefaultAdmissionSchoolId(defaultSchoolId);
+        if (!defaultSchoolId) {
+          setAdmissionSchoolsError('American Public School is not available in the school database.');
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setAdmissionSchoolsError(
+            err.response?.data?.message || 'Unable to load the school list.'
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setAdmissionSchoolsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const onScroll = () => setShowFab(window.scrollY > 360);
@@ -378,6 +411,15 @@ const Home = () => {
 
   const handleAdmissionSubmit = async (e) => {
     e.preventDefault();
+    if (!defaultAdmissionSchoolId) {
+      setNotice({
+        open: true,
+        severity: 'error',
+        text: admissionSchoolsError || 'The default school is not available.',
+      });
+      return;
+    }
+
     if (
       !admissionForm.firstName.trim() ||
       !admissionForm.lastName.trim() ||
@@ -400,6 +442,7 @@ const Home = () => {
     setSubmitting(true);
     try {
       const resp = await axios.post(`${baseUrl}/school/public/apply`, {
+        schoolId: defaultAdmissionSchoolId,
         firstName: admissionForm.firstName.trim(),
         lastName: admissionForm.lastName.trim(),
         dateOfBirth: admissionForm.dateOfBirth,
@@ -664,6 +707,29 @@ const Home = () => {
             <CardContent sx={{ p: { xs: 2, md: 3.5 } }}>
               <Box component="form" onSubmit={handleAdmissionSubmit} noValidate>
                 <Grid2 container spacing={{ xs: 1.5, md: 2 }}>
+                  <Grid2 size={{ xs: 12 }}>
+                    <TextField
+                      fullWidth
+                      select
+                      size="small"
+                      required
+                      disabled
+                      sx={inputSx}
+                      label="School Name"
+                      value={defaultAdmissionSchoolId}
+                      helperText={
+                        admissionSchoolsError ||
+                        (admissionSchoolsLoading ? 'Loading schools...' : '')
+                      }
+                      error={Boolean(admissionSchoolsError)}
+                    >
+                      {admissionSchools.map((school) => (
+                        <MenuItem key={school._id} value={school._id} sx={{ fontSize: 13 }}>
+                          {school.school_name}
+                        </MenuItem>
+                      ))}
+                    </TextField>
+                  </Grid2>
                   <Grid2 size={{ xs: 12, sm: 6 }}>
                     <TextField fullWidth size="small" required sx={inputSx} label="Student First Name" value={admissionForm.firstName} onChange={(e) => handleField('firstName', e.target.value)} />
                   </Grid2>
@@ -722,7 +788,7 @@ const Home = () => {
                       fullWidth
                       variant="contained"
                       disableElevation
-                      disabled={submitting}
+                      disabled={submitting || admissionSchoolsLoading || !defaultAdmissionSchoolId}
                       startIcon={!submitting ? <HowToRegIcon /> : null}
                       sx={{
                         py: 1.1,

@@ -17,7 +17,7 @@ import {
   fetchOnlineClass,
 } from "../../../state/onlineClassSlice";
 
-const ACCENT = "#ef5a29";
+const ACCENT = "#7c3aed";
 const RESOURCE = "my-classrooms";
 const RADIUS = "4px";
 
@@ -27,7 +27,7 @@ const PALETTE = [
   { main: "#7c3aed", soft: "#f5f3ff" },
   { main: "#059669", soft: "#ecfdf5" },
   { main: "#db2777", soft: "#fdf2f8" },
-  { main: "#d97706", soft: "#fffbeb" },
+  { main: "#0284c7", soft: "#ecfeff" },
   { main: "#0891b2", soft: "#ecfeff" },
 ];
 
@@ -165,7 +165,7 @@ export default function MyClassrooms() {
           mb: 1.5,
           borderRadius: RADIUS,
           color: "#fff",
-          background: "linear-gradient(100deg, #4f46e5, #db2777 55%, #ef5a29)",
+          background: "linear-gradient(100deg, #4f46e5, #7c3aed 55%, #db2777)",
         }}
       >
         <Box>
@@ -396,7 +396,7 @@ export default function MyClassrooms() {
               type="submit"
               variant="contained"
               disabled={saving}
-              sx={{ ...buttonSx, bgcolor: ACCENT, "&:hover": { bgcolor: "#d9481a", boxShadow: "none" } }}
+              sx={{ ...buttonSx, backgroundImage: "linear-gradient(135deg, #7c3aed 0%, #db2777 100%)", "&:hover": { backgroundImage: "linear-gradient(135deg, #6d28d9 0%, #be185d 100%)", transform: "translateY(-1px)", boxShadow: "0 4px 12px rgba(124,58,237,0.3)" } }}
             >
               {saving ? "Starting..." : "Start Class"}
             </Button>

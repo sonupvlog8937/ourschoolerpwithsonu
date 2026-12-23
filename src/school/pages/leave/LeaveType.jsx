@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   Alert,
   Box,
-  Breadcrumbs,
   Button,
   Card,
   CardContent,
@@ -61,7 +60,7 @@ import {
 
 /* ---------- Theme (small fonts, small radius, multi colour) ---------- */
 const C = {
-  orange: "#f05a28", orangeDark: "#d94b1c", orangeSoft: "#fff1ec",
+  orange: "#4f46e5", orangeDark: "#4338ca", orangeSoft: "#eef2ff",
   indigo: "#4f46e5", indigoSoft: "#eef2ff",
   teal: "#0d9488", tealSoft: "#f0fdfa",
   pink: "#db2777", pinkSoft: "#fdf2f8",
@@ -100,10 +99,10 @@ const cardSx = (color) => ({
   "&:hover": { boxShadow: "0 6px 18px rgba(17,24,39,.08)" },
 });
 const primaryBtn = {
-  bgcolor: C.orange, color: "#fff", textTransform: "none", fontWeight: 600, fontSize: 12,
-  borderRadius: R, boxShadow: "none", px: 2, py: 0.7, transition: "all .2s",
-  "&:hover": { bgcolor: C.orangeDark, boxShadow: "0 4px 10px rgba(240,90,40,.3)", transform: "translateY(-1px)" },
-  "&.Mui-disabled": { bgcolor: "#fbd5c8", color: "#fff" },
+  backgroundImage: "linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)", color: "#fff", textTransform: "none", fontWeight: 600, fontSize: 12,
+  borderRadius: R, boxShadow: "0 2px 8px rgba(15,23,42,.15)", px: 2, py: 0.7, transition: "all .2s",
+  "&:hover": { backgroundImage: "linear-gradient(135deg, #4338ca 0%, #6d28d9 100%)", boxShadow: "0 4px 12px rgba(15,23,42,.24)", transform: "translateY(-1px)" },
+  "&.Mui-disabled": { backgroundImage: "none", bgcolor: "#c7d2fe", color: "#fff" },
 };
 const ghostBtn = {
   textTransform: "none", fontSize: 12, fontWeight: 600, borderRadius: R, color: C.muted,
@@ -111,8 +110,8 @@ const ghostBtn = {
   "&:hover": { borderColor: C.indigo, color: C.indigo, bgcolor: C.indigoSoft },
 };
 const thSx = {
-  fontWeight: 700, fontSize: 11.5, color: C.indigo, bgcolor: C.indigoSoft,
-  borderBottom: `2px solid ${C.indigo}33`, whiteSpace: "nowrap", py: 1,
+  fontWeight: 700, fontSize: 11.5, color: "#fff", bgcolor: "transparent",
+  borderBottom: "none", whiteSpace: "nowrap", py: 1.1,
 };
 const rowSx = {
   transition: "background-color .15s",
@@ -275,18 +274,7 @@ export default function LeaveType() {
   };
 
   return (
-    <Box sx={{ p: { xs: 1.5, md: 2.5 }, bgcolor: C.bg, minHeight: "100%" }}>
-      <Breadcrumbs sx={{ mb: 1.75, "& .MuiBreadcrumbs-li, & a": { fontSize: 12 } }}>
-        <MuiLink
-          component={RouterLink}
-          underline="hover"
-          to="/school"
-          sx={{ display: "flex", alignItems: "center", gap: 0.5, color: C.muted }}
-        >
-          <HomeOutlined sx={{ fontSize: 15 }} /> Home
-        </MuiLink>
-        <Typography sx={{ fontSize: 12, fontWeight: 600, color: C.orange }}>Leave Type</Typography>
-      </Breadcrumbs>
+    <Box sx={{ p: { xs: 1.5, md: 2.5 }, background: "linear-gradient(135deg, #eef2ff 0%, #fdf2f8 55%, #ecfeff 100%)", minHeight: "100%" }}>
 
       <Fade in timeout={400}>
         <Box
@@ -474,7 +462,7 @@ export default function LeaveType() {
               <TableContainer sx={{ border: `1px solid ${C.line}`, borderRadius: R }}>
                 <Table size="small">
                   <TableHead>
-                    <TableRow>
+                      <TableRow sx={{ backgroundImage: "linear-gradient(90deg, #4f46e5 0%, #7c3aed 55%, #db2777 100%)" }}>
                       <TableCell sx={thSx}>Name</TableCell>
                       <TableCell sx={thSx}>Code</TableCell>
                       <TableCell sx={thSx}>Description</TableCell>

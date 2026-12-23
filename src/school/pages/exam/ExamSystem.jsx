@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { useSelector } from "react-redux";
 import {
   Alert,
   Box,
@@ -28,10 +29,12 @@ import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 import {
   DeleteConfirmDialog,
   ExamNotices,
+  getCurrentAcademicSession,
   useExamResource,
 } from "./examShared";
 import ExamSystemAssignments from "./ExamSystemAssignments";
 import { uploadExamSignature } from "../../../state/examSlice";
+import { removeSignatureBackground } from "../../../utils/removeSignatureBackground";
 
 const RESOURCE = "system";
 const ACCENTS = ["#6366f1", "#14b8a6", "#f59e0b", "#ec4899", "#06b6d4", "#8b5cf6"];
@@ -49,6 +52,8 @@ export default function ExamSystem() {
     remove,
     dispatch,
   } = useExamResource(RESOURCE);
+  const allMasterSettings = useSelector((state) => state.masterConfiguration?.allSettings);
+  const currentSession = getCurrentAcademicSession(options, allMasterSettings);
 
   const [mode, setMode] = useState("list"); // "list" | "form"
   const [editing, setEditing] = useState(null);
@@ -70,7 +75,17 @@ export default function ExamSystem() {
   const [signatureUploading, setSignatureUploading] = useState(false);
 
   const gradingOptions = useMemo(() => optionList("gradingSystems") || [], [optionList]);
+  const sessionOptions = useMemo(() => optionList("sessions") || [], [optionList]);
   const designOptions = useMemo(() => optionList("reportCardDesigns") || [], [optionList]);
+  const formatGradingSystem = (label) => {
+    const text = String(label || "").trim();
+    if (!text || !currentSession) return text || "-";
+    const savedSession = sessionOptions.find((session) => text.endsWith(` (${session.value})`))?.value;
+    const name = savedSession
+      ? text.slice(0, -(savedSession.length + 3))
+      : text.replace(/\s+\(\d{4}-\d{2,4}\)$/, "");
+    return `${name} (${currentSession})`;
+  };
 
   const visibleRecords = useMemo(() => {
     const targetStatus = showInactive ? "Inactive" : "Active";
@@ -88,7 +103,7 @@ export default function ExamSystem() {
       signatureTitle: "",
       signatureImage: "",
       signatureFileName: "",
-      session: optionList("sessions")?.[0]?.value || "",
+      session: currentSession,
       status: "Active",
     });
     setFormError("");
@@ -106,7 +121,7 @@ export default function ExamSystem() {
       signatureTitle: record.signatureTitle || "",
       signatureImage: record.signatureImage || "",
       signatureFileName: record.signatureImage ? "Uploaded image" : "",
-      session: record.session || optionList("sessions")?.[0]?.value || "",
+      session: record.session || currentSession,
       status: record.status || "Active",
     });
     setFormError("");
@@ -134,10 +149,14 @@ export default function ExamSystem() {
     setFormError("");
     setSignatureUploading(true);
     try {
-      const url = await dispatch(uploadExamSignature(file)).unwrap();
+      const signature = await removeSignatureBackground(file);
+      if (signature.file.size > 5 * 1024 * 1024) {
+        throw new Error("Processed signature image must be 5 MB or smaller.");
+      }
+      const url = await dispatch(uploadExamSignature(signature.file)).unwrap();
       setForm((prev) => ({ ...prev, signatureImage: url, signatureFileName: file.name }));
     } catch (uploadError) {
-      setFormError(typeof uploadError === "string" ? uploadError : "Unable to upload signature image");
+      setFormError(typeof uploadError === "string" ? uploadError : uploadError?.message || "Unable to upload signature image");
     } finally {
       setSignatureUploading(false);
     }
@@ -162,11 +181,11 @@ export default function ExamSystem() {
         name,
         description: String(form.description || "").trim(),
         gradingSystemId: form.gradingSystemId || undefined,
-        gradingSystem: grading?.label || form.gradingSystem || "",
+        gradingSystem: formatGradingSystem(grading?.label || form.gradingSystem),
         reportCardDesign: form.reportCardDesign || designOptions[0]?.value || "",
         signatureTitle: String(form.signatureTitle || "").trim(),
         signatureImage: form.signatureImage || "",
-        session: form.session || optionList("sessions")?.[0]?.value || "",
+        session: form.session || currentSession,
         status: editing?.status || "Active",
       },
       editing?._id
@@ -298,6 +317,32 @@ export default function ExamSystem() {
 
               <Box sx={{ mb: 2.25 }}>
                 <Typography sx={{ fontSize: 12.5, fontWeight: 600, color: "#334155", mb: 0.75 }}>
+                  Academic Session
+                </Typography>
+                <TextField
+                  select
+                  fullWidth
+                  size="small"
+                  value={form.session || ""}
+                  onChange={(e) => setForm((p) => ({ ...p, session: e.target.value }))}
+                  sx={{
+                    "& .MuiOutlinedInput-root": {
+                      borderRadius: "4px",
+                      fontSize: 13,
+                      bgcolor: "#fff",
+                    },
+                  }}
+                >
+                  {(optionList("sessions") || []).map((session) => (
+                    <MenuItem key={session.value} value={session.value} sx={{ fontSize: 12.5 }}>
+                      {session.label}
+                    </MenuItem>
+                  ))}
+                </TextField>
+              </Box>
+
+              <Box sx={{ mb: 2.25 }}>
+                <Typography sx={{ fontSize: 12.5, fontWeight: 600, color: "#334155", mb: 0.75 }}>
                   <Box component="span" sx={{ color: "#e11d48", mr: 0.4 }}>*</Box>
                   Select Grading System
                 </Typography>
@@ -309,7 +354,11 @@ export default function ExamSystem() {
                   onChange={(e) => {
                     const id = e.target.value;
                     const found = gradingOptions.find((g) => g.value === id);
-                    setForm((p) => ({ ...p, gradingSystemId: id, gradingSystem: found?.label || "" }));
+                    setForm((p) => ({
+                      ...p,
+                      gradingSystemId: id,
+                      gradingSystem: formatGradingSystem(found?.label),
+                    }));
                   }}
                   SelectProps={{ displayEmpty: true }}
                   sx={{
@@ -327,7 +376,7 @@ export default function ExamSystem() {
                   </MenuItem>
                   {gradingOptions.map((g) => (
                     <MenuItem key={g.value} value={g.value} sx={{ fontSize: 12.5 }}>
-                      {g.label}
+                      {formatGradingSystem(g.label)}
                     </MenuItem>
                   ))}
                 </TextField>
@@ -416,7 +465,7 @@ export default function ExamSystem() {
                   </Typography>
                 </Stack>
                 <Typography sx={{ fontSize: 11, color: "#64748b", mt: 0.6 }}>
-                  Max file size: 5MB
+                  Background is removed automatically before upload. Max file size: 5MB.
                 </Typography>
                 {form.signatureImage ? (
                   <Box
@@ -431,6 +480,9 @@ export default function ExamSystem() {
                       border: "1px solid #e2e8f0",
                       borderRadius: "4px",
                       bgcolor: "#fff",
+                      backgroundImage: "linear-gradient(45deg,#e2e8f0 25%,transparent 25%),linear-gradient(-45deg,#e2e8f0 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#e2e8f0 75%),linear-gradient(-45deg,transparent 75%,#e2e8f0 75%)",
+                      backgroundSize: "12px 12px",
+                      backgroundPosition: "0 0,0 6px,6px -6px,-6px 0",
                     }}
                   />
                 ) : null}
@@ -618,7 +670,10 @@ export default function ExamSystem() {
                               {row.description || ""}
                             </TableCell>
                             <TableCell sx={{ fontSize: 12.5, color: "#4f46e5", fontWeight: 500 }}>
-                              {row.gradingSystem || "-"}
+                              {formatGradingSystem(
+                                gradingOptions.find((grade) => grade.value === String(row.gradingSystemId || ""))?.label ||
+                                  row.gradingSystem
+                              )}
                             </TableCell>
                             <TableCell>
                               <Switch

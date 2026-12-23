@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 import {
   Alert,
   Box,
-  Breadcrumbs,
   Button,
   Card,
   CardContent,
@@ -36,6 +35,7 @@ import {
   fetchStockTransactions,
   recordStockTransaction,
 } from "../../../state/storeRoomSlice";
+import AccountDateField from "../account/AccountDateField";
 
 const PRIMARY_ORANGE = "#f05a28";
 const PRIMARY_ORANGE_HOVER = "#d94b1c";
@@ -131,8 +131,6 @@ export default function Transactions() {
   const [itemFilter, setItemFilter] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
-  const [startFocused, setStartFocused] = useState(false);
-  const [endFocused, setEndFocused] = useState(false);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [form, setForm] = useState(initialForm);
@@ -222,17 +220,6 @@ export default function Transactions() {
     <ThemeProvider theme={accountUi}>
       <Box sx={{ p: { xs: 2, md: 3 }, background: "linear-gradient(135deg, #eef2ff, #fdf2f8 55%, #ecfeff)", minHeight: "calc(100vh - 64px)" }}>
         {/* Breadcrumb */}
-        <Breadcrumbs separator="/" aria-label="breadcrumb" sx={{ mb: 2, fontSize: 12.5, color: "text.secondary" }}>
-          <MuiLink component={RouterLink} underline="hover" color="inherit" to="/school/dashboard">
-            Home
-          </MuiLink>
-          <Typography color="text.secondary" fontSize={12.5}>
-            Store &amp; Inventory
-          </Typography>
-          <Typography color="text.primary" fontWeight={600} fontSize={12.5}>
-            Stock Transactions
-          </Typography>
-        </Breadcrumbs>
 
         <Card elevation={0} sx={{ border: "1px solid #e0e7ff", borderRadius: 1, backgroundColor: "#fff" }}>
           <CardContent sx={{ p: { xs: 2, md: 3 } }}>
@@ -383,31 +370,11 @@ export default function Transactions() {
               </FormControl>
 
               <Stack direction="row" alignItems="center" spacing={0.5}>
-                <TextField
-                  size="small"
-                  type={startFocused || startDate ? "date" : "text"}
-                  placeholder="Start date"
-                  value={startDate}
-                  onFocus={() => setStartFocused(true)}
-                  onBlur={() => setStartFocused(false)}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  InputLabelProps={{ shrink: true }}
-                  sx={{ width: 135, "& .MuiOutlinedInput-root": { height: 34, fontSize: 12 } }}
-                />
+                <AccountDateField label="Start date" value={startDate} onChange={setStartDate} width={135} height={34} />
                 <Typography color="#9ca3af" fontSize={12}>
                   ~
                 </Typography>
-                <TextField
-                  size="small"
-                  type={endFocused || endDate ? "date" : "text"}
-                  placeholder="End date"
-                  value={endDate}
-                  onFocus={() => setEndFocused(true)}
-                  onBlur={() => setEndFocused(false)}
-                  onChange={(e) => setEndDate(e.target.value)}
-                  InputLabelProps={{ shrink: true }}
-                  sx={{ width: 135, "& .MuiOutlinedInput-root": { height: 34, fontSize: 12 } }}
-                />
+                <AccountDateField label="End date" value={endDate} onChange={setEndDate} width={135} height={34} />
               </Stack>
             </Stack>
 
@@ -542,13 +509,7 @@ export default function Transactions() {
                   <Typography fontSize={12} fontWeight={500} color="#3730a3" mb={0.75}>
                     Date
                   </Typography>
-                  <TextField
-                    fullWidth
-                    size="small"
-                    type="date"
-                    value={form.date}
-                    onChange={(e) => setForm((prev) => ({ ...prev, date: e.target.value }))}
-                  />
+                  <AccountDateField label="Date" value={form.date} onChange={(v) => setForm((prev) => ({ ...prev, date: v }))} width="100%" />
                 </Box>
               </Stack>
 

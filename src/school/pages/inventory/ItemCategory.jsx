@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
   Box,
-  Breadcrumbs,
   Button,
   Card,
   CircularProgress,
@@ -53,8 +52,8 @@ import {
 } from "../../../state/inventorySlice";
 
 /* ---------- Theme tokens ---------- */
-const ORANGE = "#f05a28";
-const ORANGE_HOVER = "#d94b1c";
+const ORANGE = "#4f46e5";
+const ORANGE_HOVER = "#4338ca";
 const BLUE = "#3b82f6";
 const GREEN = "#10b981";
 const RED = "#ef4444";
@@ -206,25 +205,10 @@ export default function ItemCategory() {
     <Box
       sx={{
         p: { xs: 1.5, md: 2.5 },
-        background: "linear-gradient(180deg, #fff7f3 0%, #f5f7fa 220px)",
+        background: "linear-gradient(135deg, #eef2ff 0%, #fdf2f8 55%, #ecfeff 100%)",
         minHeight: "calc(100vh - 64px)",
       }}
     >
-      {/* Breadcrumb */}
-      <Breadcrumbs separator="/" aria-label="breadcrumb" sx={{ mb: 1.5, fontSize: FONT.sm }}>
-        <MuiLink
-          component={RouterLink}
-          underline="hover"
-          to="/school/dashboard"
-          sx={{ color: BLUE, fontSize: FONT.sm, fontWeight: 500 }}
-        >
-          Home
-        </MuiLink>
-        <Typography color="text.secondary" fontSize={FONT.sm}>
-          Inventory
-        </Typography>
-        <Typography sx={{ color: ORANGE, fontWeight: 600, fontSize: FONT.sm }}>Item Category</Typography>
-      </Breadcrumbs>
 
       {/* Page banner */}
       <Box

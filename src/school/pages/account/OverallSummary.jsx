@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
+import AccountDateField from "./AccountDateField";
 import {
   Alert,
   Box,
-  Breadcrumbs,
   Button,
   Card,
   CardContent,
@@ -138,8 +138,6 @@ export default function OverallSummary() {
 
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
-  const [startFocused, setStartFocused] = useState(false);
-  const [endFocused, setEndFocused] = useState(false);
   const [categoryId, setCategoryId] = useState("");
   const [className, setClassName] = useState("");
   const [section, setSection] = useState("");
@@ -156,6 +154,13 @@ export default function OverallSummary() {
   useEffect(() => {
     dispatch(fetchOverallSummaryOptions());
   }, [dispatch]);
+
+  // Auto-select current session once options load
+  useEffect(() => {
+    if (!session && overallSummaryOptions?.defaultSession) {
+      setSession(overallSummaryOptions.defaultSession);
+    }
+  }, [overallSummaryOptions, session]);
 
   const handleSearch = (e) => {
     if (e) e.preventDefault();
@@ -413,17 +418,6 @@ export default function OverallSummary() {
     <ThemeProvider theme={accountUi}>
       <Box sx={{ p: { xs: 2, md: 3 }, background: "linear-gradient(135deg, #eef2ff, #fdf2f8 55%, #ecfeff)", minHeight: "calc(100vh - 64px)" }}>
         {/* Breadcrumb */}
-        <Breadcrumbs separator="/" aria-label="breadcrumb" sx={{ mb: 2, fontSize: 12, color: "text.secondary" }}>
-          <MuiLink component={RouterLink} underline="hover" color="inherit" to="/school/dashboard">
-            Home
-          </MuiLink>
-          <Typography color="text.secondary" fontSize={12}>
-            Accounts
-          </Typography>
-          <Typography color="text.primary" fontWeight={600} fontSize={12}>
-            Overall Accounts Summary
-          </Typography>
-        </Breadcrumbs>
 
         <Card elevation={0} sx={{ border: "1px solid #e0e7ff", borderRadius: 1, backgroundColor: "#fff" }}>
           <CardContent sx={{ p: { xs: 2, md: 3 } }}>
@@ -492,34 +486,16 @@ export default function OverallSummary() {
                 }}
               >
                 {/* Start date ~ End date */}
-                <Stack direction="row" alignItems="center" spacing={0.5}>
-                  <TextField
-                    size="small"
-                    fullWidth
-                    type={startFocused || startDate ? "date" : "text"}
-                    placeholder="Start date"
-                    value={startDate}
-                    onFocus={() => setStartFocused(true)}
-                    onBlur={() => setStartFocused(false)}
-                    onChange={(e) => setStartDate(e.target.value)}
-                    InputLabelProps={{ shrink: true }}
-                    sx={{ "& .MuiOutlinedInput-root": { height: 36, fontSize: 12 } }}
-                  />
+                <Stack direction="row" alignItems="center" spacing={0.5} sx={{ flex: 1 }}>
+                  <Box sx={{ flex: 1 }}>
+                    <AccountDateField label="Start date" value={startDate} onChange={setStartDate} width="100%" />
+                  </Box>
                   <Typography color="#9ca3af" fontSize={12}>
                     ~
                   </Typography>
-                  <TextField
-                    size="small"
-                    fullWidth
-                    type={endFocused || endDate ? "date" : "text"}
-                    placeholder="End date"
-                    value={endDate}
-                    onFocus={() => setEndFocused(true)}
-                    onBlur={() => setEndFocused(false)}
-                    onChange={(e) => setEndDate(e.target.value)}
-                    InputLabelProps={{ shrink: true }}
-                    sx={{ "& .MuiOutlinedInput-root": { height: 36, fontSize: 12 } }}
-                  />
+                  <Box sx={{ flex: 1 }}>
+                    <AccountDateField label="End date" value={endDate} onChange={setEndDate} width="100%" />
+                  </Box>
                 </Stack>
 
                 {/* Select Category */}

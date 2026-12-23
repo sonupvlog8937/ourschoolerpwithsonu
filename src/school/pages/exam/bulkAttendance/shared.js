@@ -97,10 +97,16 @@ export function termsForSession(allTerms = [], session = "") {
   const filtered = session ? list.filter((t) => !t.session || t.session === session) : list;
   const source = filtered.length ? filtered : list;
   const seen = new Set();
-  return source.filter((t) => {
-    const key = String(t.value || "");
-    if (!key || seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
+  return source
+    .filter((t) => {
+      const key = String(t.value || "");
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .map((t) => ({
+      ...t,
+      session: session || t.session,
+      label: session && t.value ? `${t.value} (${session})` : t.label,
+    }));
 }

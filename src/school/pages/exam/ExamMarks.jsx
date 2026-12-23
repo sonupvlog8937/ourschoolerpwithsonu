@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { useNavigate } from "react-router-dom";
 import * as XLSX from "xlsx";
 import {
   Alert,
@@ -30,7 +31,7 @@ import {
   fetchExamStudents,
   importExamMarks,
 } from "../../../state/examSlice";
-import { ExamNotices } from "./examShared";
+import { ExamNotices, getCurrentAcademicSession } from "./examShared";
 
 const RESOURCE = "marks";
 const ACCENTS = ["#6366f1", "#14b8a6", "#f59e0b", "#ec4899", "#06b6d4", "#8b5cf6"];
@@ -215,6 +216,7 @@ const chipSx = (color) => ({
 
 export default function ExamMarks() {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const options = useSelector((s) => s.exam?.options || {});
   const schedules = useSelector((s) => s.exam?.byResource?.schedule || []);
   const examSystems = useSelector((s) => s.exam?.byResource?.system || []);
@@ -248,7 +250,7 @@ export default function ExamMarks() {
   const sectionOptions = useMemo(() => options?.sections || [], [options]);
   const examTypeOptions = useMemo(() => options?.examTypes || [], [options]);
   const allSubjects = useMemo(() => options?.subjects || [], [options]);
-  const defaultSession = options?.sessions?.[0]?.value || allMasterSettings?.defaultSession?.name || "";
+  const defaultSession = getCurrentAcademicSession(options, allMasterSettings);
 
   const classLabel = useMemo(
     () => classOptions.find((c) => c.value === filters.classId)?.label || "",
@@ -346,13 +348,19 @@ export default function ExamMarks() {
       setStudents(studentArr);
 
       const docs = freshMarks?.records || marksList || [];
+      const norm = (v) => String(v || "").trim().toLowerCase();
+      const targetSub = norm(subj.subjectName);
       const init = {};
       studentArr.forEach((stu) => {
+        const stuAdm = String(stu.admissionNo || "").trim();
         const existing = docs.find(
           (m) =>
-            m.subject === subj.subjectName &&
-            (m.admissionNo === stu.admissionNo || String(m.studentId) === String(stu.value)) &&
-            (!filters.examType || m.examType === filters.examType || m.examName?.includes(filters.examType))
+            norm(m.subject) === targetSub &&
+            ((stuAdm && String(m.admissionNo || "").trim() === stuAdm) ||
+              (stu.value && String(m.studentId) === String(stu.value))) &&
+            (!filters.examType ||
+              m.examType === filters.examType ||
+              m.examName?.includes(filters.examType))
         );
         const isAbsent = Boolean(existing?.isAbsent || existing?.grade === "AB");
         init[stu.value] = {
@@ -581,6 +589,7 @@ export default function ExamMarks() {
                     {visibleStudents.length > 0 ? (
                       visibleStudents.map((stu, idx) => {
                         const cell = grid[stu.value] || { present: true, marks: "" };
+                        const studentId = stu.value || stu._id || stu.studentId;
                         const hasMarks = cell.present && cell.marks !== "";
                         const pct =
                           selectedSubject.maxMarks > 0 && hasMarks
@@ -607,7 +616,26 @@ export default function ExamMarks() {
                             <TableCell sx={{ fontSize: 11.5, fontWeight: 600, color: C.text, whiteSpace: "nowrap" }}>
                               <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
                                 <Box sx={{ width: 7, height: 7, borderRadius: "1px", bgcolor: dot, flexShrink: 0 }} />
-                                <span>{stu.studentName || stu.label}</span>
+                                <Box
+                                  component="button"
+                                  type="button"
+                                  disabled={!studentId}
+                                  onClick={() => navigate(`/school/students/admission/view/${studentId}`)}
+                                  sx={{
+                                    border: 0,
+                                    p: 0,
+                                    bgcolor: "transparent",
+                                    color: "inherit",
+                                    font: "inherit",
+                                    fontWeight: "inherit",
+                                    textAlign: "left",
+                                    cursor: studentId ? "pointer" : "default",
+                                    "&:hover": studentId ? { textDecoration: "underline", color: "#4f46e5" } : {},
+                                    "&:disabled": { color: "inherit" },
+                                  }}
+                                >
+                                  {stu.studentName || stu.label}
+                                </Box>
                               </Box>
                             </TableCell>
                             <TableCell sx={{ fontSize: 11.5, whiteSpace: "nowrap" }}>{stu.admissionNo || "-"}</TableCell>

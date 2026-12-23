@@ -316,7 +316,7 @@ export default function FeeSchedule() {
         notify(`No fee schedule configured for ${scheduleToPrint.className} (${session}).`, "warning");
         return;
       }
-      downloadClassFeeSchedulePdf(scheduleToPrint);
+      await downloadClassFeeSchedulePdf(scheduleToPrint);
       notify(`PDF downloaded for ${scheduleToPrint.className} (${session}).`, "success");
     } catch {
       notify("Unable to generate PDF. Please try again.", "error");

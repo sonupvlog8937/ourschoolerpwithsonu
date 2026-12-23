@@ -6,7 +6,7 @@ import {
   TableRow, TextField, Typography,
 } from "@mui/material";
 import { ClearAll, GroupAdd, PictureAsPdf, Visibility } from "@mui/icons-material";
-import { ExamNotices, ExamPageShell, FSelect, useExamResource } from "./examShared";
+import { ExamNotices, ExamPageShell, FSelect, getCurrentAcademicSession, getSessionTermOptions, useExamResource } from "./examShared";
 import { createExam, fetchExam, fetchReportCardData } from "../../../state/examSlice";
 import { FORMATS, ReportCardPage, scopeExams } from "./reportCardFormats";
 
@@ -45,10 +45,12 @@ const printStyles = {
 };
 
 export default function ReportCardGenerator() {
-  const { optionList, refresh } = useExamResource("report-card-generation");
+  const { options, optionList, refresh } = useExamResource("report-card-generation");
   const reduxDispatch = useDispatch();
   const examError = useSelector((s) => s.exam.error);
   const examSuccess = useSelector((s) => s.exam.success);
+  const allMasterSettings = useSelector((s) => s.masterConfiguration?.allSettings);
+  const currentSession = getCurrentAcademicSession(options, allMasterSettings);
 
   const [filters, setFilters] = useState({ session: "", classId: "", section: "", examType: "", term: "", examName: "", attendanceTerm: "" });
   const [payload, setPayload] = useState(null);
@@ -61,10 +63,25 @@ export default function ReportCardGenerator() {
   const [printTick, setPrintTick] = useState(0);
   const [printData, setPrintData] = useState(null);
   const [search, setSearch] = useState("");
+  const [sessionInitialized, setSessionInitialized] = useState(false);
 
   const setF = (key) => (value) => setFilters((p) => ({ ...p, [key]: value }));
+  const termOptions = useMemo(
+    () => getSessionTermOptions(
+      payload?.terms?.length ? payload.terms : optionList("terms"),
+      filters.session || currentSession
+    ),
+    [payload, optionList, filters.session, currentSession]
+  );
 
   useEffect(() => { reduxDispatch(fetchExam("schedule")); }, [reduxDispatch]);
+
+  useEffect(() => {
+    if (!sessionInitialized && currentSession) {
+      setFilters((previous) => ({ ...previous, session: currentSession }));
+      setSessionInitialized(true);
+    }
+  }, [currentSession, sessionInitialized]);
 
   useEffect(() => {
     setPayload(null); setSelected({}); setPreviewStudent(null); setVisibleCount(PAGE_SIZE); setPrintData(null);
@@ -162,9 +179,9 @@ export default function ReportCardGenerator() {
               <FSelect label="Class *" required value={filters.classId} onChange={setF("classId")} options={optionList("classes")} />
               <FSelect label="Section *" required value={filters.section} onChange={setF("section")} options={optionList("sections")} />
               <FSelect label="Exam Type" value={filters.examType} onChange={setF("examType")} options={payload?.examTypes?.length ? payload.examTypes : optionList("examTypes")} />
-              <FSelect label="Term" value={filters.term} onChange={setF("term")} options={payload?.terms?.length ? payload.terms : optionList("terms")} />
+              <FSelect label="Term" value={filters.term} onChange={setF("term")} options={termOptions} />
               <FSelect label="Exam Name" value={filters.examName} onChange={setF("examName")} options={examNameOptions} />
-              <FSelect label="Attendance Term" value={filters.attendanceTerm} onChange={setF("attendanceTerm")} options={payload?.terms?.length ? payload.terms : optionList("terms")} />
+              <FSelect label="Attendance Term" value={filters.attendanceTerm} onChange={setF("attendanceTerm")} options={termOptions} />
               <Grid item xs={12} sm={6}>
                 <Button fullWidth size="small" variant="contained" disableElevation onClick={load} disabled={loading}
                   startIcon={<GroupAdd sx={{ fontSize: 15 }} />}

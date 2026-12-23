@@ -10,10 +10,10 @@ import {
   fetchOnlineClass, updateOnlineClass,
 } from "../../../state/onlineClassSlice";
 
-const ACCENT = "#ef5a29";
+const ACCENT = "#4f46e5";
 const RESOURCE = "live-class";
 const RADIUS = "4px";
-const GRADIENT = "linear-gradient(100deg, #4f46e5, #db2777 55%, #ef5a29)";
+const GRADIENT = "linear-gradient(100deg, #4f46e5, #7c3aed 55%, #db2777)";
 const EXTERNAL = "External link (Zoom / Google Meet)";
 const CLASS_TYPES = [EXTERNAL, "Secure broadcast (teacher video)", "Interactive meeting (RealtimeKit)"];
 const BADGE = {
@@ -34,7 +34,7 @@ const fieldSx = {
   "& .MuiInputLabel-root": { fontSize: "13px" },
 };
 const btnSx = { textTransform: "none", fontSize: "12px", fontWeight: 600, borderRadius: RADIUS, boxShadow: "none" };
-const solid = (color) => ({ ...btnSx, bgcolor: color, "&:hover": { bgcolor: color, filter: "brightness(.9)", boxShadow: "none" } });
+const solid = (color) => ({ ...btnSx, backgroundImage: color === ACCENT ? "linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)" : `linear-gradient(135deg, ${color}, ${color}dd)`, color: "#fff", "&:hover": { backgroundImage: color === ACCENT ? "linear-gradient(135deg, #4338ca 0%, #6d28d9 100%)" : `linear-gradient(135deg, ${color}, ${color})`, filter: "brightness(1.04)", transform: "translateY(-1px)", boxShadow: "0 4px 10px rgba(15,23,42,0.18)" } });
 const soft = (color) => ({ ...btnSx, color, bgcolor: `${color}14`, minWidth: 0, px: 1.25, "&:hover": { bgcolor: `${color}29` } });
 const panelSx = { bgcolor: "#fff", border: "1px solid #e2e8f0", borderRadius: RADIUS, p: { xs: 1.5, md: 2 } };
 

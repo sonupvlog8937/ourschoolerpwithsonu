@@ -160,11 +160,8 @@ export default function GroupMessage() {
     [classes, selectedClassIds]
   );
   const availableSections = useMemo(() => {
-    const sectionIds = new Set(
-      selectedClasses.map((item) => getId(item.section)).filter(Boolean)
-    );
-    return sections.filter((item) => sectionIds.has(getId(item)));
-  }, [sections, selectedClasses]);
+    return selectedClasses.length ? sections : EMPTY_LIST;
+  }, [sections, selectedClasses.length]);
   const selectedSections = useMemo(
     () => availableSections.filter((item) => selectedSectionIds.includes(getId(item))),
     [availableSections, selectedSectionIds]
@@ -215,11 +212,8 @@ export default function GroupMessage() {
 
   const handleClassChange = (nextClasses) => {
     const nextClassIds = nextClasses.map((item) => getId(item));
-    const nextSectionIds = new Set(
-      nextClasses.map((item) => getId(item.section)).filter(Boolean)
-    );
     setSelectedClassIds(nextClassIds);
-    setSelectedSectionIds((current) => current.filter((id) => nextSectionIds.has(id)));
+    setSelectedSectionIds([]);
   };
 
   const handleSend = () => {

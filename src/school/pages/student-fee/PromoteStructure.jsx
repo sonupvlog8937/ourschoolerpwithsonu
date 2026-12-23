@@ -180,6 +180,17 @@ export default function PromoteStructure() {
     dispatch(fetchPromoteFeeStructureHistoryThunk());
   }, [dispatch, options]);
 
+  // Auto-default From Session to the current DB session
+  useEffect(() => {
+    if (sessionOptions.length > 0 && !fromSession) {
+      const curr =
+        sessionOptions.find((s) => s.isCurrentSession || s.isDefault || s.isCurrent) ||
+        sessionOptions.find((s) => s.value === options?.defaultSession) ||
+        sessionOptions[0];
+      if (curr?.value) setFromSession(curr.value);
+    }
+  }, [sessionOptions, options?.defaultSession, fromSession]);
+
   // Fetch live DB preview whenever both sessions are chosen
   useEffect(() => {
     if (fromSession && toSession) {

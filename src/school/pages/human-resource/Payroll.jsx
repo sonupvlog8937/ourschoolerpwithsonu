@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   Alert,
   Box,
-  Breadcrumbs,
   Button,
   Card,
   CardContent,
@@ -40,9 +39,18 @@ import {
   payPayroll,
   updatePayrollStatus,
 } from "../../../state/humanResourceSlice";
+import { fetchSchoolData } from "../../../state/schoolSlice";
 
 const PRIMARY = "#059669";
 const PRIMARY_HOVER = "#047857";
+
+const escapeHtml = (val) =>
+  String(val ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 
 const DEFAULT_MONTHS = [
   "January", "February", "March", "April", "May", "June",
@@ -81,6 +89,7 @@ export default function Payroll() {
     (state) => state.humanResource
   );
   const authUser = useSelector((state) => state.auth?.user);
+  const schoolData = useSelector((state) => state.school?.data);
 
   const currentDate = useMemo(() => new Date(), []);
   const currentMonthName = DEFAULT_MONTHS[currentDate.getMonth()];
@@ -122,7 +131,10 @@ export default function Payroll() {
 
   useEffect(() => {
     dispatch(fetchPayrollOptions());
-  }, [dispatch]);
+    if (!schoolData) {
+      dispatch(fetchSchoolData());
+    }
+  }, [dispatch, schoolData]);
 
   const loadList = (targetStatus = viewStatus, month = searchMonth, year = searchYear) => {
     dispatch(
@@ -201,65 +213,93 @@ export default function Payroll() {
       setLocalError("Popup blocked! Please allow popups to print salary slip.");
       return;
     }
-    const schoolName = authUser?.school_name || authUser?.name || "SCHOOL";
-    const schoolAddress = authUser?.address || "";
+    const s = schoolData || authUser || {};
+    const schoolName = s.school_name || s.name || "SCHOOL";
+    const schoolAddress = String(s.address || "").trim();
+    const schoolPhone = s.phone || s.officeNo || s.helpNo || "";
+    const schoolEmail = s.email || "";
+    const schoolLogo = s.school_image || authUser?.image_url || "";
+    const principalSignature = s.principalSignature || "";
+    const contactLine = [
+      schoolPhone ? `Phone: ${escapeHtml(schoolPhone)}` : "",
+      schoolEmail ? `Email: ${escapeHtml(schoolEmail)}` : "",
+    ]
+      .filter(Boolean)
+      .join(" &nbsp;|&nbsp; ");
 
     win.document.write(`
       <!doctype html>
       <html>
         <head>
-          <title>Salary Slip - ${d.name || ""}</title>
+          <title>Salary Slip - ${escapeHtml(d.name || "")}</title>
           <style>
             @page { size: A4 portrait; margin: 14mm; }
-            body { font-family: Arial, sans-serif; color: #111827; padding: 20px; }
-            .head { text-align: center; border-bottom: 2px solid #f05a28; padding-bottom: 10px; margin-bottom: 16px; }
-            .head h2 { margin: 0; color: #f05a28; }
-            .head p { margin: 4px 0 0; font-size: 12.5px; color: #4b5563; }
-            .title { text-align: center; font-size: 16px; font-weight: 700; margin-bottom: 16px; }
+            * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            body { font-family: Arial, sans-serif; color: #111827; padding: 20px; margin: 0; }
+            .head {
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              gap: 14px;
+              border-bottom: 2.5px solid #f05a28;
+              padding-bottom: 12px;
+              margin-bottom: 16px;
+            }
+            .head-logo {
+              width: 64px;
+              height: 64px;
+              object-fit: contain;
+              border-radius: 6px;
+              flex-shrink: 0;
+            }
+            .head-info { text-align: center; }
+            .head h2 { margin: 0; color: #f05a28; font-size: 20px; letter-spacing: 0.4px; text-transform: uppercase; }
+            .head p { margin: 3px 0 0; font-size: 12px; color: #374151; line-height: 1.4; }
+            .head .contact { font-size: 11.5px; color: #4b5563; font-weight: 600; margin-top: 3px; }
+            .title { text-align: center; font-size: 15px; font-weight: 700; margin-bottom: 16px; letter-spacing: 0.4px; color: #0f172a; }
             table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 13px; }
             th, td { border: 1px solid #d1d5db; padding: 8px 10px; text-align: left; }
-            th { background: #f3f4f6; }
-            .footer { margin-top: 50px; display: flex; justify-content: space-between; font-size: 12.5px; }
+            th { background: #f3f4f6; font-weight: 600; color: #1f2937; }
+            .footer { margin-top: 56px; display: flex; justify-content: space-between; align-items: flex-end; font-size: 12.5px; }
+            .sig-box { text-align: center; min-width: 140px; }
+            .sig-img { height: 34px; max-width: 130px; object-fit: contain; display: block; margin: 0 auto 4px; }
+            .sig-line { border-top: 1px solid #6b7280; padding-top: 4px; }
           </style>
         </head>
         <body>
           <div class="head">
-            <h2>${schoolName}</h2>
-            ${schoolAddress ? `<p>${schoolAddress}</p>` : ""}
+            ${schoolLogo ? `<img class="head-logo" src="${escapeHtml(schoolLogo)}" alt="School Logo" />` : ""}
+            <div class="head-info">
+              <h2>${escapeHtml(schoolName)}</h2>
+              ${schoolAddress ? `<p>${escapeHtml(schoolAddress)}</p>` : ""}
+              ${contactLine ? `<p class="contact">${contactLine}</p>` : ""}
+            </div>
           </div>
-          <div class="title">SALARY SLIP (${d.month || ""} ${d.year || ""})</div>
+          <div class="title">SALARY SLIP (${escapeHtml(d.month || "")} ${escapeHtml(d.year || "")})</div>
           <table>
-            <tr><th>Employee Name</th><td>${d.name || "-"}</td><th>Username</th><td>${d.username || "-"}</td></tr>
-            <tr><th>Designation</th><td>${d.designation || "-"}</td><th>Generated By</th><td>${d.generatedBy || "-"}</td></tr>
-            <tr><th>Basic Salary</th><td>₹ ${d.basicSalary ?? 0}</td><th>Total Salary</th><td><strong>₹ ${d.totalSalary ?? 0}</strong></td></tr>
-            <tr><th>Payment Status</th><td>${d.paymentStatus || "Pending"}</td><th>Payment Method</th><td>${d.paymentMethod || "-"}</td></tr>
-            <tr><th>Paid By</th><td>${d.paidBy || "-"}</td><th>Note</th><td>${d.note || "-"}</td></tr>
+            <tr><th>Employee Name</th><td>${escapeHtml(d.name || "-")}</td><th>Username</th><td>${escapeHtml(d.username || "-")}</td></tr>
+            <tr><th>Designation</th><td>${escapeHtml(d.designation || "-")}</td><th>Generated By</th><td>${escapeHtml(d.generatedBy || "-")}</td></tr>
+            <tr><th>Basic Salary</th><td>₹ ${escapeHtml(d.basicSalary ?? 0)}</td><th>Total Salary</th><td><strong>₹ ${escapeHtml(d.totalSalary ?? 0)}</strong></td></tr>
+            <tr><th>Payment Status</th><td>${escapeHtml(d.paymentStatus || "Pending")}</td><th>Payment Method</th><td>${escapeHtml(d.paymentMethod || "-")}</td></tr>
+            <tr><th>Paid By</th><td>${escapeHtml(d.paidBy || "-")}</td><th>Note</th><td>${escapeHtml(d.note || "-")}</td></tr>
           </table>
           <div class="footer">
-            <div>Employee Signature</div>
-            <div>Authorized Signatory</div>
+            <div class="sig-box"><div class="sig-line">Employee Signature</div></div>
+            <div class="sig-box">
+              ${principalSignature ? `<img class="sig-img" src="${escapeHtml(principalSignature)}" alt="Authorized Signatory" />` : ""}
+              <div class="sig-line">Authorized Signatory</div>
+            </div>
           </div>
         </body>
       </html>
     `);
     win.document.close();
     win.focus();
-    setTimeout(() => win.print(), 300);
+    setTimeout(() => win.print(), 450);
   };
 
   return (
     <Box sx={{ p: { xs: 1.5, md: 2.5 }, bgcolor: "#ecfdf5", minHeight: "100%", ...PAGE_SX }}>
-      <Breadcrumbs sx={{ mb: 2, fontSize: 13 }}>
-        <MuiLink component={RouterLink} underline="hover" color="inherit" to="/school">
-          Home
-        </MuiLink>
-        <Typography color="inherit" fontSize={13}>
-          Human Resource
-        </Typography>
-        <Typography color="text.primary" fontSize={13}>
-          Payroll
-        </Typography>
-      </Breadcrumbs>
 
       <Card sx={{ borderRadius: 0.5, boxShadow: "0 1px 4px rgba(0,0,0,0.08)" }}>
         <CardContent sx={{ p: { xs: 2, md: 3 } }}>

@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 import {
-  Avatar, Box, Button, Card, CardContent, Chip, CircularProgress, Divider, Grid,
+  Alert, Avatar, Box, Button, Card, CardContent, Chip, CircularProgress, Divider, Grid,
   IconButton, Paper, Stack, Tab, Table, TableBody, TableCell, TableContainer, TableHead,
-  TableRow, Tabs, Tooltip, Typography,
+  TableRow, Tabs, Tooltip, Typography, Snackbar,
 } from '@mui/material';
 import {
   AccountBalanceWallet as FeeIcon,
@@ -31,10 +31,11 @@ import {
 import { useNavigate, useParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import {
-  clearCurrentStudent, clearLoginCredentials, fetchStudentById, generateStudentLogin,
+  clearCurrentStudent, clearLoginCredentials, fetchDropdownOptions, fetchStudentById, generateStudentLogin,
 } from '../../../state/studentAdmissionSlice';
 import ChangePasswordDialog from './ChangePasswordDialog';
 import LoginDetailsDialog from './LoginDetailsDialog';
+import { printStudentProfiles } from '../../pages/student-info/currentStudentsExport';
 
 const R = '4px';
 const RAINBOW = 'linear-gradient(90deg, #6366f1, #0ea5e9, #10b981, #f59e0b, #ec4899)';
@@ -130,6 +131,7 @@ const StudentDetailView = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const { currentStudent, loading, error } = useSelector((state) => state.studentAdmission);
+  const dropdownOptions = useSelector((state) => state.studentAdmission?.dropdownOptions || {});
 
   const [tabValue, setTabValue] = useState(0);
   const [changePassOpen, setChangePassOpen] = useState(false);
@@ -138,11 +140,16 @@ const StudentDetailView = () => {
   const [genLoading, setGenLoading] = useState(false);
   const [showPass, setShowPass] = useState(true);
   const [copiedKey, setCopiedKey] = useState('');
+  const [printError, setPrintError] = useState('');
 
   useEffect(() => {
     if (id) dispatch(fetchStudentById(id));
     return () => { dispatch(clearCurrentStudent()); };
   }, [id, dispatch]);
+
+  useEffect(() => {
+    if (!dropdownOptions.school) dispatch(fetchDropdownOptions());
+  }, [dispatch, dropdownOptions.school]);
 
   const handleCopy = async (key, text) => {
     if (!text) return;
@@ -189,6 +196,11 @@ const StudentDetailView = () => {
   const waHref = waDigits ? `https://wa.me/${waDigits.length === 10 ? `91${waDigits}` : waDigits}` : '';
 
   const handleEdit = () => navigate(`/school/students/admission/edit/${id}`);
+  const handlePrint = () => {
+    if (!printStudentProfiles([student], dropdownOptions.school, { showAffiliation: false })) {
+      setPrintError('Allow pop-ups to print the student profile');
+    }
+  };
 
   const handleGenerateLogin = async () => {
     setGenLoading(true);
@@ -267,7 +279,7 @@ const StudentDetailView = () => {
                   </Button>
                 ) : null}
                 <Button size="small" variant="outlined" startIcon={<PrintIcon sx={{ fontSize: 14 }} />}
-                  onClick={() => window.print()}
+                  onClick={handlePrint}
                   sx={{ textTransform: 'none', fontSize: '11px', fontWeight: 700, borderRadius: R, color: '#0284c7', borderColor: '#bae6fd', bgcolor: '#f0f9ff' }}>
                   Print
                 </Button>
@@ -617,6 +629,12 @@ const StudentDetailView = () => {
           </Grid>
         </Box>
       </Box>
+
+      <Snackbar open={Boolean(printError)} autoHideDuration={3500} onClose={() => setPrintError('')}>
+        <Alert severity="warning" onClose={() => setPrintError('')} sx={{ fontSize: '12px' }}>
+          {printError}
+        </Alert>
+      </Snackbar>
 
       <ChangePasswordDialog
         open={changePassOpen}

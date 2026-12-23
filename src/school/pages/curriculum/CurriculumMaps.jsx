@@ -75,7 +75,7 @@ const initialForm = {
   title: "",
   frameworkId: "",
   status: "Draft",
-  classId: "",
+  classIds: [],
   sectionIds: [],
   subjectId: "",
   description: "",
@@ -294,7 +294,10 @@ export default function CurriculumMaps() {
     const q = search.trim().toLowerCase();
     const filtered = mapRecords.filter((record) => {
       const data = record.data || {};
-      if (classFilter && data.classId !== classFilter) return false;
+      if (classFilter) {
+        const ids = Array.isArray(data.classIds) ? data.classIds : (data.classId ? [data.classId] : []);
+        if (!ids.includes(classFilter)) return false;
+      }
       if (subjectFilter && data.subjectId !== subjectFilter) return false;
       if (statusFilter && (data.status || record.status) !== statusFilter) return false;
       if (q) {
@@ -340,7 +343,7 @@ export default function CurriculumMaps() {
       title: data.title || "",
       frameworkId: data.frameworkId || "",
       status: data.status || record.status || "Draft",
-      classId: data.classId || "",
+      classIds: Array.isArray(data.classIds) ? data.classIds : (data.classId ? [data.classId] : []),
       sectionIds: Array.isArray(data.sectionIds) ? data.sectionIds : [],
       subjectId: data.subjectId || "",
       description: data.description || "",
@@ -362,7 +365,7 @@ export default function CurriculumMaps() {
   const validate = () => {
     const nextErrors = {};
     if (!form.title.trim()) nextErrors.title = "Title is required";
-    if (!form.classId) nextErrors.classId = "Class is required";
+    if (!form.classIds.length) nextErrors.classIds = "At least one class is required";
     if (!form.subjectId) nextErrors.subjectId = "Subject is required";
     setErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
@@ -372,7 +375,7 @@ export default function CurriculumMaps() {
     e.preventDefault();
     if (!validate()) return;
 
-    const selectedClass = classes.find((c) => c._id === form.classId);
+    const selectedClasses = classes.filter((c) => form.classIds.includes(c._id));
     const selectedSubject = subjects.find((s) => s._id === form.subjectId);
     const selectedFramework = frameworkRecords.find((f) => f._id === form.frameworkId);
     const selectedSectionNames = sections
@@ -384,8 +387,10 @@ export default function CurriculumMaps() {
       frameworkId: form.frameworkId,
       frameworkName: selectedFramework?.data?.name || "",
       status: form.status || "Draft",
-      classId: form.classId,
-      className: selectedClass?.class_text || "",
+      classIds: form.classIds,
+      classNames: selectedClasses.map((c) => c.class_text),
+      classId: form.classIds[0] || "",
+      className: selectedClasses[0]?.class_text || "",
       sectionIds: form.sectionIds,
       sectionNames: selectedSectionNames,
       subjectId: form.subjectId,
@@ -686,7 +691,11 @@ export default function CurriculumMaps() {
                         <TableCell sx={{ fontWeight: 600 }}>{data.title || "-"}</TableCell>
                         <TableCell>
                           {data.className ? (
-                            <Chip label={data.className} size="small" sx={softChip(colorFor(data.className))} />
+                            <Chip
+                              label={(Array.isArray(data.classNames) ? data.classNames : (data.className ? [data.className] : [])).join(", ") || "-"}
+                              size="small"
+                              sx={softChip(colorFor(data.className))}
+                            />
                           ) : (
                             "-"
                           )}
@@ -873,18 +882,29 @@ export default function CurriculumMaps() {
                 <Grid container spacing={1.5}>
                   <Grid item xs={12} sm={6}>
                     <FieldLabel required>Class</FieldLabel>
-                    <FormControl fullWidth size="small" error={Boolean(errors.classId)} sx={selectFieldSx}>
+                    <FormControl fullWidth size="small" error={Boolean(errors.classIds)} sx={selectFieldSx}>
                       <Select
+                        multiple
                         displayEmpty
-                        value={form.classId}
+                        value={form.classIds}
                         onChange={(e) => {
-                          setForm((prev) => ({ ...prev, classId: e.target.value }));
-                          if (errors.classId) setErrors((prev) => ({ ...prev, classId: "" }));
+                          setForm((prev) => ({
+                            ...prev,
+                            classIds: typeof e.target.value === "string" ? e.target.value.split(",") : e.target.value,
+                          }));
+                          if (errors.classIds) setErrors((prev) => ({ ...prev, classIds: "" }));
                         }}
+                        input={<OutlinedInput />}
                         MenuProps={menuProps}
-                        renderValue={(val) => {
-                          if (!val) return placeholder("Select Class");
-                          return classes.find((c) => c._id === val)?.class_text || val;
+                        renderValue={(selected) => {
+                          if (!selected.length) return placeholder("Select Classes");
+                          return (
+                            <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
+                              {classes.filter((c) => selected.includes(c._id)).map((c) => (
+                                <Chip key={c._id} label={c.class_text} size="small" sx={{ ...softChip(colorFor(c.class_text)), height: 20 }} />
+                              ))}
+                            </Stack>
+                          );
                         }}
                       >
                         {classes.map((cls) => (
@@ -893,7 +913,7 @@ export default function CurriculumMaps() {
                           </MenuItem>
                         ))}
                       </Select>
-                      {errors.classId && <FormHelperText>{errors.classId}</FormHelperText>}
+                      {errors.classIds && <FormHelperText>{errors.classIds}</FormHelperText>}
                     </FormControl>
                   </Grid>
 

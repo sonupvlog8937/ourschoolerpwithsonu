@@ -3,7 +3,6 @@ import {
   Alert,
   Autocomplete,
   Box,
-  Breadcrumbs,
   Button,
   Card,
   CardContent,
@@ -38,7 +37,7 @@ import {
   Remove,
 } from "@mui/icons-material";
 import { useDispatch, useSelector } from "react-redux";
-import { Link as RouterLink } from "react-router-dom";
+import { Link as RouterLink, useNavigate } from "react-router-dom";
 import {
   clearInventoryNotice,
   clearSellStudents,
@@ -49,9 +48,18 @@ import {
   searchSellStudents,
   updateInventory,
 } from "../../../state/inventorySlice";
+import { fetchSchoolData } from "../../../state/schoolSlice";
 
-const PRIMARY_ORANGE = "#f05a28";
-const PRIMARY_ORANGE_HOVER = "#d94b1c";
+const PRIMARY_ORANGE = "#059669";
+const PRIMARY_ORANGE_HOVER = "#047857";
+
+const escapeHtml = (val) =>
+  String(val ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
@@ -128,22 +136,26 @@ const PAGE_SX = {
   "& .MuiSelect-select": { fontSize: 12 },
   "& .MuiFormHelperText-root": { fontSize: 11, marginLeft: "2px" },
   "& .MuiButton-root": { borderRadius: "3px", transition: "all .16s ease" },
-  "& .MuiButton-contained:not(.Mui-disabled):hover": { boxShadow: "0 3px 8px rgba(0,0,0,.18)", transform: "translateY(-1px)" },
+  "& .MuiButton-contained:not(.Mui-disabled)": { backgroundImage: "linear-gradient(135deg, #059669 0%, #0284c7 100%)", color: "#fff", boxShadow: "0 2px 6px rgba(15,23,42,.14)" },
+  "& .MuiButton-contained:not(.Mui-disabled):hover": { backgroundImage: "linear-gradient(135deg, #047857 0%, #0369a1 100%)", boxShadow: "0 4px 12px rgba(15,23,42,.22)", transform: "translateY(-1px)" },
   "& .MuiButton-outlined:hover": { boxShadow: "0 1px 4px rgba(0,0,0,.08)" },
   "& .MuiIconButton-root": { transition: "all .16s ease" },
   "& .MuiTableContainer-root": { borderRadius: "3px", borderColor: "#dbe0f0", boxShadow: "0 1px 2px rgba(15,23,42,.04)" },
-  "& .MuiTableHead-root .MuiTableRow-root": { background: "linear-gradient(90deg, #eef2ff 0%, #ecfeff 100%)" },
+  "& .MuiTableHead-root .MuiTableRow-root": { background: "linear-gradient(90deg, #059669 0%, #0284c7 100%) !important" },
   "& .MuiTableHead-root .MuiTableCell-root": {
-    backgroundColor: "transparent",
-    color: "#312e81",
+    backgroundColor: "transparent !important",
+    color: "#ffffff !important",
     fontSize: 11.5,
-    fontWeight: 600,
-    borderBottom: "2px solid #c7d2fe",
+    fontWeight: 700,
+    borderBottom: "none",
     whiteSpace: "nowrap",
   },
+  "& .MuiTableHead-root .MuiTableCell-root svg": { color: "#ffffff !important" },
+  "& .MuiTableHead-root .MuiCheckbox-root": { color: "#ffffff !important" },
   "& .MuiTableBody-root .MuiTableCell-root": { fontSize: 12, borderBottom: "1px solid #eef0f6" },
   "& .MuiTableBody-root .MuiTableRow-root": { transition: "background-color .15s ease" },
-  "& .MuiTableBody-root .MuiTableRow-hover:hover": { backgroundColor: "#f1f5ff" },
+  "& .MuiTableBody-root .MuiTableRow-root:nth-of-type(even)": { backgroundColor: "#ecfdf5" },
+  "& .MuiTableBody-root .MuiTableRow-hover:hover": { backgroundColor: "#ecfdf5", filter: "brightness(0.98)" },
   "& .MuiDivider-root": { borderColor: "#e2e8f0" },
   "& .MuiChip-root": { borderRadius: "3px", fontSize: 11 },
   "& .MuiPaginationItem-root": { borderRadius: "3px", fontSize: 11.5, transition: "all .15s ease" },
@@ -155,10 +167,11 @@ const PAGE_SX = {
   "& .MuiDialogTitle-root": { fontSize: 14, fontWeight: 600, color: "#1e1b4b" },
   "& .MuiDialogActions-root": { backgroundColor: "#f8fafc", borderTop: "1px solid #e2e8f0" },
 };
-const PAPER_SX = { ...PAGE_SX, borderRadius: "4px", borderTop: "3px solid #f05a28" };
+const PAPER_SX = { ...PAGE_SX, borderRadius: "4px", borderTop: "3px solid #059669" };
 
 export default function Sell() {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const {
     records,
     loading,
@@ -169,6 +182,8 @@ export default function Sell() {
     sellStudents,
     searchingSellStudents,
   } = useSelector((state) => state.inventory);
+  const authUser = useSelector((state) => state.auth?.user);
+  const schoolData = useSelector((state) => state.school?.data);
 
   const [mode, setMode] = useState("list"); // "list" | "form"
   const [editingId, setEditingId] = useState(null);
@@ -215,7 +230,10 @@ export default function Sell() {
 
   useEffect(() => {
     dispatch(fetchSellOptions());
-  }, [dispatch]);
+    if (!schoolData) {
+      dispatch(fetchSchoolData());
+    }
+  }, [dispatch, schoolData]);
 
   useEffect(() => {
     if (mode !== "form") return undefined;
@@ -536,17 +554,52 @@ export default function Sell() {
     const paidAmount = Number(d.paidAmount || 0);
     const dueAmount = Math.max(0, totalAmount - paidAmount);
 
+    const s = schoolData || authUser || {};
+    const schoolName = s.school_name || s.name || "SCHOOL";
+    const schoolAddress = String(s.address || "").trim();
+    const schoolPhone = s.phone || s.officeNo || s.helpNo || "";
+    const schoolEmail = s.email || "";
+    const schoolLogo = s.school_image || authUser?.image_url || "";
+    const principalSignature = s.principalSignature || "";
+    const contactLine = [
+      schoolPhone ? `Phone: ${escapeHtml(schoolPhone)}` : "",
+      schoolEmail ? `Email: ${escapeHtml(schoolEmail)}` : "",
+    ]
+      .filter(Boolean)
+      .join(" &nbsp;|&nbsp; ");
+
     win.document.write(`
       <!doctype html>
       <html>
         <head>
-          <title>Sell Receipt - Bill #${d.billNo || ""}</title>
+          <title>Sell Receipt - Bill #${escapeHtml(d.billNo || "")}</title>
           <style>
             @page { size: A4 portrait; margin: 12mm; }
+            * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
             body { font-family: Arial, sans-serif; color: #222; margin: 0; padding: 16px; }
-            .header { text-align: center; border-bottom: 2px solid #f05a28; padding-bottom: 10px; margin-bottom: 16px; }
-            .header h2 { margin: 0; color: #f05a28; letter-spacing: 0.5px; }
-            .header p { margin: 4px 0 0; font-size: 13px; color: #555; }
+            .school-header {
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              gap: 14px;
+              border-bottom: 2.5px solid #059669;
+              padding-bottom: 12px;
+              margin-bottom: 12px;
+            }
+            .school-logo {
+              width: 62px;
+              height: 62px;
+              object-fit: contain;
+              border-radius: 6px;
+              flex-shrink: 0;
+            }
+            .school-info { text-align: center; }
+            .school-info h1 { margin: 0; font-size: 20px; color: #eab308; text-transform: uppercase; letter-spacing: 0.4px; }
+            .school-info p { margin: 3px 0 0; font-size: 12px; color: #374151; line-height: 1.4; }
+            .school-info .contact { font-size: 11.5px; color: #4b5563; font-weight: 600; margin-top: 3px; }
+            .header { text-align: center; margin-bottom: 16px; }
+            .header h2 { margin: 0; font-size: 15px; color: #0f172a; letter-spacing: 0.5px; }
+            .header p { margin: 4px 0 0; font-size: 12.5px; color: #475569; }
             .meta { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px; font-size: 13px; margin-bottom: 16px; }
             table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 13px; }
             th, td { border: 1px solid #d1d5db; padding: 8px 10px; }
@@ -554,21 +607,32 @@ export default function Sell() {
             .summary { width: 320px; margin-left: auto; font-size: 13px; }
             .summary-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid #eee; }
             .summary-row.total { font-weight: bold; font-size: 15px; border-top: 2px solid #222; border-bottom: none; padding-top: 8px; }
-            .footer { margin-top: 40px; display: flex; justify-content: space-between; font-size: 12px; color: #555; }
+            .footer { margin-top: 48px; display: flex; justify-content: space-between; align-items: flex-end; font-size: 12px; color: #555; }
+            .sig-box { text-align: center; min-width: 140px; }
+            .sig-img { height: 34px; max-width: 130px; object-fit: contain; display: block; margin: 0 auto 4px; }
+            .sig-line { border-top: 1px solid #6b7280; padding-top: 4px; }
           </style>
         </head>
         <body>
+          <div class="school-header">
+            ${schoolLogo ? `<img class="school-logo" src="${escapeHtml(schoolLogo)}" alt="School Logo" />` : ""}
+            <div class="school-info">
+              <h1>${escapeHtml(schoolName)}</h1>
+              ${schoolAddress ? `<p>${escapeHtml(schoolAddress)}</p>` : ""}
+              ${contactLine ? `<p class="contact">${contactLine}</p>` : ""}
+            </div>
+          </div>
           <div class="header">
             <h2>INVENTORY SELL RECEIPT</h2>
-            <p>Bill No: <strong>${d.billNo || "-"}</strong> &nbsp;|&nbsp; Date: <strong>${formatDisplayDate(d.date || row.createdAt)}</strong></p>
+            <p>Bill No: <strong>${escapeHtml(d.billNo || "-")}</strong> &nbsp;|&nbsp; Date: <strong>${escapeHtml(formatDisplayDate(d.date || row.createdAt))}</strong></p>
           </div>
           <div class="meta">
-            <div><strong>Student Name:</strong> ${d.studentName || "-"}</div>
-            <div><strong>Username:</strong> ${d.username || "-"}</div>
-            <div><strong>Class / Section:</strong> ${d.className || "-"} / ${d.section || "-"}</div>
-            <div><strong>Roll No / Adm No:</strong> ${d.rollNumber || "-"} / ${d.admissionNo || "-"}</div>
-            <div><strong>Father Name:</strong> ${d.fatherName || "-"}</div>
-            <div><strong>Contact:</strong> ${d.contact || "-"}</div>
+            <div><strong>Student Name:</strong> ${escapeHtml(d.studentName || "-")}</div>
+            <div><strong>Username:</strong> ${escapeHtml(d.username || "-")}</div>
+            <div><strong>Class / Section:</strong> ${escapeHtml(d.className || "-")} / ${escapeHtml(d.section || "-")}</div>
+            <div><strong>Roll No / Adm No:</strong> ${escapeHtml(d.rollNumber || "-")} / ${escapeHtml(d.admissionNo || "-")}</div>
+            <div><strong>Father Name:</strong> ${escapeHtml(d.fatherName || "-")}</div>
+            <div><strong>Contact:</strong> ${escapeHtml(d.contact || "-")}</div>
           </div>
           <table>
             <thead>
@@ -584,33 +648,28 @@ export default function Sell() {
           </table>
           <div class="summary">
             <div class="summary-row"><span>Sum Total:</span><span>₹ ${Number(d.sumTotal || totalAmount).toFixed(2)}</span></div>
-            <div class="summary-row"><span>Discount (${d.discountType || "Amount"}):</span><span>${d.discount || 0}</span></div>
+            <div class="summary-row"><span>Discount (${escapeHtml(d.discountType || "Amount")}):</span><span>${escapeHtml(d.discount || 0)}</span></div>
             <div class="summary-row total"><span>Total Amount:</span><span>₹ ${totalAmount.toFixed(2)}</span></div>
             <div class="summary-row"><span>Paid Amount:</span><span>₹ ${paidAmount.toFixed(2)}</span></div>
             <div class="summary-row"><span>Due Amount:</span><span>₹ ${dueAmount.toFixed(2)}</span></div>
           </div>
           <div class="footer">
-            <div>Receiver Signature</div>
-            <div>Authorized Signatory</div>
+            <div class="sig-box"><div class="sig-line">Receiver Signature</div></div>
+            <div class="sig-box">
+              ${principalSignature ? `<img class="sig-img" src="${escapeHtml(principalSignature)}" alt="Authorized Signatory" />` : ""}
+              <div class="sig-line">Authorized Signatory</div>
+            </div>
           </div>
         </body>
       </html>
     `);
     win.document.close();
     win.focus();
-    setTimeout(() => win.print(), 300);
+    setTimeout(() => win.print(), 450);
   };
 
   return (
-    <Box sx={{ p: { xs: 1.5, md: 2.5 }, bgcolor: "#eef1f8", minHeight: "100%", ...PAGE_SX }}>
-      <Breadcrumbs sx={{ mb: 2, fontSize: 12 }}>
-        <MuiLink component={RouterLink} underline="hover" color="inherit" to="/school">
-          Home
-        </MuiLink>
-        <Typography color="text.primary" fontSize={12}>
-          {mode === "list" ? "Sell" : editingId ? "Edit Item Sell" : "Add Item Sell"}
-        </Typography>
-      </Breadcrumbs>
+    <Box sx={{ p: { xs: 1.5, md: 2.5 }, background: "linear-gradient(135deg, #ecfdf5 0%, #f0fdfa 55%, #eff6ff 100%)", minHeight: "100%", ...PAGE_SX }}>
 
       {mode === "list" ? (
         <Card sx={{ borderTop: "3px solid #4f46e5", borderRadius: 0.5, boxShadow: "0 1px 3px rgba(15,23,42,.08)" }}>
@@ -645,41 +704,40 @@ export default function Sell() {
                 mb: 2,
               }}
             >
-              <Box
-                sx={{
-                  display: "flex",
-                  alignItems: "center",
-                  border: "1px solid #d9d9d9",
-                  borderRadius: 0.5,
-                  px: 1,
-                  bgcolor: "#fff",
-                  height: 36,
-                }}
-              >
+              <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
                 <TextField
-                  type={filters.startDate || startDateFocused ? "date" : "text"}
-                  placeholder="Start date"
-                  variant="standard"
+                  size="small"
+                  type="date"
+                  label="Start Date"
                   value={filters.startDate}
-                  onFocus={() => setStartDateFocused(true)}
-                  onBlur={() => setStartDateFocused(false)}
                   onChange={(e) => setFilters((p) => ({ ...p, startDate: e.target.value }))}
-                  InputProps={{ disableUnderline: true }}
-                  inputProps={{ "aria-label": "Start date", style: { fontSize: 12 } }}
-                  sx={{ flex: 1 }}
+                  InputLabelProps={{ shrink: true }}
+                  inputProps={{
+                    "aria-label": "Start Date",
+                    onClick: (e) => {
+                      try { e.currentTarget.showPicker?.(); } catch {}
+                    },
+                    style: { fontSize: 12, cursor: "pointer" },
+                  }}
+                  sx={{ flex: 1, "& .MuiOutlinedInput-root": { height: 36, fontSize: 12, cursor: "pointer" } }}
                 />
-                <Typography sx={{ mx: 0.75, color: "#999", fontSize: 11.5 }}>~</Typography>
+                <Typography sx={{ color: "#999", fontSize: 11.5 }}>~</Typography>
                 <TextField
-                  type={filters.endDate || endDateFocused ? "date" : "text"}
-                  placeholder="End date"
-                  variant="standard"
+                  size="small"
+                  type="date"
+                  label="End Date"
                   value={filters.endDate}
-                  onFocus={() => setEndDateFocused(true)}
-                  onBlur={() => setEndDateFocused(false)}
                   onChange={(e) => setFilters((p) => ({ ...p, endDate: e.target.value }))}
-                  InputProps={{ disableUnderline: true }}
-                  inputProps={{ "aria-label": "End date", style: { fontSize: 12 } }}
-                  sx={{ flex: 1 }}
+                  InputLabelProps={{ shrink: true }}
+                  inputProps={{
+                    "aria-label": "End Date",
+                    min: filters.startDate || undefined,
+                    onClick: (e) => {
+                      try { e.currentTarget.showPicker?.(); } catch {}
+                    },
+                    style: { fontSize: 12, cursor: "pointer" },
+                  }}
+                  sx={{ flex: 1, "& .MuiOutlinedInput-root": { height: 36, fontSize: 12, cursor: "pointer" } }}
                 />
               </Box>
 
@@ -876,17 +934,21 @@ export default function Sell() {
                                 <Button
                                   size="small"
                                   variant="outlined"
-                                  onClick={() => handleOpenPayment(row)}
+                                  onClick={() =>
+                                    navigate(`/school/inventory/sell/receipt/${row._id}?tab=payment`, {
+                                      state: { record: row },
+                                    })
+                                  }
                                   sx={{
                                     minWidth: 0,
                                     px: 1,
                                     py: 0.25,
                                     fontSize: 11,
                                     textTransform: "none",
-                                    color: "#d97706",
-                                    borderColor: "#fde68a",
-                                    bgcolor: "#fffbeb",
-                                    "&:hover": { bgcolor: "#fef3c7", borderColor: "#fcd34d" },
+                                    color: "#7c3aed",
+                                    borderColor: "#ddd6fe",
+                                    bgcolor: "#f5f3ff",
+                                    "&:hover": { bgcolor: "#ede9fe", borderColor: "#c4b5fd" },
                                   }}
                                 >
                                   Payment
@@ -894,7 +956,11 @@ export default function Sell() {
                                 <Button
                                   size="small"
                                   variant="outlined"
-                                  onClick={() => handlePrintReceipt(row)}
+                                  onClick={() =>
+                                    navigate(`/school/inventory/sell/receipt/${row._id}`, {
+                                      state: { record: row },
+                                    })
+                                  }
                                   sx={{
                                     minWidth: 0,
                                     px: 1,
@@ -902,10 +968,10 @@ export default function Sell() {
                                     fontSize: 11,
                                     textTransform: "none",
                                     whiteSpace: "nowrap",
-                                    color: "#16a34a",
-                                    borderColor: "#bbf7d0",
-                                    bgcolor: "#f0fdf4",
-                                    "&:hover": { bgcolor: "#dcfce7", borderColor: "#86efac" },
+                                    color: "#059669",
+                                    borderColor: "#a7f3d0",
+                                    bgcolor: "#ecfdf5",
+                                    "&:hover": { bgcolor: "#d1fae5", borderColor: "#6ee7b7" },
                                   }}
                                 >
                                   Go to Print Receipt
@@ -1080,6 +1146,12 @@ export default function Sell() {
                     type="date"
                     value={form.date}
                     onChange={(e) => setForm((p) => ({ ...p, date: e.target.value }))}
+                    inputProps={{
+                      onClick: (e) => {
+                        try { e.currentTarget.showPicker?.(); } catch {}
+                      },
+                      style: { cursor: "pointer" },
+                    }}
                   />
                 </Box>
 

@@ -69,14 +69,18 @@ export const getSessionInfo = () => {
 
 const ROLE_HOME_PATHS = {
   SCHOOL: "/school",
-  STUDENT: "/student",
-  TEACHER: "/teacher",
-  ACCOUNTANT: "/accountant",
-  LIBRARIAN: "/librarian",
-  RECEPTIONIST: "/receptionist",
-  PARENT: "/parent",
+  PRINCIPAL: "/school",
+  STUDENT: "/school",
+  TEACHER: "/school",
+  ACCOUNTANT: "/school",
+  LIBRARIAN: "/school",
+  RECEPTIONIST: "/school",
+  PARENT: "/school",
   SUPERADMIN: "/super-admin",
-  VICEADMIN: "/vice-admin",
+  VICEADMIN: "/school",
+  VICE_ADMIN: "/school",
+  VICEPRINCIPAL: "/school",
+  VICE_PRINCIPAL: "/school",
 };
 
 /**

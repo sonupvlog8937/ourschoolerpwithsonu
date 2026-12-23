@@ -32,6 +32,7 @@ import {
   Sms as SmsIcon,
 } from "@mui/icons-material";
 import { useDispatch, useSelector } from "react-redux";
+import { useNavigate } from "react-router-dom";
 import {
   clearTransportNotice,
   fetchStoppagePageData,
@@ -121,6 +122,7 @@ const chipSx = (bg, fg) => ({
 
 export default function RouteStudentSms() {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const {
     recordsByResource = {},
     smsStudents = [],
@@ -547,9 +549,7 @@ export default function RouteStudentSms() {
                         key={student._id || index}
                         hover
                         selected={checked}
-                        onClick={() => toggleSelectOne(student._id)}
                         sx={{
-                          cursor: "pointer",
                           transition: "background-color .15s",
                           "&:nth-of-type(even)": { backgroundColor: "#fafbff" },
                           "&:hover": { backgroundColor: `${C.primarySoft} !important` },
@@ -562,7 +562,7 @@ export default function RouteStudentSms() {
                           },
                         }}
                       >
-                        <TableCell onClick={(e) => e.stopPropagation()}>
+                        <TableCell>
                           <Checkbox
                             size="small"
                             checked={checked}
@@ -601,7 +601,24 @@ export default function RouteStudentSms() {
                             >
                               {(student.name || "?").charAt(0).toUpperCase()}
                             </Avatar>
-                            <Typography sx={{ fontSize: "12px", fontWeight: 600 }}>{student.name}</Typography>
+                            <Typography
+                              component="button"
+                              type="button"
+                              onClick={() => navigate(`/school/students/admission/view/${student._id}`)}
+                              sx={{
+                                border: 0,
+                                p: 0,
+                                background: "transparent",
+                                textAlign: "left",
+                                fontSize: "12px",
+                                fontWeight: 600,
+                                color: C.primary,
+                                cursor: "pointer",
+                                "&:hover": { textDecoration: "underline" },
+                              }}
+                            >
+                              {student.name}
+                            </Typography>
                           </Stack>
                         </TableCell>
                         <TableCell>{student.fatherName}</TableCell>

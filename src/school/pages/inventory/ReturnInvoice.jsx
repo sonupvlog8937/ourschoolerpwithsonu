@@ -1,8 +1,7 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Alert,
   Box,
-  Breadcrumbs,
   Button,
   Card,
   CardContent,
@@ -29,9 +28,18 @@ import {
 import { useDispatch, useSelector } from "react-redux";
 import { Link as RouterLink } from "react-router-dom";
 import { clearInventoryNotice, fetchInventory } from "../../../state/inventorySlice";
+import { fetchSchoolData } from "../../../state/schoolSlice";
 
-const PRIMARY_ORANGE = "#f05a28";
-const PRIMARY_ORANGE_HOVER = "#d94b1c";
+const PRIMARY_ORANGE = "#e11d48";
+const PRIMARY_ORANGE_HOVER = "#be123c";
+
+const escapeHtml = (val) =>
+  String(val ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 
 const formatSlashDate = (value) => {
   if (!value) return "";
@@ -60,22 +68,26 @@ const PAGE_SX = {
   "& .MuiSelect-select": { fontSize: 12 },
   "& .MuiFormHelperText-root": { fontSize: 11, marginLeft: "2px" },
   "& .MuiButton-root": { borderRadius: "3px", transition: "all .16s ease" },
-  "& .MuiButton-contained:not(.Mui-disabled):hover": { boxShadow: "0 3px 8px rgba(0,0,0,.18)", transform: "translateY(-1px)" },
+  "& .MuiButton-contained:not(.Mui-disabled)": { backgroundImage: "linear-gradient(135deg, #e11d48 0%, #9333ea 100%)", color: "#fff", boxShadow: "0 2px 6px rgba(15,23,42,.14)" },
+  "& .MuiButton-contained:not(.Mui-disabled):hover": { backgroundImage: "linear-gradient(135deg, #be123c 0%, #7e22ce 100%)", boxShadow: "0 4px 12px rgba(15,23,42,.22)", transform: "translateY(-1px)" },
   "& .MuiButton-outlined:hover": { boxShadow: "0 1px 4px rgba(0,0,0,.08)" },
   "& .MuiIconButton-root": { transition: "all .16s ease" },
   "& .MuiTableContainer-root": { borderRadius: "3px", borderColor: "#dbe0f0", boxShadow: "0 1px 2px rgba(15,23,42,.04)" },
-  "& .MuiTableHead-root .MuiTableRow-root": { background: "linear-gradient(90deg, #eef2ff 0%, #ecfeff 100%)" },
+  "& .MuiTableHead-root .MuiTableRow-root": { background: "linear-gradient(90deg, #e11d48 0%, #9333ea 100%) !important" },
   "& .MuiTableHead-root .MuiTableCell-root": {
-    backgroundColor: "transparent",
-    color: "#312e81",
+    backgroundColor: "transparent !important",
+    color: "#ffffff !important",
     fontSize: 11.5,
-    fontWeight: 600,
-    borderBottom: "2px solid #c7d2fe",
+    fontWeight: 700,
+    borderBottom: "none",
     whiteSpace: "nowrap",
   },
+  "& .MuiTableHead-root .MuiTableCell-root svg": { color: "#ffffff !important" },
+  "& .MuiTableHead-root .MuiCheckbox-root": { color: "#ffffff !important" },
   "& .MuiTableBody-root .MuiTableCell-root": { fontSize: 12, borderBottom: "1px solid #eef0f6" },
   "& .MuiTableBody-root .MuiTableRow-root": { transition: "background-color .15s ease" },
-  "& .MuiTableBody-root .MuiTableRow-hover:hover": { backgroundColor: "#f1f5ff" },
+  "& .MuiTableBody-root .MuiTableRow-root:nth-of-type(even)": { backgroundColor: "#fff1f2" },
+  "& .MuiTableBody-root .MuiTableRow-hover:hover": { backgroundColor: "#fff1f2", filter: "brightness(0.98)" },
   "& .MuiDivider-root": { borderColor: "#e2e8f0" },
   "& .MuiChip-root": { borderRadius: "3px", fontSize: 11 },
   "& .MuiPaginationItem-root": { borderRadius: "3px", fontSize: 11.5, transition: "all .15s ease" },
@@ -87,12 +99,19 @@ const PAGE_SX = {
   "& .MuiDialogTitle-root": { fontSize: 14, fontWeight: 600, color: "#1e1b4b" },
   "& .MuiDialogActions-root": { backgroundColor: "#f8fafc", borderTop: "1px solid #e2e8f0" },
 };
-const PAPER_SX = { ...PAGE_SX, borderRadius: "4px", borderTop: "3px solid #f05a28" };
+const PAPER_SX = { ...PAGE_SX, borderRadius: "4px", borderTop: "3px solid #e11d48" };
 
 export default function ReturnInvoice() {
   const dispatch = useDispatch();
   const { records, loading, error, success } = useSelector((state) => state.inventory);
   const authUser = useSelector((state) => state.auth?.user);
+  const schoolData = useSelector((state) => state.school?.data);
+
+  useEffect(() => {
+    if (!schoolData) {
+      dispatch(fetchSchoolData());
+    }
+  }, [dispatch, schoolData]);
 
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
@@ -193,23 +212,31 @@ export default function ReturnInvoice() {
       return;
     }
 
-    const schoolName = authUser?.school_name || authUser?.name || "SCHOOL";
-    const schoolAddress = authUser?.address || "";
-    const schoolEmail = authUser?.email || "";
-    const schoolPhone = authUser?.phone || authUser?.mobile || "";
+    const s = schoolData || authUser || {};
+    const schoolName = s.school_name || s.name || "SCHOOL";
+    const schoolAddress = String(s.address || "").trim();
+    const schoolEmail = s.email || "";
+    const schoolPhone = s.phone || s.officeNo || s.helpNo || s.mobile || "";
+    const schoolLogo = s.school_image || authUser?.image_url || "";
+    const contactLine = [
+      schoolPhone ? `Ph: ${escapeHtml(schoolPhone)}` : "",
+      schoolEmail ? `Email: ${escapeHtml(schoolEmail)}` : "",
+    ]
+      .filter(Boolean)
+      .join(" &nbsp;|&nbsp; ");
 
     const rowsHtml = selectedRows
       .map(
         (row, idx) => `
         <tr>
           <td style="text-align:center;">${idx + 1}</td>
-          <td>${row.studentName || "-"}</td>
-          <td>${row.username || "-"}</td>
-          <td>${row.invoiceNo || "-"}</td>
-          <td>${row.itemName || "-"}</td>
+          <td>${escapeHtml(row.studentName || "-")}</td>
+          <td>${escapeHtml(row.username || "-")}</td>
+          <td>${escapeHtml(row.invoiceNo || "-")}</td>
+          <td>${escapeHtml(row.itemName || "-")}</td>
           <td style="text-align:right;">${row.quantity}</td>
           <td style="text-align:right;">${row.unitPrice}</td>
-          <td>${formatSlashDate(row.date) || "-"}</td>
+          <td>${escapeHtml(formatSlashDate(row.date) || "-")}</td>
         </tr>
       `
       )
@@ -222,27 +249,45 @@ export default function ReturnInvoice() {
           <title>Return Invoice Report</title>
           <style>
             @page { size: A4 landscape; margin: 10mm; }
+            * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
             body { font-family: Arial, sans-serif; color: #111827; margin: 0; padding: 12px; }
-            .school-header { text-align: center; margin-bottom: 10px; }
-            .school-header h2 { margin: 0; font-size: 18px; }
-            .school-header p { margin: 3px 0; font-size: 11.5px; color: #374151; }
-            .report-title { text-align: center; font-size: 14px; font-weight: 700; margin: 10px 0 8px; }
+            .school-header {
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              gap: 14px;
+              border-bottom: 2.5px solid #eab308;
+              padding-bottom: 10px;
+              margin-bottom: 10px;
+            }
+            .school-logo {
+              width: 58px;
+              height: 58px;
+              object-fit: contain;
+              border-radius: 6px;
+              flex-shrink: 0;
+            }
+            .school-info { text-align: center; }
+            .school-header h2 { margin: 0; font-size: 20px; color: #eab308; letter-spacing: 0.4px; text-transform: uppercase; }
+            .school-header p { margin: 3px 0 0; font-size: 11.5px; color: #374151; }
+            .school-header .contact { font-size: 11px; color: #4b5563; font-weight: 600; margin-top: 3px; }
+            .report-title { text-align: center; font-size: 14px; font-weight: 700; margin: 8px 0 8px; color: #0f172a; }
             .date-row { display: flex; justify-content: space-between; font-size: 11.5px; margin-bottom: 4px; }
             .print-date { font-size: 11.5px; margin-bottom: 12px; }
             table { width: 100%; border-collapse: collapse; font-size: 11.5px; }
             th, td { border: 1px solid #d1d5db; padding: 6px 8px; }
-            th { background: #10b981; color: #fff; font-weight: 700; text-align: left; }
-            @media print {
-              th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-            }
+            th { background: #eab308; color: #111827; font-weight: 700; text-align: left; }
+            tr:nth-child(even) td { background: #fefce8; }
           </style>
         </head>
         <body>
           <div class="school-header">
-            <h2>${schoolName}</h2>
-            ${schoolAddress ? `<p>${schoolAddress}</p>` : ""}
-            ${schoolEmail ? `<p>Email: ${schoolEmail}</p>` : ""}
-            ${schoolPhone ? `<p>Ph: ${schoolPhone}</p>` : ""}
+            ${schoolLogo ? `<img class="school-logo" src="${escapeHtml(schoolLogo)}" alt="School Logo" />` : ""}
+            <div class="school-info">
+              <h2>${escapeHtml(schoolName)}</h2>
+              ${schoolAddress ? `<p>${escapeHtml(schoolAddress)}</p>` : ""}
+              ${contactLine ? `<p class="contact">${contactLine}</p>` : ""}
+            </div>
           </div>
           <div class="report-title">Return Invoice Report</div>
           <div class="date-row">
@@ -270,7 +315,7 @@ export default function ReturnInvoice() {
     `);
     win.document.close();
     win.focus();
-    setTimeout(() => win.print(), 300);
+    setTimeout(() => win.print(), 450);
   };
 
   const handleExportExcel = () => {
@@ -345,15 +390,7 @@ export default function ReturnInvoice() {
   };
 
   return (
-    <Box sx={{ p: { xs: 1.5, md: 2.5 }, bgcolor: "#eef1f8", minHeight: "100%", ...PAGE_SX }}>
-      <Breadcrumbs sx={{ mb: 2, fontSize: 12 }}>
-        <MuiLink component={RouterLink} underline="hover" color="inherit" to="/school">
-          Home
-        </MuiLink>
-        <Typography color="text.primary" fontSize={12}>
-          Return Invoice Report
-        </Typography>
-      </Breadcrumbs>
+    <Box sx={{ p: { xs: 1.5, md: 2.5 }, background: "linear-gradient(135deg, #fff1f2 0%, #fdf2f8 55%, #f5f3ff 100%)", minHeight: "100%", ...PAGE_SX }}>
 
       <Card sx={{ borderTop: "3px solid #4f46e5", borderRadius: 0.5, boxShadow: "0 1px 3px rgba(15,23,42,.08)" }}>
         <CardContent sx={{ p: { xs: 2, md: 3 } }}>
@@ -366,47 +403,46 @@ export default function ReturnInvoice() {
             onSubmit={handleSearch}
             sx={{
               display: "grid",
-              gridTemplateColumns: { xs: "1fr", md: "320px 280px" },
+              gridTemplateColumns: { xs: "1fr", md: "360px 240px" },
               gap: 2,
               mb: 1.5,
               alignItems: "center",
             }}
           >
-            <Box
-              sx={{
-                display: "flex",
-                alignItems: "center",
-                border: "1px solid #d9d9d9",
-                borderRadius: 0.5,
-                px: 1.25,
-                bgcolor: "#fff",
-                height: 36,
-              }}
-            >
+            <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
               <TextField
-                type={startDate || startDateFocused ? "date" : "text"}
-                placeholder="Start date"
-                variant="standard"
+                size="small"
+                type="date"
+                label="Start Date"
                 value={startDate}
-                onFocus={() => setStartDateFocused(true)}
-                onBlur={() => setStartDateFocused(false)}
                 onChange={(e) => setStartDate(e.target.value)}
-                InputProps={{ disableUnderline: true }}
-                inputProps={{ "aria-label": "Start date", style: { fontSize: 12 } }}
-                sx={{ flex: 1 }}
+                InputLabelProps={{ shrink: true }}
+                inputProps={{
+                  "aria-label": "Start Date",
+                  onClick: (e) => {
+                    try { e.currentTarget.showPicker?.(); } catch {}
+                  },
+                  style: { fontSize: 12, cursor: "pointer" },
+                }}
+                sx={{ flex: 1, "& .MuiOutlinedInput-root": { height: 36, fontSize: 12, cursor: "pointer" } }}
               />
-              <Typography sx={{ mx: 0.75, color: "#999", fontSize: 11.5 }}>~</Typography>
+              <Typography sx={{ color: "#999", fontSize: 11.5 }}>~</Typography>
               <TextField
-                type={endDate || endDateFocused ? "date" : "text"}
-                placeholder="End date"
-                variant="standard"
+                size="small"
+                type="date"
+                label="End Date"
                 value={endDate}
-                onFocus={() => setEndDateFocused(true)}
-                onBlur={() => setEndDateFocused(false)}
                 onChange={(e) => setEndDate(e.target.value)}
-                InputProps={{ disableUnderline: true }}
-                inputProps={{ "aria-label": "End date", style: { fontSize: 12 } }}
-                sx={{ flex: 1 }}
+                InputLabelProps={{ shrink: true }}
+                inputProps={{
+                  "aria-label": "End Date",
+                  min: startDate || undefined,
+                  onClick: (e) => {
+                    try { e.currentTarget.showPicker?.(); } catch {}
+                  },
+                  style: { fontSize: 12, cursor: "pointer" },
+                }}
+                sx={{ flex: 1, "& .MuiOutlinedInput-root": { height: 36, fontSize: 12, cursor: "pointer" } }}
               />
             </Box>
 

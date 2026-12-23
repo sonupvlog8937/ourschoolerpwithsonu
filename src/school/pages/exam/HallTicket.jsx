@@ -31,7 +31,7 @@ import {
   generateHallTickets,
 } from "../../../state/examSlice";
 import { fetchSchoolData } from "../../../state/schoolSlice";
-import { ExamNotices } from "./examShared";
+import { ExamNotices, getCurrentAcademicSession, getSessionTermOptions } from "./examShared";
 
 const RESOURCE = "hall-ticket";
 const ACCENTS = ["#6366f1", "#14b8a6", "#f59e0b", "#ec4899", "#06b6d4", "#8b5cf6"];
@@ -256,8 +256,11 @@ export default function HallTicket() {
   const sectionOptions = useMemo(() => options?.sections || [], [options]);
   const examTypeOptions = useMemo(() => options?.examTypes || [], [options]);
   const feeTypeOptions = useMemo(() => options?.feeTypes || [], [options]);
-  const termOptions = useMemo(() => options?.terms || [], [options]);
-  const defaultSession = options?.sessions?.[0]?.value || allMasterSettings?.defaultSession?.name || "";
+  const defaultSession = getCurrentAcademicSession(options, allMasterSettings);
+  const termOptions = useMemo(
+    () => getSessionTermOptions(options?.terms, defaultSession),
+    [options, defaultSession]
+  );
 
   const schoolInfo = useMemo(() => {
     const s = schoolData || allMasterSettings?.schoolInfo || {};

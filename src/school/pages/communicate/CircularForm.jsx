@@ -47,8 +47,8 @@ const emptyForm = {
   message: "",
   fromDate: "",
   toDate: "",
-  classId: "",
-  sectionId: "",
+  classIds: [],
+  sectionIds: [],
   attachmentUrl: "",
 };
 
@@ -127,23 +127,27 @@ export default function CircularForm() {
   }, [dispatch]);
 
   const classes = circularOptions.classes || [];
-  const selectedClass = classes.find((classItem) => classItem._id === form.classId);
-  const sections = useMemo(() => selectedClass?.sections || [], [selectedClass]);
+  const selectedClasses = classes.filter((classItem) => form.classIds.includes(classItem._id));
+  const sections = useMemo(
+    () => [...new Map(
+      selectedClasses.flatMap((classItem) => classItem.sections || []).map((section) => [section._id, section])
+    ).values()],
+    [selectedClasses]
+  );
   const dateOrderError = Boolean(form.fromDate && form.toDate && form.toDate < form.fromDate);
 
   // Who will receive this circular, shown before submitting
-  const sectionName = sections.find((section) => section._id === form.sectionId)?.name;
   const audienceSummary = validAudience === "staff"
     ? "All staff"
-    : selectedClass
-      ? `${selectedClass.name}${sectionName ? ` - ${sectionName}` : " (all sections)"}`
+    : selectedClasses.length
+      ? `${selectedClasses.map((item) => item.name).join(", ")}${form.sectionIds.length ? ` - ${sections.filter((item) => form.sectionIds.includes(item._id)).map((item) => item.name).join(", ")}` : " (all sections)"}`
       : "All classes";
 
   const setField = (field) => (event) => {
     setForm((current) => ({
       ...current,
       [field]: event.target.value,
-      ...(field === "classId" ? { sectionId: "" } : {}),
+      ...(field === "classIds" ? { sectionIds: [] } : {}),
     }));
     setFormError("");
   };
@@ -269,13 +273,16 @@ export default function CircularForm() {
                             select
                             size="small"
                             label="Class"
-                            value={form.classId}
-                            onChange={setField("classId")}
+                            value={form.classIds}
+                            onChange={setField("classIds")}
                             disabled={circularOptionsLoading}
-                            SelectProps={{ MenuProps: { PaperProps: { sx: { borderRadius: R } } } }}
+                            SelectProps={{
+                              multiple: true,
+                              renderValue: (selected) => classes.filter((item) => selected.includes(item._id)).map((item) => item.name).join(", ") || "All Classes",
+                              MenuProps: { PaperProps: { sx: { borderRadius: R } } },
+                            }}
                             sx={fieldSx(COLORS.class)}
                           >
-                            <MenuItem value="" sx={{ fontSize: 12 }}>All Classes</MenuItem>
                             {classes.map((classItem) => (
                               <MenuItem key={classItem._id} value={classItem._id} sx={{ fontSize: 12 }}>{classItem.name}</MenuItem>
                             ))}
@@ -287,13 +294,16 @@ export default function CircularForm() {
                             select
                             size="small"
                             label="Section"
-                            value={form.sectionId}
-                            onChange={setField("sectionId")}
-                            disabled={!form.classId}
-                            SelectProps={{ MenuProps: { PaperProps: { sx: { borderRadius: R } } } }}
+                            value={form.sectionIds}
+                            onChange={setField("sectionIds")}
+                            disabled={!form.classIds.length}
+                            SelectProps={{
+                              multiple: true,
+                              renderValue: (selected) => sections.filter((item) => selected.includes(item._id)).map((item) => item.name).join(", ") || "All Sections",
+                              MenuProps: { PaperProps: { sx: { borderRadius: R } } },
+                            }}
                             sx={fieldSx(COLORS.section)}
                           >
-                            <MenuItem value="" sx={{ fontSize: 12 }}>All Sections</MenuItem>
                             {sections.map((section) => (
                               <MenuItem key={section._id} value={section._id} sx={{ fontSize: 12 }}>{section.name}</MenuItem>
                             ))}

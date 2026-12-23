@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import axios from 'axios';
 import {
@@ -7,6 +7,7 @@ import {
   Paper, Slide, Snackbar, Stack, Table, TableBody, TableCell, TableHead, TableRow,
   TableSortLabel, TextField, Tooltip, Typography,
 } from '@mui/material';
+import { createFilterOptions } from '@mui/material/Autocomplete';
 import {
   Add as AddIcon,
   CalendarMonth as CalendarIcon,
@@ -34,6 +35,7 @@ import {
 const R = '4px';
 const RAINBOW = 'linear-gradient(90deg, #6366f1, #0ea5e9, #10b981, #f59e0b, #ec4899, #f97316)';
 const FONT = '11.5px';
+const filterStudentOptions = createFilterOptions({ limit: 20 });
 
 const inputSx = (accent = '#4f46e5') => ({
   '& .MuiInputBase-root': { fontSize: FONT, borderRadius: R, bgcolor: '#fff', minHeight: 33, transition: 'all .16s ease' },
@@ -210,16 +212,34 @@ export default function LeavingCertificatePage() {
   const [selectedStudentObj, setSelectedStudentObj] = useState(null);
   const [prefilling, setPrefilling] = useState(false);
   const [saving, setSaving] = useState(false);
+  const issueDateFromRef = useRef(null);
+  const issueDateToRef = useRef(null);
 
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [notice, setNotice] = useState(null);
 
   const notify = useCallback((message, severity = 'success') => setNotice({ message, severity }), []);
+  const openDatePicker = (inputRef) => {
+    const input = inputRef.current;
+    if (!input) return;
+    if (typeof input.showPicker === 'function') input.showPicker();
+    else {
+      input.focus();
+      input.click();
+    }
+  };
 
   useEffect(() => {
     dispatch(fetchDropdownOptions());
     dispatch(fetchAllMasterSettings());
   }, [dispatch]);
+
+  useEffect(() => {
+    const currentSession = String(dropdownOptions.currentSession || '').trim();
+    if (!currentSession) return;
+    setFilters((prev) => (prev.session ? prev : { ...prev, session: currentSession }));
+    setAppliedFilters((prev) => (prev.session ? prev : { ...prev, session: currentSession }));
+  }, [dropdownOptions.currentSession]);
 
   useEffect(() => {
     if (certificateTemplate) return;
@@ -244,6 +264,7 @@ export default function LeavingCertificatePage() {
       name: dropdownOptions.school?.name || '',
       shortCode: schoolShortCode,
       address: dropdownOptions.school?.address || '',
+      schoolInfoAddress: dropdownOptions.school?.schoolInfoAddress ?? dropdownOptions.school?.address ?? '',
       email: dropdownOptions.school?.email || '',
       phone: dropdownOptions.school?.phone || '',
       logo: dropdownOptions.school?.logo || '',
@@ -278,8 +299,9 @@ export default function LeavingCertificatePage() {
   };
 
   const handleReset = () => {
-    setFilters(INITIAL_FILTERS);
-    setAppliedFilters(INITIAL_FILTERS);
+    const resetFilters = { ...INITIAL_FILTERS, session: dropdownOptions.currentSession || '' };
+    setFilters(resetFilters);
+    setAppliedFilters(resetFilters);
     setHasApplied(false);
     setRecords([]);
   };
@@ -496,33 +518,45 @@ export default function LeavingCertificatePage() {
                 minHeight: 33, flexShrink: 0,
               }}>
                 <CalendarIcon sx={{ fontSize: 14, color: '#6366f1' }} />
-                <TextField
-                  size="small"
-                  type="date"
-                  value={filters.issueDateFrom}
-                  onChange={(e) => setFilters((p) => ({ ...p, issueDateFrom: e.target.value }))}
-                  placeholder="Issue date from"
-                  inputProps={{ 'aria-label': 'Issue date from' }}
-                  sx={{
-                    width: 122,
-                    '& .MuiOutlinedInput-notchedOutline': { border: 0 },
-                    '& .MuiInputBase-input': { fontSize: '11px', p: '3px 2px !important' },
-                  }}
-                />
+                <Box sx={{ position: 'relative', display: 'flex', flexDirection: 'column', justifyContent: 'center', width: 136, minHeight: 30 }}>
+                  <Typography component="button" type="button" onClick={() => openDatePicker(issueDateFromRef)}
+                    sx={{ p: 0, border: 0, bgcolor: 'transparent', textAlign: 'left', fontSize: '10px', lineHeight: 1.2, color: '#475569', fontWeight: 700, whiteSpace: 'nowrap', cursor: 'pointer' }}>
+                    Start Date
+                  </Typography>
+                  <TextField
+                    id="issueDateFrom"
+                    inputRef={issueDateFromRef}
+                    size="small"
+                    type="date"
+                    value={filters.issueDateFrom}
+                    onChange={(e) => setFilters((p) => ({ ...p, issueDateFrom: e.target.value }))}
+                    inputProps={{ 'aria-label': 'Start Date', tabIndex: -1 }}
+                    sx={{
+                      position: 'absolute', inset: 0, width: '100%', height: '100%',
+                      opacity: 0, pointerEvents: 'none', overflow: 'hidden',
+                    }}
+                  />
+                </Box>
                 <Typography sx={{ fontSize: '11px', color: '#94a3b8', fontWeight: 700 }}>–</Typography>
-                <TextField
-                  size="small"
-                  type="date"
-                  value={filters.issueDateTo}
-                  onChange={(e) => setFilters((p) => ({ ...p, issueDateTo: e.target.value }))}
-                  placeholder="Issue date to"
-                  inputProps={{ 'aria-label': 'Issue date to' }}
-                  sx={{
-                    width: 122,
-                    '& .MuiOutlinedInput-notchedOutline': { border: 0 },
-                    '& .MuiInputBase-input': { fontSize: '11px', p: '3px 2px !important' },
-                  }}
-                />
+                <Box sx={{ position: 'relative', display: 'flex', flexDirection: 'column', justifyContent: 'center', width: 136, minHeight: 30 }}>
+                  <Typography component="button" type="button" onClick={() => openDatePicker(issueDateToRef)}
+                    sx={{ p: 0, border: 0, bgcolor: 'transparent', textAlign: 'left', fontSize: '10px', lineHeight: 1.2, color: '#475569', fontWeight: 700, whiteSpace: 'nowrap', cursor: 'pointer' }}>
+                    End Date
+                  </Typography>
+                  <TextField
+                    id="issueDateTo"
+                    inputRef={issueDateToRef}
+                    size="small"
+                    type="date"
+                    value={filters.issueDateTo}
+                    onChange={(e) => setFilters((p) => ({ ...p, issueDateTo: e.target.value }))}
+                    inputProps={{ 'aria-label': 'End Date', tabIndex: -1 }}
+                    sx={{
+                      position: 'absolute', inset: 0, width: '100%', height: '100%',
+                      opacity: 0, pointerEvents: 'none', overflow: 'hidden',
+                    }}
+                  />
+                </Box>
               </Stack>
 
               <Box sx={{ width: { xs: '100%', sm: 165 } }}>
@@ -798,6 +832,7 @@ export default function LeavingCertificatePage() {
               <Autocomplete
                 size="small"
                 options={studentList}
+                filterOptions={filterStudentOptions}
                 value={selectedStudentObj}
                 onChange={(_, val) => handleSelectStudentForIssue(val)}
                 getOptionLabel={(s) => `${`${s.firstName || ''} ${s.lastName || ''}`.trim()} (${s.admissionNo || '-'} · ${s.class?.class_text || ''} ${s.section || ''})`}

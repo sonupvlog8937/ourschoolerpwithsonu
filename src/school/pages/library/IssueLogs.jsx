@@ -205,10 +205,27 @@ export default function IssueLogs() {
                         setSelectedMember(val);
                         if (formError) setFormError("");
                       }}
+                      filterOptions={(options, { inputValue }) => {
+                        const q = String(inputValue || "").trim().toLowerCase();
+                        if (!q) return options.slice(0, 20);
+                        return options
+                          .filter((opt) => String(opt?.label || "").toLowerCase().includes(q))
+                          .slice(0, 50);
+                      }}
                       getOptionLabel={(opt) => opt?.label || ""}
                       isOptionEqualToValue={(opt, val) => opt._id === val?._id}
+                      noOptionsText="No matching member found"
                       renderInput={(params) => (
-                        <TextField {...params} placeholder="Please select Member!" sx={fieldSx} />
+                        <TextField
+                          {...params}
+                          placeholder="Search member by name or ID..."
+                          helperText={
+                            members.length > 20
+                              ? `Showing first 20 of ${members.length} members — type name or ID to search`
+                              : undefined
+                          }
+                          sx={fieldSx}
+                        />
                       )}
                     />
                   </Box>

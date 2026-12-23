@@ -374,7 +374,7 @@ const DesktopDrawer = styled(MuiDrawer, { shouldForwardProp: (prop) => prop !== 
 );
 
 // ─── Nav Config ───────────────────────────────────────────────────────────────
-const NAV_ITEMS = [
+export const NAV_ITEMS = [
     // Master Configuration Module
     {
         label: 'School Setup', icon: SettingsIcon,
@@ -387,7 +387,7 @@ const NAV_ITEMS = [
             // { link: '/school/master/hub/sms-communication', label: 'SMS & Communication Hub' },
             // { link: '/school/master/hub/other-settings', label: 'Other Settings Hub' },
             { link: '/school/master/session', label: 'Academic Sessions' },
-            { link: '/school/master/caste', label: 'Community Categories' },
+            { link: '/school/master/caste', label: 'Categories' },
             { link: '/school/master/school-group', label: 'School Groups' },
             { link: '/school/master/mail-settings', label: 'Email Configuration' },
             { link: '/school/master/certificate-settings', label: 'Certificate Templates' },
@@ -427,6 +427,7 @@ const NAV_ITEMS = [
             { link: '/school', label: 'Overview' },
             { link: '/school/dashboard/hostel', label: 'Hostel Overview' },
             { link: '/school/dashboard/staff', label: 'Staff Overview' },
+            { link: '/school/dashboard/student', label: 'Student Overview' },
             { link: '/school/dashboard/accounts', label: 'Finance Overview' },
             { link: '/school/dashboard/fee-assignment', label: 'Fee Overview' },
             { link: '/school/dashboard/inventory', label: 'Inventory Overview' },
@@ -506,7 +507,7 @@ const NAV_ITEMS = [
         label: 'Student Portfolio', icon: GroupAddIcon,
         children: [
             { link: '/school/student-profile/dashboard', label: 'Profile Dashboard' },
-            { link: '/school/student-profile/hub', label: 'Profile Hub' },
+            // { link: '/school/student-profile/hub', label: 'Profile Hub' },
             { link: '/school/student-profile/pillars', label: 'Development Pillars' },
             { link: '/school/student-profile/event-types', label: 'Activity Categories' },
             { link: '/school/student-profile/event-master', label: 'Activity Management' },
@@ -1398,6 +1399,11 @@ export default function School() {
     const allMasterSettings = useSelector((state) => state.masterConfiguration?.allSettings);
     const rbac = useSelector((state) => state.rbac);
     const { myPermissions, myPermissionsLoaded, catalog } = rbac || {};
+    const isSchoolAccount = String(user?.role || '').toUpperCase() === 'SCHOOL';
+    const userSchoolId = user?.schoolId || (isSchoolAccount ? user?.id : null);
+    const schoolDataMatchesUser =
+        !userSchoolId || String(schoolData?._id || '') === String(userSchoolId);
+    const currentSchoolData = schoolDataMatchesUser ? schoolData : null;
 
     const isTeacherOnlyRbac = React.useMemo(() => {
         if (!myPermissions || myPermissions.isSuperAdmin) return false;
@@ -1407,22 +1413,30 @@ export default function School() {
 
     React.useEffect(() => {
         dispatch(fetchSchoolData());
-        dispatch(fetchAllMasterSettings());
+        if (isSchoolAccount) dispatch(fetchAllMasterSettings());
         dispatch(fetchMyPermissions());
-    }, [dispatch]);
+    }, [dispatch, isSchoolAccount]);
 
     const schoolDisplayName =
-        schoolData?.school_name ||
-        allMasterSettings?.schoolInfo?.school_name ||
+        currentSchoolData?.school_name ||
+        (isSchoolAccount ? allMasterSettings?.schoolInfo?.school_name : null) ||
         user?.school_name ||
         APP_NAME;
     const activeSessionLabel =
-        allMasterSettings?.defaultSession?.name ||
-        allMasterSettings?.defaultSession?.data?.session ||
-        allMasterSettings?.defaultSession?.data?.name ||
+        (isSchoolAccount ? allMasterSettings?.defaultSession?.name : null) ||
+        (isSchoolAccount ? allMasterSettings?.defaultSession?.data?.session : null) ||
+        (isSchoolAccount ? allMasterSettings?.defaultSession?.data?.name : null) ||
         '';
-    const userDisplayName = user?.owner_name || user?.school_name || 'School Admin';
-    const userRoleLabel = user?.role ? String(user.role).toLowerCase().replace(/_/g, ' ') : 'School Owner';
+    const userDisplayName = user?.owner_name || user?.name || user?.school_name || 'School Admin';
+    const firstRbacRole = Array.isArray(user?.rbacRoleKeys)
+        ? user.rbacRoleKeys.find((k) => k && k !== 'super_admin')
+        : null;
+    const resolvedUserRole =
+        user?.portalRole ||
+        user?.staffRole ||
+        firstRbacRole ||
+        user?.role;
+    const userRoleLabel = resolvedUserRole ? String(resolvedUserRole).toLowerCase().replace(/_/g, ' ') : 'School Owner';
     const profileMenuOpen = Boolean(anchorEl);
     const showRightLoading = isRoutePending || navLoading;
 
@@ -1731,7 +1745,7 @@ export default function School() {
                                         fontWeight: 800,
                                         fontSize: '0.85rem',
                                     }}
-                                    src={schoolData?.school_image || allMasterSettings?.schoolInfo?.school_image || user?.image_url}
+                                    src={currentSchoolData?.school_image || (isSchoolAccount ? allMasterSettings?.schoolInfo?.school_image : null) || user?.image_url}
                                 >
                                     {(user?.owner_name?.[0] || schoolDisplayName?.[0] || 'S').toUpperCase()}
                                 </Avatar>
@@ -1775,7 +1789,7 @@ export default function School() {
                             background: 'linear-gradient(135deg, rgba(124,143,252,0.16), rgba(244,114,182,0.14))',
                         }}>
                             <Typography sx={{ fontFamily: FONT, fontSize: '0.82rem', fontWeight: 800, color: 'text.primary' }}>
-                                {user?.owner_name || 'School Admin'}
+                                {user?.owner_name || user?.name || 'School Admin'}
                             </Typography>
                             <Typography sx={{ fontFamily: FONT, fontSize: '0.68rem', color: 'text.secondary', wordBreak: 'break-all' }}>
                                 {user?.email || ''}

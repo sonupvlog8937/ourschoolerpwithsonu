@@ -447,8 +447,7 @@ export function FormatCBSE({ payload, student, theme, classLabel, exams }) {
     return { term: grp.term, cols };
   });
 
-  const hasSubjectRemarks = Object.keys(remarks.subjects || {}).length > 0;
-  const showSubjectRemarksCol = Boolean(es.subjectRemarks || (es.showRemarks !== false && hasSubjectRemarks));
+  const showSubjectRemarksCol = Boolean(es.subjectRemarks);
   const trailingCols = [];
   if (hasExamCols && es.overall) trailingCols.push({ kind: "overall", label: "OverAll" });
   if (hasExamCols && es.overallGrade) trailingCols.push({ kind: "overallGrade", label: "OverAll Grade" });
@@ -501,6 +500,27 @@ export function FormatCBSE({ payload, student, theme, classLabel, exams }) {
 
   const cellBorder = "1px solid #1e293b";
   const tdBase = { border: cellBorder, padding: "4px 7px", fontSize: 10.5, color: "#000", lineHeight: 1.25 };
+
+  const overallPctForRemark = (() => {
+    let obt = 0;
+    let max = 0;
+    let has = false;
+    (exams || []).forEach((e) => {
+      subjectList.forEach((sn) => {
+        const c = subjectCell(marks[e.key]?.subjects, sn);
+        if (c) {
+          has = true;
+          obt += Number(c.obtained) || 0;
+          max += Number(c.max) || 0;
+        }
+      });
+    });
+    return has && max > 0 ? r2((obt / max) * 100) : null;
+  })();
+  const gradeRemark = overallPctForRemark !== null ? remarkFor(overallPctForRemark, bands) : "";
+  const cbseFinalRemark = es.subjectRemarks
+    ? (remarks.general || cfg.remarks || formatSubjectRemarksSummary(remarks.subjects, subjectList) || gradeRemark || "")
+    : (gradeRemark || remarks.general || cfg.remarks || "");
 
   const schoolName = (d.schoolName || school.name || "SCHOOL NAME").toUpperCase();
   const schoolAddress = (d.address || school.address || "").toUpperCase();
@@ -847,7 +867,7 @@ export function FormatCBSE({ payload, student, theme, classLabel, exams }) {
             Remarks
           </div>
           <div style={{ border: cellBorder, minHeight: 28, padding: "5px 8px", fontSize: 10.5, color: "#000" }}>
-            {remarks.general || cfg.remarks || formatSubjectRemarksSummary(remarks.subjects, subjectList) || ""}
+            {cbseFinalRemark}
           </div>
         </div>
       ) : null}
@@ -1086,7 +1106,7 @@ export function FormatStandard({ payload, student, theme, classLabel, exams, for
     if (showConv) {
       colDefs.push({ kind: "converted", label: "CONVERTED %" });
     }
-    if (es.subjectRemarks || (es.showRemarks !== false && Object.keys(remarks.subjects || {}).length > 0)) {
+    if (es.subjectRemarks) {
       colDefs.push({ kind: "remark", label: "REMARK" });
     }
   }
@@ -1135,7 +1155,11 @@ export function FormatStandard({ payload, student, theme, classLabel, exams, for
   const overallDisplayObt = formatId === "weightage" && weightedCol?.has ? weightedCol.obt : (t.markedCount ? r2(t.totalObtained) : 0);
   const overallDisplayMax = formatId === "weightage" && weightedCol?.has ? weightedCol.max : (t.markedCount ? r2(t.totalMax) : 0);
   const overallDisplayPct = formatId === "weightage" && weightedCol?.has && weightedCol.pct !== null ? weightedCol.pct : (t.pct !== null ? t.pct : 0);
-  const finalRemark = remarks.general || cfg.remarks || formatSubjectRemarksSummary(remarks.subjects, subjectList) || (t.pct !== null ? remarkFor(t.pct, bands) : "") || "Good Performance";
+  const effectivePctForRemark = formatId === "weightage" && weightedCol?.has && weightedCol.pct !== null ? weightedCol.pct : t.pct;
+  const gradeRemark = effectivePctForRemark !== null ? remarkFor(effectivePctForRemark, bands) : "";
+  const finalRemark = es.subjectRemarks
+    ? (remarks.general || cfg.remarks || formatSubjectRemarksSummary(remarks.subjects, subjectList) || gradeRemark || "")
+    : (gradeRemark || remarks.general || cfg.remarks || "");
 
   return (
     <div
@@ -1547,8 +1571,7 @@ export function FormatConverted({ payload, student, theme, classLabel, exams }) 
   const es = cfg.examSettings || {};
   const cells = consolidatedSubjects(payload, student, exams);
   const remarks = getRemarks(payload, student);
-  const hasSubjectRemarks = Object.keys(remarks.subjects || {}).length > 0;
-  const showSubjectRemarksCol = Boolean(es.subjectRemarks || (es.showRemarks !== false && hasSubjectRemarks));
+  const showSubjectRemarksCol = Boolean(es.subjectRemarks);
   const marked = cells.filter((c) => c.hasMark);
   const bands = payload.grading?.grades || [];
 
@@ -1561,7 +1584,10 @@ export function FormatConverted({ payload, student, theme, classLabel, exams }) 
   const origT = totals(marked);
   const convOverall = origT.pct === null ? null : convertPct(origT.pct, conv);
   const finalBand = convOverall === null ? null : gradeForPct(bands, convOverall);
-  const convertedRemark = remarks.general || cfg.remarks || formatSubjectRemarksSummary(remarks.subjects, rows.map((r) => r.name)) || remarkFor(convOverall, bands);
+  const convertedGradeRemark = convOverall !== null ? remarkFor(convOverall, bands) : "";
+  const convertedRemark = es.subjectRemarks
+    ? (remarks.general || cfg.remarks || formatSubjectRemarksSummary(remarks.subjects, rows.map((r) => r.name)) || convertedGradeRemark)
+    : (convertedGradeRemark || remarks.general || cfg.remarks || "");
 
   return (
     <div className="rc-page" style={{ padding: "2mm 4mm", fontFamily: "Arial, sans-serif" }}>
@@ -1819,9 +1845,11 @@ export function FormatGeneral({ payload, student, theme, classLabel, exams }) {
   const effectiveOverallBand = effectiveOverallPct === null ? null : gradeForPct(bands, effectiveOverallPct);
   const displayOverallGrade = effectiveOverallBand?.grade || overallGrade;
   const isPass = effectiveOverallPct !== null && effectiveOverallPct >= passThreshold;
-  const hasSubjectRemarks = Object.keys(remarks.subjects || {}).length > 0;
-  const showSubjectRemarksCol = Boolean(es.subjectRemarks || (es.showRemarks !== false && hasSubjectRemarks));
-  const finalRemark = remarks.general || cfg.remarks || formatSubjectRemarksSummary(remarks.subjects, subjectList) || (effectiveOverallPct !== null ? remarkFor(effectiveOverallPct, bands) : "");
+  const showSubjectRemarksCol = Boolean(es.subjectRemarks);
+  const gradeRemark = effectiveOverallPct !== null ? remarkFor(effectiveOverallPct, bands) : "";
+  const finalRemark = es.subjectRemarks
+    ? (remarks.general || cfg.remarks || formatSubjectRemarksSummary(remarks.subjects, subjectList) || gradeRemark)
+    : (gradeRemark || remarks.general || cfg.remarks || "");
 
   // Per-exam totals for multi-exam footer
   const examColTotals = activeExams.map((e) => {

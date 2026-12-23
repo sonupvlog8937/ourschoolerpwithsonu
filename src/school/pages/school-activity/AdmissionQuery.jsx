@@ -105,6 +105,7 @@ function AdmissionQuery() {
 
   const [mode, setMode] = useState("list"); // "list" | "form"
   const [editing, setEditing] = useState(null);
+  const [viewing, setViewing] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
 
   // List filters
@@ -157,36 +158,48 @@ function AdmissionQuery() {
 
   const setField = (k, v) => setForm((prev) => ({ ...prev, [k]: v }));
 
+  const formFromRow = (row) => ({
+    studentName: row.studentName || "",
+    dob: toDateInput(row.dob),
+    residentialArea: row.residentialArea || "",
+    fatherName: row.fatherName || "",
+    fatherContact: row.fatherContact || "",
+    motherName: row.motherName || "",
+    motherContact: row.motherContact || "",
+    currentSchool: row.currentSchool || "",
+    currentClass: row.currentClass || "",
+    fatherEmail: row.fatherEmail || "",
+    motherEmail: row.motherEmail || "",
+    classInterested: row.classInterested || "",
+    source: row.source || "",
+    receiveUpdates: row.receiveUpdates || "Yes",
+    notes: row.notes || "",
+  });
+
   const openAddForm = () => {
+    setViewing(false);
     setEditing(null);
     setForm(EMPTY_FORM);
     setMode("form");
   };
 
   const openEditForm = (row) => {
+    setViewing(false);
     setEditing(row);
-    setForm({
-      studentName: row.studentName || "",
-      dob: toDateInput(row.dob),
-      residentialArea: row.residentialArea || "",
-      fatherName: row.fatherName || "",
-      fatherContact: row.fatherContact || "",
-      motherName: row.motherName || "",
-      motherContact: row.motherContact || "",
-      currentSchool: row.currentSchool || "",
-      currentClass: row.currentClass || "",
-      fatherEmail: row.fatherEmail || "",
-      motherEmail: row.motherEmail || "",
-      classInterested: row.classInterested || "",
-      source: row.source || "",
-      receiveUpdates: row.receiveUpdates || "Yes",
-      notes: row.notes || "",
-    });
+    setForm(formFromRow(row));
+    setMode("form");
+  };
+
+  const openViewForm = (row) => {
+    setViewing(true);
+    setEditing(null);
+    setForm(formFromRow(row));
     setMode("form");
   };
 
   const handleSubmitForm = async (e) => {
     e.preventDefault();
+    if (viewing) return;
     if (!form.studentName.trim() || !form.fatherName.trim()) {
       setToast({ open: true, severity: "warning", text: "Name and Father's Name are required" });
       return;
@@ -286,13 +299,16 @@ function AdmissionQuery() {
                 fontSize: { xs: "1rem", md: "1.12rem" },
               }}
             >
-              {editing ? "EDIT ADMISSION QUERY" : "ADMISSION QUERY"}
+              {viewing ? "VIEW ADMISSION QUERY" : editing ? "EDIT ADMISSION QUERY" : "ADMISSION QUERY"}
             </Typography>
 
             <Button
               variant="outlined"
               startIcon={<ArrowBackIcon />}
-              onClick={() => setMode("list")}
+              onClick={() => {
+                setViewing(false);
+                setMode("list");
+              }}
               sx={{ borderRadius: "4px", textTransform: "none", fontWeight: 700 }}
             >
               Back to List
@@ -300,11 +316,17 @@ function AdmissionQuery() {
           </Box>
 
           <Box
+            component="fieldset"
+            disabled={viewing}
             sx={{
               display: "grid",
               gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
               gap: 2.25,
               mb: 3,
+              border: 0,
+              p: 0,
+              m: 0,
+              minWidth: 0,
             }}
           >
             <Box>
@@ -318,6 +340,7 @@ function AdmissionQuery() {
                 placeholder="Name"
                 value={form.studentName}
                 onChange={(e) => setField("studentName", e.target.value)}
+                disabled={viewing}
                 sx={{ "& .MuiOutlinedInput-root": { borderRadius: "4px", bgcolor: "#f8fafc" } }}
               />
             </Box>
@@ -332,6 +355,7 @@ function AdmissionQuery() {
                 fullWidth
                 value={form.dob}
                 onChange={(e) => setField("dob", e.target.value)}
+                disabled={viewing}
                 sx={{ "& .MuiOutlinedInput-root": { borderRadius: "4px", bgcolor: "#f8fafc" } }}
               />
             </Box>
@@ -346,6 +370,7 @@ function AdmissionQuery() {
                 fullWidth
                 value={form.residentialArea}
                 onChange={(e) => setField("residentialArea", e.target.value)}
+                disabled={viewing}
                 sx={{ "& .MuiOutlinedInput-root": { borderRadius: "4px", bgcolor: "#f8fafc" } }}
               />
             </Box>
@@ -360,6 +385,7 @@ function AdmissionQuery() {
                 fullWidth
                 value={form.fatherName}
                 onChange={(e) => setField("fatherName", e.target.value)}
+                disabled={viewing}
                 sx={{ "& .MuiOutlinedInput-root": { borderRadius: "4px", bgcolor: "#f8fafc" } }}
               />
             </Box>
@@ -373,6 +399,7 @@ function AdmissionQuery() {
                 fullWidth
                 value={form.fatherContact}
                 onChange={(e) => setField("fatherContact", e.target.value)}
+                disabled={viewing}
                 sx={{ "& .MuiOutlinedInput-root": { borderRadius: "4px", bgcolor: "#f8fafc" } }}
               />
             </Box>
@@ -386,6 +413,7 @@ function AdmissionQuery() {
                 fullWidth
                 value={form.motherName}
                 onChange={(e) => setField("motherName", e.target.value)}
+                disabled={viewing}
                 sx={{ "& .MuiOutlinedInput-root": { borderRadius: "4px", bgcolor: "#f8fafc" } }}
               />
             </Box>
@@ -399,6 +427,7 @@ function AdmissionQuery() {
                 fullWidth
                 value={form.motherContact}
                 onChange={(e) => setField("motherContact", e.target.value)}
+                disabled={viewing}
                 sx={{ "& .MuiOutlinedInput-root": { borderRadius: "4px", bgcolor: "#f8fafc" } }}
               />
             </Box>
@@ -412,6 +441,7 @@ function AdmissionQuery() {
                 fullWidth
                 value={form.currentSchool}
                 onChange={(e) => setField("currentSchool", e.target.value)}
+                disabled={viewing}
                 sx={{ "& .MuiOutlinedInput-root": { borderRadius: "4px", bgcolor: "#f8fafc" } }}
               />
             </Box>
@@ -425,6 +455,7 @@ function AdmissionQuery() {
                 fullWidth
                 value={form.currentClass}
                 onChange={(e) => setField("currentClass", e.target.value)}
+                disabled={viewing}
                 sx={{ "& .MuiOutlinedInput-root": { borderRadius: "4px", bgcolor: "#f8fafc" } }}
               />
             </Box>
@@ -439,6 +470,7 @@ function AdmissionQuery() {
                 fullWidth
                 value={form.fatherEmail}
                 onChange={(e) => setField("fatherEmail", e.target.value)}
+                disabled={viewing}
                 sx={{ "& .MuiOutlinedInput-root": { borderRadius: "4px", bgcolor: "#f8fafc" } }}
               />
             </Box>
@@ -453,6 +485,7 @@ function AdmissionQuery() {
                 fullWidth
                 value={form.motherEmail}
                 onChange={(e) => setField("motherEmail", e.target.value)}
+                disabled={viewing}
                 sx={{ "& .MuiOutlinedInput-root": { borderRadius: "4px", bgcolor: "#f8fafc" } }}
               />
             </Box>
@@ -466,6 +499,7 @@ function AdmissionQuery() {
                   displayEmpty
                   value={form.classInterested}
                   onChange={(e) => setField("classInterested", e.target.value)}
+                  disabled={viewing}
                   sx={{ borderRadius: "4px", bgcolor: "#f8fafc" }}
                   renderValue={(selected) =>
                     selected ? selected : <Typography sx={{ color: "#94a3b8", fontSize: "0.88rem" }}>Seeking Admission For</Typography>
@@ -490,6 +524,7 @@ function AdmissionQuery() {
                   displayEmpty
                   value={form.source}
                   onChange={(e) => setField("source", e.target.value)}
+                  disabled={viewing}
                   sx={{ borderRadius: "4px", bgcolor: "#f8fafc" }}
                   renderValue={(selected) =>
                     selected ? selected : <Typography sx={{ color: "#94a3b8", fontSize: "0.88rem" }}>Enquiry Source</Typography>
@@ -514,6 +549,7 @@ function AdmissionQuery() {
                   displayEmpty
                   value={form.receiveUpdates}
                   onChange={(e) => setField("receiveUpdates", e.target.value)}
+                  disabled={viewing}
                   sx={{ borderRadius: "4px", bgcolor: "#f8fafc" }}
                 >
                   {(updateChoices.length ? updateChoices : ["Yes", "No"]).map((ch) => (
@@ -535,6 +571,7 @@ function AdmissionQuery() {
                 fullWidth
                 value={form.notes}
                 onChange={(e) => setField("notes", e.target.value)}
+                disabled={viewing}
                 sx={{ "& .MuiOutlinedInput-root": { borderRadius: "4px", bgcolor: "#f8fafc" } }}
               />
             </Box>
@@ -542,25 +579,27 @@ function AdmissionQuery() {
 
           <Divider sx={{ mb: 2.5, borderColor: "#f1f5f9" }} />
 
-          <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
-            <Button
-              type="submit"
-              variant="contained"
-              disabled={submitLoading}
-              sx={{
-                px: 3.5,
-                py: 1,
-                borderRadius: "4px",
-                textTransform: "none",
-                fontWeight: 700,
-                background: "linear-gradient(135deg, #f59e0b, #f97316 50%, #ec4899)",
-                boxShadow: "0 4px 12px rgba(234, 88, 12, 0.28)",
-                "&:hover": { background: "linear-gradient(135deg, #f97316, #ea580c 50%, #db2777)" },
-              }}
-            >
-              {submitLoading ? "Submitting..." : editing ? "Update" : "Submit"}
-            </Button>
-          </Box>
+          {!viewing && (
+            <Box sx={{ display: "flex", justifyContent: "flex-end" }}>
+              <Button
+                type="submit"
+                variant="contained"
+                disabled={submitLoading}
+                sx={{
+                  px: 3.5,
+                  py: 1,
+                  borderRadius: "4px",
+                  textTransform: "none",
+                  fontWeight: 700,
+                  background: "linear-gradient(135deg, #f59e0b, #f97316 50%, #ec4899)",
+                  boxShadow: "0 4px 12px rgba(234, 88, 12, 0.28)",
+                  "&:hover": { background: "linear-gradient(135deg, #f97316, #ea580c 50%, #db2777)" },
+                }}
+              >
+                {submitLoading ? "Submitting..." : editing ? "Update" : "Submit"}
+              </Button>
+            </Box>
+          )}
         </Paper>
       ) : (
         <Paper
@@ -883,7 +922,25 @@ function AdmissionQuery() {
                           />
                         </TableCell>
                         <TableCell sx={{ fontWeight: 700, color: "#64748b" }}>{idx + 1}</TableCell>
-                        <TableCell sx={{ fontWeight: 700, color: "#0f172a" }}>{row.studentName}</TableCell>
+                        <TableCell>
+                          <Typography
+                            component="button"
+                            type="button"
+                            onClick={() => openViewForm(row)}
+                            sx={{
+                              border: 0,
+                              p: 0,
+                              background: "transparent",
+                              textAlign: "left",
+                              fontWeight: 700,
+                              color: "#0f172a",
+                              cursor: "pointer",
+                              "&:hover": { color: "#4f46e5", textDecoration: "underline" },
+                            }}
+                          >
+                            {row.studentName}
+                          </Typography>
+                        </TableCell>
                         <TableCell>{row.fatherName || "-"}</TableCell>
                         <TableCell>{row.fatherContact || "-"}</TableCell>
                         <TableCell sx={{ fontWeight: 600, color: "#4f46e5" }}>{row.classInterested || "-"}</TableCell>

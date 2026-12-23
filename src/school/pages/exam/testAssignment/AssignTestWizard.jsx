@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import PropTypes from "prop-types";
+import { useSelector } from "react-redux";
 import {
   Alert, Box, Button, Checkbox, Chip, CircularProgress, Divider, FormControlLabel, Grid,
   InputAdornment, MenuItem, Stack, Switch, Table, TableBody, TableCell, TableHead, TableRow,
@@ -12,6 +13,7 @@ import api from "./api";
 import {
   C, R, FONT, SOURCE_META, btnSx, cardSx, fieldSx, headCellSx, termsForSession, toDateTimeLocal,
 } from "./shared";
+import { getCurrentAcademicSession } from "../examShared";
 
 const DEFAULT_FORM = (session = "") => ({
   sourceType: "QuestionBank",
@@ -45,6 +47,8 @@ const DEFAULT_FORM = (session = "") => ({
 
 export default function AssignTestWizard({ theme, optionList, editing, onCancelEdit, onCreated, onUpdated, notify }) {
   const sessions = optionList("sessions");
+  const allMasterSettings = useSelector((state) => state.masterConfiguration?.allSettings);
+  const currentSession = getCurrentAcademicSession({ sessions }, allMasterSettings);
   const classes = optionList("classes");
   const sections = optionList("sections");
   const subjects = optionList("subjects");
@@ -57,7 +61,7 @@ export default function AssignTestWizard({ theme, optionList, editing, onCancelE
   const [lookingUp, setLookingUp] = useState(false);
   const [lookupInfo, setLookupInfo] = useState(null);
 
-  const [form, setForm] = useState(() => DEFAULT_FORM(sessions[0]?.value || ""));
+  const [form, setForm] = useState(() => DEFAULT_FORM(currentSession));
   const [students, setStudents] = useState([]);
   const [studentsLoading, setStudentsLoading] = useState(false);
   const [studentSearch, setStudentSearch] = useState("");
@@ -90,10 +94,10 @@ export default function AssignTestWizard({ theme, optionList, editing, onCancelE
   }, [isEdit]);
 
   useEffect(() => {
-    if (!form.session && sessions.length && !isEdit) {
-      setForm((p) => ({ ...p, session: sessions[0].value }));
+    if (!form.session && currentSession && !isEdit) {
+      setForm((p) => ({ ...p, session: currentSession }));
     }
-  }, [sessions, form.session, isEdit]);
+  }, [currentSession, form.session, isEdit]);
 
   useEffect(() => {
     if (!editing) return;
@@ -107,7 +111,7 @@ export default function AssignTestWizard({ theme, optionList, editing, onCancelE
       questionBankExam: editing.questionBankExam || "",
       questionIds: editing.questionIds || [],
       externalLink: editing.externalLink || "",
-      session: editing.session || sessions[0]?.value || "",
+      session: editing.session || currentSession,
       classId: matchedClass?.value || "",
       className: editing.className || matchedClass?.label || "",
       section: editing.section || "",
@@ -322,7 +326,7 @@ export default function AssignTestWizard({ theme, optionList, editing, onCancelE
       } else {
         const res = await api.create(payload);
         notify(res.message || "Test assigned successfully", "success");
-        setForm(DEFAULT_FORM(sessions[0]?.value || ""));
+        setForm(DEFAULT_FORM(currentSession));
         setLookupCode("");
         setLookupInfo(null);
         setStudents([]);

@@ -1,8 +1,7 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
   Box,
-  Breadcrumbs,
   Button,
   Card,
   CardContent,
@@ -29,7 +28,6 @@ import {
   Typography,
 } from "@mui/material";
 import {
-  CalendarTodayOutlined,
   Check,
   Close,
   DownloadOutlined,
@@ -168,11 +166,24 @@ export default function ReportDownloads() {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [page, setPage] = useState(1);
+  const startDateInputRef = useRef(null);
+  const endDateInputRef = useRef(null);
   const limit = 10;
 
   useEffect(() => {
     dispatch(fetchReportDownloadOptions());
   }, [dispatch]);
+
+  useEffect(() => {
+    if (!options?.currentSession) return;
+    setSession((prev) => {
+      if (prev && prev !== "Current") return prev;
+      const hasCurrentOption = (options.sessions || []).some(
+        (s) => s.value === options.currentSession
+      );
+      return hasCurrentOption ? options.currentSession : "Current";
+    });
+  }, [options?.currentSession, options?.sessions]);
 
   useEffect(() => {
     dispatch(fetchReportDownloads({ page, limit }));
@@ -216,9 +227,17 @@ export default function ReportDownloads() {
     setStudentStatus((prev) => prev.filter((item) => item !== valToRemove));
   };
 
-  const handleClearDates = () => {
-    setStartDate("");
-    setEndDate("");
+  const openDatePicker = (inputRef) => {
+    const input = inputRef?.current;
+    if (!input) return;
+    input.focus();
+    try {
+      if (typeof input.showPicker === "function") {
+        input.showPicker();
+      }
+    } catch {
+      // Fallback to native focus/click behavior if showPicker is blocked
+    }
   };
 
   const formatRequestedDate = (iso) => {
@@ -236,31 +255,6 @@ export default function ReportDownloads() {
         minHeight: "calc(100vh - 64px)",
       }}
     >
-      {/* Breadcrumb */}
-      <Breadcrumbs
-        aria-label="breadcrumb"
-        sx={{ mb: 2, fontSize: 12, color: "#64748b" }}
-      >
-        <MuiLink
-          component={RouterLink}
-          to="/school"
-          underline="hover"
-          color="inherit"
-        >
-          Home
-        </MuiLink>
-        <MuiLink
-          component={RouterLink}
-          to="/school/reports/downloads"
-          underline="hover"
-          color="inherit"
-        >
-          Reports
-        </MuiLink>
-        <Typography fontSize={12} fontWeight={600} color="#1e293b">
-          Report Downloads
-        </Typography>
-      </Breadcrumbs>
 
       {/* Card 1: Request a Report */}
       <Card
@@ -297,7 +291,7 @@ export default function ReportDownloads() {
             flexWrap="wrap"
           >
             {/* Report Select */}
-            <Box sx={{ minWidth: { xs: "100%", sm: 230 }, flex: { lg: "1 1 220px" } }}>
+            <Box sx={{ minWidth: { xs: "100%", sm: 190 }, flex: { lg: "1 1 180px" } }}>
               <Typography fontSize={12} color="#334155" mb={0.75}>
                 Report
               </Typography>
@@ -336,7 +330,7 @@ export default function ReportDownloads() {
             </Box>
 
             {/* Session Select */}
-            <Box sx={{ minWidth: { xs: "100%", sm: 150 }, flex: { lg: "0 1 170px" } }}>
+            <Box sx={{ minWidth: { xs: "100%", sm: 135 }, flex: { lg: "0 1 140px" } }}>
               <Typography fontSize={12} color="#334155" mb={0.75}>
                 Session
               </Typography>
@@ -345,7 +339,11 @@ export default function ReportDownloads() {
                   value={session}
                   onChange={(e) => setSession(e.target.value)}
                   renderValue={(selected) => {
-                    if (selected === "Current") return "Current";
+                    if (selected === "Current") {
+                      return options.currentSession
+                        ? `Current (${options.currentSession})`
+                        : "Current";
+                    }
                     const found = options.sessions.find((s) => s.value === selected);
                     return found ? found.label : selected;
                   }}
@@ -360,7 +358,7 @@ export default function ReportDownloads() {
             </Box>
 
             {/* Student Status Multi-Select */}
-            <Box sx={{ minWidth: { xs: "100%", sm: 250 }, flex: { lg: "1 1 250px" } }}>
+            <Box sx={{ minWidth: { xs: "100%", sm: 210 }, flex: { lg: "1 1 200px" } }}>
               <Typography fontSize={12} color="#334155" mb={0.75}>
                 Student Status
               </Typography>
@@ -419,7 +417,7 @@ export default function ReportDownloads() {
                     );
                   }}
                 >
-                  {(options.studentStatuses || ["currentlystudying", "dropout", "graduated"]).map(
+                  {(options.studentStatuses || ["currentlystudying", "dropout", "passout"]).map(
                     (st) => {
                       const isSelected = studentStatus.includes(st);
                       return (
@@ -454,12 +452,13 @@ export default function ReportDownloads() {
               </FormControl>
             </Box>
 
-            {/* Payment Date Range */}
-            <Box sx={{ minWidth: { xs: "100%", sm: 270 }, flex: { lg: "1 1 260px" } }}>
+            {/* Start Date */}
+            <Box sx={{ minWidth: { xs: "100%", sm: 145 }, flex: { lg: "0 1 150px" } }}>
               <Typography fontSize={12} color="#334155" mb={0.75}>
-                Payment Date (fee reports)
+                Start Date
               </Typography>
               <Box
+                onClick={() => openDatePicker(startDateInputRef)}
                 sx={{
                   display: "flex",
                   alignItems: "center",
@@ -468,6 +467,7 @@ export default function ReportDownloads() {
                   border: "1px solid #d9d9d9",
                   borderRadius: "2px",
                   bgcolor: "#fff",
+                  cursor: "pointer",
                   "&:hover": { borderColor: PRIMARY_ORANGE },
                   "&:focus-within": {
                     borderColor: PRIMARY_ORANGE,
@@ -476,54 +476,90 @@ export default function ReportDownloads() {
                 }}
               >
                 <input
-                  type={startDate ? "date" : "text"}
-                  placeholder="Start date"
+                  ref={startDateInputRef}
+                  type="date"
+                  aria-label="Start Date"
                   value={startDate}
-                  onFocus={(e) => {
-                    e.target.type = "date";
-                  }}
-                  onBlur={(e) => {
-                    if (!e.target.value) e.target.type = "text";
-                  }}
+                  max={endDate || undefined}
                   onChange={(e) => setStartDate(e.target.value)}
                   style={{
                     border: "none",
                     outline: "none",
                     width: "100%",
                     fontSize: 12,
-                    color: startDate ? "#1e293b" : "#94a3b8",
+                    color: startDate ? "#1e293b" : "#64748b",
                     background: "transparent",
+                    cursor: "pointer",
                   }}
                 />
-                <Typography sx={{ mx: 0.75, color: "#94a3b8", fontSize: 12 }}>
-                  ~
-                </Typography>
+                {startDate && (
+                  <IconButton
+                    size="small"
+                    aria-label="Clear start date"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setStartDate("");
+                    }}
+                    sx={{ p: 0.25, ml: 0.5 }}
+                  >
+                    <Close sx={{ fontSize: 13, color: "#94a3b8" }} />
+                  </IconButton>
+                )}
+              </Box>
+            </Box>
+
+            {/* End Date */}
+            <Box sx={{ minWidth: { xs: "100%", sm: 145 }, flex: { lg: "0 1 150px" } }}>
+              <Typography fontSize={12} color="#334155" mb={0.75}>
+                End Date
+              </Typography>
+              <Box
+                onClick={() => openDatePicker(endDateInputRef)}
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  height: 38,
+                  px: 1.25,
+                  border: "1px solid #d9d9d9",
+                  borderRadius: "2px",
+                  bgcolor: "#fff",
+                  cursor: "pointer",
+                  "&:hover": { borderColor: PRIMARY_ORANGE },
+                  "&:focus-within": {
+                    borderColor: PRIMARY_ORANGE,
+                    boxShadow: `0 0 0 0.5px ${PRIMARY_ORANGE}`,
+                  },
+                }}
+              >
                 <input
-                  type={endDate ? "date" : "text"}
-                  placeholder="End date"
+                  ref={endDateInputRef}
+                  type="date"
+                  aria-label="End Date"
                   value={endDate}
-                  onFocus={(e) => {
-                    e.target.type = "date";
-                  }}
-                  onBlur={(e) => {
-                    if (!e.target.value) e.target.type = "text";
-                  }}
+                  min={startDate || undefined}
                   onChange={(e) => setEndDate(e.target.value)}
                   style={{
                     border: "none",
                     outline: "none",
                     width: "100%",
                     fontSize: 12,
-                    color: endDate ? "#1e293b" : "#94a3b8",
+                    color: endDate ? "#1e293b" : "#64748b",
                     background: "transparent",
+                    cursor: "pointer",
                   }}
                 />
-                {(startDate || endDate) ? (
-                  <IconButton size="small" onClick={handleClearDates} sx={{ p: 0.25, ml: 0.5 }}>
+                {endDate && (
+                  <IconButton
+                    size="small"
+                    aria-label="Clear end date"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setEndDate("");
+                    }}
+                    sx={{ p: 0.25, ml: 0.5 }}
+                  >
                     <Close sx={{ fontSize: 13, color: "#94a3b8" }} />
                   </IconButton>
-                ) : (
-                  <CalendarTodayOutlined sx={{ fontSize: 14, color: "#94a3b8", ml: 0.5 }} />
                 )}
               </Box>
             </Box>

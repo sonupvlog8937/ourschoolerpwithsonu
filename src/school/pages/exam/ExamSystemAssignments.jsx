@@ -150,13 +150,12 @@ export default function ExamSystemAssignments({ open, record, options, saving, o
     if (open) setTab(initialTab);
   }, [open, initialTab]);
   const [rows, setRows] = useState({ classes: [], subjects: [], terms: [], examTypes: [], areas: [] });
-  const [draft, setDraft] = useState({ className: "", section: "", subjectName: "", type: "Core", examType: "", maxMarks: 100, passMarks: 33, term: "", termName: "", examTypeName: "", appShow: false, weightage: 0, order: 1, area: "" });
+  const [draft, setDraft] = useState({ className: "", section: "", subjectName: "", type: "Core", examType: "", term: "", termName: "", examTypeName: "", appShow: false, weightage: 0, order: 1, area: "" });
   const [formError, setFormError] = useState("");
-  const [removedCombos, setRemovedCombos] = useState(() => new Set());
 
   useEffect(() => {
     if (!record) return;
-    setDraft({ className: "", section: "", subjectName: "", type: "Core", examType: "", maxMarks: 100, passMarks: 33, term: "", termName: "", examTypeName: "", appShow: false, weightage: 0, order: 1, area: "" });
+    setDraft({ className: "", section: "", subjectName: "", type: "Core", examType: "", term: "", termName: "", examTypeName: "", appShow: false, weightage: 0, order: 1, area: "" });
     setRows({
       classes: record.classAssignments?.length ? record.classAssignments : (record.className ? [{ className: record.className, section: record.section || "" }] : []),
       subjects: normalizeSubjects(record.subjectAssignments?.length ? record.subjectAssignments : record.subjects || []),
@@ -164,10 +163,9 @@ export default function ExamSystemAssignments({ open, record, options, saving, o
       examTypes: record.examTypeAssignments?.length ? record.examTypeAssignments : (record.examType ? [{ term: record.term || "", examType: record.examType, weightage: 0, appShow: false, order: 1 }] : []),
       areas: record.coScholasticAssignments?.length ? record.coScholasticAssignments : [],
     });
-    setTab(0);
+    setTab(initialTab);
     setFormError("");
-    setRemovedCombos(new Set());
-  }, [record, open]);
+  }, [record, open, initialTab]);
 
   const subjectOptions = useMemo(() => {
     const allOptions = toOptions(options.subjects || []).map((option) => ({ ...option, value: option.id || option.value }));
@@ -218,53 +216,6 @@ export default function ExamSystemAssignments({ open, record, options, saving, o
       .map((name) => ({ value: name, label: name }));
     return [...base, ...extras];
   }, [options.examTypes, rows.examTypes]);
-  // Exam types defined in Exam → Exam Type (master list used for auto-fill)
-  const examTypeMasterOptions = useMemo(
-    () => toOptions(options.examTypes || []).filter((option) => option.value),
-    [options.examTypes]
-  );
-  // Weightage comes from the exam type's Common Type (Exam → Exam Common Type)
-  const examTypeWeightageMap = useMemo(() => {
-    const commons = toOptions(options.commonTypes || []);
-    const map = {};
-    examTypeMasterOptions.forEach((option) => {
-      const common = commons.find((item) => item.value === option.commonType || item.label === option.commonType);
-      map[option.value] = Number(common?.weightage) || 0;
-    });
-    return map;
-  }, [examTypeMasterOptions, options.commonTypes]);
-
-  // Auto-fill: for every enabled exam term, add all exam types from the master list.
-  // Existing rows keep their weightage/appShow/order edits; deleted combos stay deleted.
-  useEffect(() => {
-    setRows((current) => {
-      const terms = current.terms.filter((item) => item.enabled !== false).map((item) => item.term).filter(Boolean);
-      if (!terms.length || !examTypeMasterOptions.length) return current;
-      const existing = new Set(current.examTypes.map((item) => `${item.term}|${item.examType}`));
-      const additions = [];
-      terms.forEach((term) => {
-        const termOrderStart = current.examTypes.filter((item) => item.term === term).length;
-        let order = termOrderStart;
-        examTypeMasterOptions.forEach((option) => {
-          const key = `${term}|${option.value}`;
-          if (!existing.has(key) && !removedCombos.has(key)) {
-            order += 1;
-            additions.push({ term, examType: option.value, weightage: examTypeWeightageMap[option.value] || 0, appShow: false, order, enabled: true });
-          }
-        });
-      });
-      // Backfill: rows with empty/0 weightage get the weightage from their exam type's common type
-      const synced = current.examTypes.map((item) => {
-        const mapped = examTypeWeightageMap[item.examType] || 0;
-        const hasWeight = Number(item.weightage) > 0;
-        return !hasWeight && mapped > 0 ? { ...item, weightage: mapped } : item;
-      });
-      const weightageChanged = synced.some((item, index) => item !== current.examTypes[index]);
-      const nextExamTypes = additions.length ? [...synced, ...additions] : synced;
-      return additions.length || weightageChanged ? { ...current, examTypes: nextExamTypes } : current;
-    });
-  }, [rows.terms, examTypeMasterOptions, examTypeWeightageMap, removedCombos]);
-
   const overWeightedTerms = useMemo(() => {
     const totals = rows.examTypes.reduce((result, item) => ({ ...result, [item.term]: (result[item.term] || 0) + (Number(item.weightage) || 0) }), {});
     return Object.entries(totals).filter(([, total]) => total > 100).map(([term]) => term);
@@ -281,10 +232,6 @@ export default function ExamSystemAssignments({ open, record, options, saving, o
   const addRow = (key, item, duplicate) => {
     setFormError("");
     if (!item || duplicate) { setFormError(duplicate ? "This assignment already exists." : "Enter or choose a value before adding it."); return; }
-    if (key === "subjects" && (item.maxMarks < 0 || item.passMarks < 0 || item.passMarks > item.maxMarks)) {
-      setFormError("Pass marks must be between zero and the maximum marks.");
-      return;
-    }
     if (key === "examTypes" && (item.weightage < 0 || item.weightage > 100 || item.order < 1)) {
       setFormError("Weightage must be 0–100% and display order must be at least 1.");
       return;
@@ -303,16 +250,16 @@ export default function ExamSystemAssignments({ open, record, options, saving, o
     if (rows.examTypes.some((item) => !item.examType?.trim() || !item.term?.trim() || Number(item.weightage) < 0 || Number(item.weightage) > 100 || Number(item.order) < 1)) {
       setFormError("Every exam type needs a term and name, with weightage 0–100% and order at least 1."); setTab(3); return;
     }
-    if (rows.subjects.some((item) => !item.subjectName?.trim() || Number(item.maxMarks) < 0 || Number(item.passMarks) < 0 || Number(item.passMarks) > Number(item.maxMarks))) {
-      setFormError("Subjects need a name, and pass marks must be between zero and maximum marks."); setTab(1); return;
+    if (rows.subjects.some((item) => !item.subjectName?.trim())) {
+      setFormError("Every subject needs a name."); setTab(1); return;
     }
     if (rows.areas.some((item) => !item.area?.trim())) { setFormError("Every grading area needs a name."); setTab(4); return; }
     const subjectAssignments = rows.subjects.map((subject) => ({
       subjectId: subject.subjectId || null,
       subjectName: subject.subjectName,
       type: subject.type || "Core",
-      maxMarks: Number(subject.maxMarks) || 0,
-      passMarks: Number(subject.passMarks) || 0,
+      maxMarks: Number(subject.maxMarks ?? 100),
+      passMarks: Number(subject.passMarks ?? 33),
       enabled: subject.enabled !== false,
     }));
     const subjects = subjectAssignments.filter((subject) => subject.enabled).map(({ subjectName, maxMarks, passMarks }) => ({ subjectName, maxMarks, passMarks }));
@@ -411,20 +358,16 @@ export default function ExamSystemAssignments({ open, record, options, saving, o
             <Stack direction={{ xs: "column", md: "row" }} spacing={1} alignItems="stretch">
               <SelectField label="Subject" value={draft.subjectName} onChange={set("subjectName")} options={subjectOptions} />
               <SelectField label="Subject Type" value={draft.type} onChange={set("type")} options={SUBJECT_TYPES} />
-              {draftField("maxMarks", "Max marks", "number", { maxWidth: 120 })}
-              {draftField("passMarks", "Pass marks", "number", { maxWidth: 120 })}
               <Button variant="contained" disableElevation startIcon={<Add />} onClick={() => {
                 const subjectOption = subjectOptions.find((option) => option.value === draft.subjectName);
                 const subjectName = subjectOption?.label || draft.subjectName;
-                addRow("subjects", subjectOption ? { subjectId: subjectOption.id || subjectOption.value, subjectName, type: draft.type, maxMarks: Number(draft.maxMarks) || 0, passMarks: Number(draft.passMarks) || 0, enabled: true } : null,
+                addRow("subjects", subjectOption ? { subjectId: subjectOption.id || subjectOption.value, subjectName, type: draft.type, maxMarks: 100, passMarks: 33, enabled: true } : null,
                   rows.subjects.some((item) => (item.subjectId || item.subjectName) === (subjectOption?.id || subjectOption?.value)));
               }} sx={addBtnSx(122)}>Add Subject</Button>
             </Stack>
-            <AssignmentTable headers={["Subject", "Type", "Max", "Pass", "Enabled", "Action"]} rows={rows.subjects} empty="No subjects assigned yet." renderRow={(row, index) => <TableRow key={`${row.subjectName}-${index}`} sx={rowSx(index)}>
+            <AssignmentTable headers={["Subject", "Type", "Enabled", "Action"]} rows={rows.subjects} empty="No subjects assigned yet." renderRow={(row, index) => <TableRow key={`${row.subjectName}-${index}`} sx={rowSx(index)}>
               <TableCell><SelectField label="Subject" value={subjectOptions.find((option) => option.id === row.subjectId || option.label === row.subjectName)?.value || row.subjectName || ""} onChange={(value) => { const selected = subjectOptions.find((option) => option.value === value); updateRow("subjects", index, { subjectName: selected?.label || value, subjectId: selected?.id || selected?.value || null }); }} options={subjectOptions} sx={{ minWidth: 150 }} /></TableCell>
               <TableCell><SelectField label="Type" value={row.type || "Core"} onChange={(value) => updateRow("subjects", index, { type: value })} options={SUBJECT_TYPES} sx={{ minWidth: 105 }} /></TableCell>
-              <TableCell><TextField size="small" type="number" inputProps={{ min: 0 }} value={row.maxMarks ?? 100} onChange={(event) => setRows((current) => ({ ...current, subjects: current.subjects.map((item, rowIndex) => rowIndex === index ? { ...item, maxMarks: event.target.value } : item) }))} sx={{ ...fieldSx, width: 82 }} /></TableCell>
-              <TableCell><TextField size="small" type="number" inputProps={{ min: 0, max: Number(row.maxMarks) || 0 }} value={row.passMarks ?? 33} onChange={(event) => setRows((current) => ({ ...current, subjects: current.subjects.map((item, rowIndex) => rowIndex === index ? { ...item, passMarks: event.target.value } : item) }))} sx={{ ...fieldSx, width: 82 }} /></TableCell>
               <TableCell><Switch size="small" sx={switchSx} checked={row.enabled !== false} onChange={(event) => updateRow("subjects", index, { enabled: event.target.checked })} inputProps={{ "aria-label": `Enable ${row.subjectName}` }} /></TableCell>
               <TableCell>{removeButton("subjects", index, "subject")}</TableCell>
             </TableRow>} />
@@ -470,11 +413,7 @@ export default function ExamSystemAssignments({ open, record, options, saving, o
               <TableCell><TextField size="small" type="number" inputProps={{ min: 0, max: 100 }} value={row.weightage ?? 0} onChange={(event) => updateRow("examTypes", index, { weightage: event.target.value })} sx={{ ...fieldSx, width: 90 }} /></TableCell>
               <TableCell><TextField size="small" type="number" inputProps={{ min: 1 }} value={row.order ?? index + 1} onChange={(event) => updateRow("examTypes", index, { order: event.target.value })} sx={{ ...fieldSx, width: 80 }} /></TableCell>
               <TableCell><Switch size="small" sx={switchSx} checked={Boolean(row.appShow)} onChange={(event) => updateRow("examTypes", index, { appShow: event.target.checked })} /></TableCell>
-              <TableCell><Tooltip title="Remove exam type" arrow><IconButton size="small" aria-label="Remove exam type" onClick={() => {
-                const target = rows.examTypes[index];
-                if (target) setRemovedCombos((current) => new Set(current).add(`${target.term}|${target.examType}`));
-                removeRow("examTypes", index);
-              }} sx={iconBtnSx}><DeleteOutline fontSize="small" /></IconButton></Tooltip></TableCell>
+              <TableCell><Tooltip title="Remove exam type" arrow><IconButton size="small" aria-label="Remove exam type" onClick={() => removeRow("examTypes", index)} sx={iconBtnSx}><DeleteOutline fontSize="small" /></IconButton></Tooltip></TableCell>
             </TableRow>} />
           </> : null}
 
@@ -515,4 +454,5 @@ ExamSystemAssignments.propTypes = {
   saving: PropTypes.bool,
   onClose: PropTypes.func.isRequired,
   onSave: PropTypes.func.isRequired,
+  initialTab: PropTypes.number,
 };

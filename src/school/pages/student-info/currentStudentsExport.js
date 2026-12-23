@@ -90,6 +90,7 @@ export function exportStudentsExcel(students = [], selectedKeys = DEFAULT_EXPORT
 export function printStudentList(students = [], extraCols = {}, school = null) {
   const w = window.open('', '_blank', 'width=1100,height=740');
   if (!w) return false;
+  const schoolAddress = school?.schoolInfoAddress ?? school?.address ?? '';
 
   const cols = [
     { label: 'S.No', val: (_, i) => i + 1 },
@@ -130,7 +131,7 @@ export function printStudentList(students = [], extraCols = {}, school = null) {
   </style></head><body>
     <div class="hdr">
       <h2>${esc(school?.name || 'STUDENT LIST')}</h2>
-      ${school?.address ? `<p>${esc(school.address)}</p>` : ''}
+      ${schoolAddress ? `<p>${esc(schoolAddress)}</p>` : ''}
       ${school?.email || school?.phone ? `<p>${[school.email && `Email: ${school.email}`, school.phone && `Ph: ${school.phone}`].filter(Boolean).join(' | ')}</p>` : ''}
     </div>
     <div class="meta"><span>Student List (${students.length} record${students.length === 1 ? '' : 's'})</span><span>Printed: ${esc(fmtDateDash(new Date()))}</span></div>
@@ -142,9 +143,10 @@ export function printStudentList(students = [], extraCols = {}, school = null) {
 }
 
 /** Prints official Admission Details sheet(s) — 1 student per A4 page matching the ERP Admission Details PDF. */
-export function printStudentProfiles(students = [], school = null) {
+export function printStudentProfiles(students = [], school = null, { showAffiliation = true } = {}) {
   const w = window.open('', '_blank', 'width=920,height=800');
   if (!w) return false;
+  const schoolAddress = school?.schoolInfoAddress ?? school?.address ?? '';
 
   const pairRow = (l1, v1, l2, v2) => `
     <tr>
@@ -164,8 +166,8 @@ export function printStudentProfiles(students = [], school = null) {
         <div class="logo-box">${school?.logo ? `<img src="${esc(school.logo)}" alt="Logo" />` : ''}</div>
         <div class="school-meta">
           <h1>${esc(school?.name || 'SCHOOL NAME')}</h1>
-          ${school?.address ? `<div class="sub">${esc(school.address)}</div>` : ''}
-          <div class="sub">Affiliation No. ${esc(school?.affiliationNo || '')}</div>
+          ${schoolAddress ? `<div class="sub">${esc(schoolAddress)}</div>` : ''}
+          ${showAffiliation && school?.affiliationNo ? `<div class="sub">Affiliation No. ${esc(school.affiliationNo)}</div>` : ''}
           ${school?.email ? `<div class="sub">Email: ${esc(school.email)}</div>` : ''}
           ${school?.phone ? `<div class="sub">Ph: ${esc(school.phone)}</div>` : ''}
         </div>

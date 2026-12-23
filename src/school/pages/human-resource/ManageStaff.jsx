@@ -3,10 +3,7 @@ import {
   Alert,
   Avatar,
   Box,
-  Breadcrumbs,
   Button,
-  Card,
-  CardContent,
   Checkbox,
   CircularProgress,
   Collapse,
@@ -17,8 +14,10 @@ import {
   FormControl,
   FormControlLabel,
   IconButton,
-  Link as MuiLink,
+  InputAdornment,
+  LinearProgress,
   MenuItem,
+  Paper,
   Select,
   Snackbar,
   Stack,
@@ -36,18 +35,22 @@ import {
   ArrowDownward,
   ArrowUpward,
   Badge as BadgeIcon,
+  CheckCircle as CheckCircleIcon,
   ChevronRight,
   Close,
   Description,
   ExpandMore,
+  FilterAltOff,
   InboxOutlined,
+  PictureAsPdf as PdfIcon,
   Print as PrintIcon,
+  Search as SearchIcon,
   UnfoldMore,
   Upload as UploadIcon,
   Visibility,
 } from "@mui/icons-material";
 import { useDispatch, useSelector } from "react-redux";
-import { Link as RouterLink, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import {
   clearHumanResourceNotice,
   fetchAddStaffOptions,
@@ -56,20 +59,37 @@ import {
   updateStaffPhoto,
   updateStaffStatus,
 } from "../../../state/humanResourceSlice";
+import { fetchSchoolData } from "../../../state/schoolSlice";
 import StaffProfilePanel from "./StaffProfilePanel";
+import {
+  DEFAULT_FONT_CONFIG,
+  DEFAULT_ID_FIELDS,
+  DEFAULT_ID_SIZES,
+  STAFF_ID_TEMPLATES,
+  StaffIdCard,
+  TemplateThumbnail,
+  downloadStaffIdCardsPdf,
+  printStaffIdCards,
+} from "./staffIdCardUtils";
 
+/* ---------- design tokens ---------- */
+const R = "3px"; // one small corner radius for the whole page
+const EASE = "all .18s ease";
 const PRIMARY = "#2563eb";
 const PRIMARY_HOVER = "#1d4ed8";
-
-const ID_BG_PRESETS = [
-  { id: "navy-gold", bg: "linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #f59e0b 100%)", accent: "#f59e0b" },
-  { id: "orange-wave", bg: "linear-gradient(180deg, #fff7ed 0%, #fed7aa 70%, #f97316 100%)", accent: "#ea580c" },
-  { id: "green-wave", bg: "linear-gradient(180deg, #f0fdf4 0%, #bbf7d0 70%, #16a34a 100%)", accent: "#16a34a" },
-  { id: "yellow-arc", bg: "linear-gradient(135deg, #fefce8 0%, #fef08a 65%, #eab308 100%)", accent: "#ca8a04" },
-  { id: "red-silver", bg: "linear-gradient(180deg, #f8fafc 0%, #e2e8f0 65%, #dc2626 100%)", accent: "#dc2626" },
-  { id: "blue-clean", bg: "linear-gradient(180deg, #eff6ff 0%, #bfdbfe 70%, #2563eb 100%)", accent: "#2563eb" },
-  { id: "saffron-curve", bg: "linear-gradient(135deg, #ffffff 0%, #ffedd5 55%, #f05a28 100%)", accent: "#f05a28" },
-];
+const ID_ORANGE = "#f05a28";
+const ID_ORANGE_HOVER = "#d9481a";
+const C = {
+  indigo: "#4f46e5",
+  violet: "#7c3aed",
+  teal: "#0d9488",
+  amber: "#d97706",
+  pink: "#db2777",
+  green: "#059669",
+  ink: "#1e293b",
+  mute: "#64748b",
+  line: "#e2e8f0",
+};
 
 const EXCEL_COLUMNS = [
   { key: "username", label: "Username" },
@@ -90,31 +110,71 @@ const EXCEL_COLUMNS = [
   { key: "basicSalary", label: "Basic Salary" },
 ];
 
+// values go into printed HTML, so they must be escaped
+const escHtml = (v) =>
+  String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+
 const PAGE_SX = {
-  "& .MuiCard-root": { borderRadius: "4px", borderTop: "3px solid #2563eb", boxShadow: "0 2px 10px rgba(15,23,42,0.07)" },
-  "& .MuiButton-root": { borderRadius: "3px", textTransform: "none", fontSize: 11.5, fontWeight: 600, transition: "all .18s ease" },
+  "& .MuiButton-root": { borderRadius: R, textTransform: "none", fontSize: 11.5, fontWeight: 600, transition: EASE },
   "& .MuiButton-root:hover:not(:disabled)": { filter: "brightness(1.05)", boxShadow: "0 3px 8px rgba(15,23,42,0.16)" },
-  "& .MuiOutlinedInput-root": { borderRadius: "3px", fontSize: 12, backgroundColor: "#fff" },
-  "& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline": { borderColor: "#2563eb" },
-  "& .MuiOutlinedInput-root.Mui-focused": { boxShadow: "0 0 0 3px #2563eb22" },
-  "& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: "#2563eb" },
-  "& .MuiTableContainer-root": { borderRadius: "3px" },
+  "& .MuiOutlinedInput-root": { borderRadius: R, fontSize: 12, backgroundColor: "#fff", transition: EASE },
+  "& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline": { borderColor: "#6366f1" },
+  "& .MuiOutlinedInput-root.Mui-focused": { boxShadow: "0 0 0 3px #6366f122" },
+  "& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: "#6366f1", borderWidth: 1 },
+  "& .MuiTableContainer-root": { borderRadius: R },
   "& .MuiTableCell-root": { fontSize: 11.5 },
-  "& .MuiTableHead-root .MuiTableCell-root": { backgroundColor: "#2563eb", color: "#fff", fontWeight: 600, whiteSpace: "nowrap" },
-  "& .MuiTableHead-root svg, & .MuiTableHead-root .MuiCheckbox-root": { color: "#fff" },
-  "& .MuiTableBody-root .MuiTableRow-root:nth-of-type(even)": { backgroundColor: "#eff6ff" },
-  "& .MuiChip-root, & .MuiAvatar-root": { borderRadius: "4px" },
+  "& .MuiChip-root, & .MuiAvatar-root": { borderRadius: "3px" },
   "& .MuiFormControlLabel-label, & .MuiFormControlLabel-label .MuiTypography-root": { fontSize: 11.5 },
-  "& .MuiBreadcrumbs-root, & .MuiBreadcrumbs-root .MuiTypography-root": { fontSize: 11.5 },
   "@media (prefers-reduced-motion: reduce)": { "& *": { transition: "none !important" } },
 };
 
 const DIALOG_SX = {
-  "& .MuiDialog-paper": { borderRadius: "4px", borderTop: "4px solid #2563eb" },
-  "& .MuiDialogTitle-root, & .MuiDialogTitle-root .MuiTypography-root": { fontSize: 14, fontWeight: 700, color: "#2563eb" },
-  "& .MuiButton-root": { borderRadius: "3px", textTransform: "none", fontSize: 11.5 },
-  "& .MuiOutlinedInput-root": { borderRadius: "3px", fontSize: 12 },
+  "& .MuiDialog-paper": { borderRadius: R, borderTop: "4px solid #6366f1" },
+  "& .MuiDialogTitle-root, & .MuiDialogTitle-root .MuiTypography-root": { fontSize: 14, fontWeight: 700, color: "#4f46e5" },
+  "& .MuiButton-root": { borderRadius: R, textTransform: "none", fontSize: 11.5 },
+  "& .MuiOutlinedInput-root": { borderRadius: R, fontSize: 12 },
 };
+
+const headCellSx = {
+  background: "linear-gradient(90deg,#2563eb,#4f46e5 50%,#7c3aed)",
+  color: "#fff",
+  fontWeight: 600,
+  fontSize: 11.5,
+  whiteSpace: "nowrap",
+  borderBottom: "none",
+  py: 0.9,
+};
+
+// small coloured tag
+const tagSx = (color, bg) => ({
+  display: "inline-block",
+  px: 0.9,
+  py: 0.15,
+  borderRadius: "2px",
+  fontSize: 10.5,
+  fontWeight: 700,
+  color,
+  bgcolor: bg,
+  border: `1px solid ${color}33`,
+  whiteSpace: "nowrap",
+});
+
+const AVATAR_COLORS = ["#6366f1", "#ec4899", "#0ea5e9", "#10b981", "#f59e0b", "#8b5cf6"];
+const avatarColor = (s = "") => AVATAR_COLORS[[...String(s)].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATAR_COLORS.length];
+
+// Tiny label above a filter control
+function FilterField({ label, color = C.indigo, children }) {
+  return (
+    <Box>
+      <Typography sx={{ fontSize: 10.5, fontWeight: 700, color, mb: 0.4 }}>{label}</Typography>
+      {children}
+    </Box>
+  );
+}
 
 export default function ManageStaff() {
   const dispatch = useDispatch();
@@ -123,6 +183,7 @@ export default function ManageStaff() {
     (state) => state.humanResource
   );
   const authUser = useSelector((state) => state.auth?.user);
+  const schoolData = useSelector((state) => state.school?.data);
 
   const [viewStatus, setViewStatus] = useState("Active");
   const [hasSearched, setHasSearched] = useState(false);
@@ -136,28 +197,12 @@ export default function ManageStaff() {
   const [idPreset, setIdPreset] = useState("navy-gold");
   const [customIdBg, setCustomIdBg] = useState("");
   const [customizeFont, setCustomizeFont] = useState(false);
-  const [fontColor, setFontColor] = useState("#111827");
-  const [idFields, setIdFields] = useState({
-    idNo: true,
-    name: true,
-    designation: true,
-    fatherName: true,
-    motherName: false,
-    contact: true,
-    address: false,
-    dob: false,
-    gender: false,
-    bloodGroup: false,
-    schoolLogo: true,
-    affiliation: true,
-  });
-  const [idSizes, setIdSizes] = useState({
-    photo: 100,
-    name: 100,
-    detail: 100,
-    idNo: 100,
-  });
+  const [fontConfig, setFontConfig] = useState(DEFAULT_FONT_CONFIG);
+  const [idFields, setIdFields] = useState(DEFAULT_ID_FIELDS);
+  const [idSizes, setIdSizes] = useState(DEFAULT_ID_SIZES);
+  const [showInlinePreview, setShowInlinePreview] = useState(true);
   const [idPreviewOpen, setIdPreviewOpen] = useState(false);
+  const [pdfGenerating, setPdfGenerating] = useState(false);
 
   // Modals / Profile View
   const [profileView, setProfileView] = useState({ open: false, mode: "edit", record: null });
@@ -173,7 +218,24 @@ export default function ManageStaff() {
 
   useEffect(() => {
     dispatch(fetchAddStaffOptions());
-  }, [dispatch]);
+    if (!schoolData) {
+      dispatch(fetchSchoolData());
+    }
+  }, [dispatch, schoolData]);
+
+  const schoolInfo = useMemo(() => {
+    const s = schoolData || authUser || {};
+    return {
+      name: s.school_name || s.name || "SCHOOL",
+      address: String(s.address || "").trim(),
+      phone: s.phone || s.officeNo || s.helpNo || "",
+      email: s.email || "",
+      logo: s.school_image || authUser?.image_url || "",
+      affiliationNo: s.affiliationNo || "",
+      registrationNo: s.registrationNo || "",
+      principalSignature: s.principalSignature || "",
+    };
+  }, [schoolData, authUser]);
 
   const loadStaff = (targetStatus = viewStatus) => {
     dispatch(
@@ -192,6 +254,10 @@ export default function ManageStaff() {
     setHasSearched(true);
     setSelectedIds([]);
     loadStaff(viewStatus);
+  };
+
+  const handleClearFilters = () => {
+    setFilters({ role: "", username: "", search: "" });
   };
 
   const handleToggleViewStatus = () => {
@@ -238,6 +304,8 @@ export default function ManageStaff() {
     () => displayedRows.filter((r) => selectedIds.includes(r._id)),
     [displayedRows, selectedIds]
   );
+
+  const filtersActive = Boolean(filters.role || filters.username || filters.search);
 
   const handleToggleAll = (checked) => {
     setSelectedIds(checked ? displayedRows.map((r) => r._id) : []);
@@ -310,10 +378,10 @@ export default function ManageStaff() {
       return;
     }
 
-    const schoolName = authUser?.school_name || authUser?.name || "SCHOOL";
-    const schoolAddress = authUser?.address || "";
-    const schoolEmail = authUser?.email || "";
-    const schoolPhone = authUser?.phone || authUser?.mobile || "";
+    const schoolName = escHtml(authUser?.school_name || authUser?.name || "SCHOOL");
+    const schoolAddress = escHtml(authUser?.address || "");
+    const schoolEmail = escHtml(authUser?.email || "");
+    const schoolPhone = escHtml(authUser?.phone || authUser?.mobile || "");
 
     const rowsHtml = selectedRows
       .map((row, idx) => {
@@ -321,18 +389,18 @@ export default function ManageStaff() {
         return `
           <tr>
             <td style="text-align:center;">${idx + 1}</td>
-            <td>${d.username || "-"}</td>
-            <td>${d.name || "-"}</td>
-            <td>${d.gender || "-"}</td>
-            <td>${d.staffRole || "-"}</td>
-            <td>${d.contactNumber || "-"}</td>
-            <td>${d.whatsappNumber || ""}</td>
-            <td>${d.department || ""}</td>
-            <td>${d.designation || ""}</td>
-            <td>${d.employeeNo || ""}</td>
-            <td>${d.aadhaarNo || ""}</td>
-            <td>${d.biometricId || ""}</td>
-            <td>${d.biometricShift || ""}</td>
+            <td>${escHtml(d.username || "-")}</td>
+            <td>${escHtml(d.name || "-")}</td>
+            <td>${escHtml(d.gender || "-")}</td>
+            <td>${escHtml(d.staffRole || "-")}</td>
+            <td>${escHtml(d.contactNumber || "-")}</td>
+            <td>${escHtml(d.whatsappNumber || "")}</td>
+            <td>${escHtml(d.department || "")}</td>
+            <td>${escHtml(d.designation || "")}</td>
+            <td>${escHtml(d.employeeNo || "")}</td>
+            <td>${escHtml(d.aadhaarNo || "")}</td>
+            <td>${escHtml(d.biometricId || "")}</td>
+            <td>${escHtml(d.biometricShift || "")}</td>
           </tr>
         `;
       })
@@ -398,78 +466,43 @@ export default function ManageStaff() {
       setLocalError("Select at least one staff member to print ID Card.");
       return;
     }
-    const win = window.open("", "_blank", "width=1000,height=750");
-    if (!win) {
+    const ok = printStaffIdCards({
+      staffList: selectedRows,
+      schoolInfo,
+      presetId: idPreset,
+      customBg: customIdBg,
+      customizeFont,
+      fontConfig,
+      idFields,
+      idSizes,
+    });
+    if (!ok) {
       setLocalError("Popup blocked! Please allow popups to print ID cards.");
+    }
+  };
+
+  const handleDownloadIdCardsPdf = async () => {
+    if (selectedRows.length === 0) {
+      setLocalError("Select at least one staff member to download ID Card PDF.");
       return;
     }
-    const schoolName = authUser?.school_name || authUser?.name || "SCHOOL";
-    const schoolAddress = authUser?.address || "";
-    const presetObj = ID_BG_PRESETS.find((p) => p.id === idPreset) || ID_BG_PRESETS[0];
-    const bgStyle =
-      idPreset === "custom" && customIdBg
-        ? `background-image: url('${customIdBg}'); background-size: cover; background-position: center;`
-        : `background: ${presetObj.bg};`;
-
-    const cardsHtml = selectedRows
-      .map((row) => {
-        const d = row.data || {};
-        return `
-          <div class="card" style="${bgStyle}; color: ${customizeFont ? fontColor : "#111827"};">
-            <div class="card-head">
-              <div class="school">${schoolName}</div>
-              ${schoolAddress ? `<div class="addr">${schoolAddress}</div>` : ""}
-            </div>
-            <div class="photo-wrap">
-              ${
-                d.photo
-                  ? `<img src="${d.photo}" style="width:${72 * (idSizes.photo / 100)}px;height:${72 * (idSizes.photo / 100)}px;object-fit:cover;border-radius:50%;border:2px solid #fff;" />`
-                  : `<div style="width:72px;height:72px;border-radius:50%;background:#e2e8f0;margin:0 auto;display:flex;align-items:center;justify-content:center;font-weight:700;">${(d.name || "S").charAt(0)}</div>`
-              }
-            </div>
-            ${idFields.name ? `<div class="name" style="font-size:${14 * (idSizes.name / 100)}px;">${d.name || "-"}</div>` : ""}
-            ${idFields.designation ? `<div class="desig">${d.designation || d.staffRole || "-"}</div>` : ""}
-            <div class="details" style="font-size:${11 * (idSizes.detail / 100)}px;">
-              ${idFields.idNo ? `<div style="font-size:${11 * (idSizes.idNo / 100)}px;"><strong>ID No:</strong> ${d.username || "-"}</div>` : ""}
-              ${idFields.fatherName && d.fatherName ? `<div><strong>F/H Name:</strong> ${d.fatherName}</div>` : ""}
-              ${idFields.motherName && d.motherName ? `<div><strong>Mother:</strong> ${d.motherName}</div>` : ""}
-              ${idFields.contact && d.contactNumber ? `<div><strong>Contact:</strong> ${d.contactNumber}</div>` : ""}
-              ${idFields.dob && d.dateOfBirth ? `<div><strong>DOB:</strong> ${d.dateOfBirth}</div>` : ""}
-              ${idFields.gender && d.gender ? `<div><strong>Gender:</strong> ${d.gender}</div>` : ""}
-              ${idFields.bloodGroup && d.bloodGroup ? `<div><strong>Blood:</strong> ${d.bloodGroup}</div>` : ""}
-              ${idFields.address && d.currentAddress ? `<div><strong>Address:</strong> ${d.currentAddress}</div>` : ""}
-            </div>
-          </div>
-        `;
-      })
-      .join("");
-
-    win.document.write(`
-      <!doctype html>
-      <html>
-        <head>
-          <title>Staff ID Cards</title>
-          <style>
-            @page { size: A4 portrait; margin: 10mm; }
-            body { font-family: Arial, sans-serif; margin: 0; padding: 10px; }
-            .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-            .card { border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px; min-height: 290px; box-sizing: border-box; text-align: center; background-color: #fff; page-break-inside: avoid; }
-            .card-head { background: rgba(255,255,255,0.88); padding: 6px; border-radius: 6px; margin-bottom: 10px; }
-            .school { font-weight: 700; font-size: 12px; }
-            .addr { font-size: 9.5px; color: #475569; }
-            .photo-wrap { margin: 8px 0; }
-            .name { font-weight: 700; margin-top: 4px; background: rgba(255,255,255,0.85); display: inline-block; padding: 2px 8px; border-radius: 4px; }
-            .desig { font-size: 11px; font-weight: 600; color: #f05a28; margin: 4px 0 8px; background: rgba(255,255,255,0.85); display: inline-block; padding: 1px 8px; border-radius: 4px; }
-            .details { text-align: left; background: rgba(255,255,255,0.9); padding: 8px; border-radius: 6px; line-height: 1.5; }
-            @media print { * { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
-          </style>
-        </head>
-        <body><div class="grid">${cardsHtml}</div></body>
-      </html>
-    `);
-    win.document.close();
-    win.focus();
-    setTimeout(() => win.print(), 300);
+    setPdfGenerating(true);
+    try {
+      await downloadStaffIdCardsPdf({
+        staffList: selectedRows,
+        schoolInfo,
+        presetId: idPreset,
+        customBg: customIdBg,
+        customizeFont,
+        fontConfig,
+        idFields,
+        idSizes,
+      });
+    } catch {
+      setLocalError("Unable to generate ID Card PDF. Please try again.");
+    } finally {
+      setPdfGenerating(false);
+    }
   };
 
   const handlePrintExperienceCertificate = (row) => {
@@ -479,13 +512,13 @@ export default function ManageStaff() {
       setLocalError("Popup blocked! Please allow popups to print certificate.");
       return;
     }
-    const schoolName = authUser?.school_name || authUser?.name || "SCHOOL";
-    const schoolAddress = authUser?.address || "";
+    const schoolName = escHtml(authUser?.school_name || authUser?.name || "SCHOOL");
+    const schoolAddress = escHtml(authUser?.address || "");
     win.document.write(`
       <!doctype html>
       <html>
         <head>
-          <title>Experience Certificate - ${d.name || ""}</title>
+          <title>Experience Certificate - ${escHtml(d.name || "")}</title>
           <style>
             @page { size: A4 portrait; margin: 18mm; }
             body { font-family: Georgia, serif; color: #111827; padding: 30px; border: 4px double #f05a28; min-height: 92vh; box-sizing: border-box; }
@@ -506,13 +539,13 @@ export default function ManageStaff() {
           <div class="content">
             <p>To Whom It May Concern,</p>
             <p>
-              This is to certify that <strong>${d.name || "-"}</strong>
-              ${d.fatherName ? ` (S/o / D/o / W/o <strong>${d.fatherName}</strong>)` : ""},
-              Employee Username <strong>${d.username || "-"}</strong>,
+              This is to certify that <strong>${escHtml(d.name || "-")}</strong>
+              ${d.fatherName ? ` (S/o / D/o / W/o <strong>${escHtml(d.fatherName)}</strong>)` : ""},
+              Employee Username <strong>${escHtml(d.username || "-")}</strong>,
               has worked with <strong>${schoolName}</strong> as
-              <strong>${d.designation || d.staffRole || "Staff"}</strong>
-              ${d.department ? ` in the <strong>${d.department}</strong> department` : ""}
-              ${d.dateOfJoining ? ` since <strong>${d.dateOfJoining}</strong>` : ""}.
+              <strong>${escHtml(d.designation || d.staffRole || "Staff")}</strong>
+              ${d.department ? ` in the <strong>${escHtml(d.department)}</strong> department` : ""}
+              ${d.dateOfJoining ? ` since <strong>${escHtml(d.dateOfJoining)}</strong>` : ""}.
             </p>
             <p>
               During their tenure with us, we found them sincere, hardworking, and dedicated to their responsibilities.
@@ -544,19 +577,45 @@ export default function ManageStaff() {
         <span>{label}</span>
         {active ? (
           sortConfig.direction === "asc" ? (
-            <ArrowUpward sx={{ fontSize: 13, color: PRIMARY }} />
+            <ArrowUpward sx={{ fontSize: 13, color: "#fde68a" }} />
           ) : (
-            <ArrowDownward sx={{ fontSize: 13, color: PRIMARY }} />
+            <ArrowDownward sx={{ fontSize: 13, color: "#fde68a" }} />
           )
         ) : (
-          <UnfoldMore sx={{ fontSize: 13, color: "#bfbfbf" }} />
+          <UnfoldMore sx={{ fontSize: 13, color: "rgba(255,255,255,.6)" }} />
         )}
       </Stack>
     );
   };
 
+  const bulkBtnSx = (color, hover) => ({
+    bgcolor: color,
+    color: "#fff",
+    boxShadow: "none",
+    "&:hover": { bgcolor: hover || color },
+    "&.Mui-disabled": { bgcolor: "#e5e7eb", color: "#9ca3af" },
+  });
+
+  const actionBtn = (color, bg, border) => ({
+    minWidth: 0,
+    px: 1,
+    py: 0.2,
+    fontSize: 11,
+    color,
+    borderColor: border,
+    bgcolor: bg,
+    "&:hover": { bgcolor: color, color: "#fff", borderColor: color },
+  });
+
   return (
-    <Box sx={{ p: { xs: 1.5, md: 2.5 }, bgcolor: "#eff6ff", minHeight: "100%", ...PAGE_SX }}>
+    <Box
+      sx={{
+        p: { xs: 1.25, md: 2.25 },
+        minHeight: "100%",
+        background: "linear-gradient(160deg,#eef2ff 0%,#f8fafc 45%,#fff7ed 100%)",
+        ...PAGE_SX,
+      }}
+    >
       <input
         ref={photoInputRef}
         type="file"
@@ -572,18 +631,6 @@ export default function ManageStaff() {
         onChange={handleBgFileChange}
       />
 
-      <Breadcrumbs sx={{ mb: 2, fontSize: 13 }}>
-        <MuiLink component={RouterLink} underline="hover" color="inherit" to="/school">
-          Home
-        </MuiLink>
-        <Typography color="inherit" fontSize={13}>
-          Human Resource
-        </Typography>
-        <Typography color="text.primary" fontSize={13}>
-          Manage Staff
-        </Typography>
-      </Breadcrumbs>
-
       {profileView.open && profileView.record ? (
         <StaffProfilePanel
           record={profileView.record}
@@ -594,229 +641,375 @@ export default function ManageStaff() {
           }
         />
       ) : (
-      <Card sx={{ borderRadius: 0.5, boxShadow: "0 1px 4px rgba(0,0,0,0.08)" }}>
-        <CardContent sx={{ p: { xs: 2, md: 3 } }}>
-          {/* Header Row */}
-          <Stack
-            direction={{ xs: "column", sm: "row" }}
-            justifyContent="space-between"
-            alignItems={{ xs: "flex-start", sm: "center" }}
-            spacing={1.5}
-            mb={2}
+        <>
+          {/* ---------- Banner ---------- */}
+          <Box
+            sx={{
+              mb: 1.5,
+              px: 2,
+              py: 1.5,
+              borderRadius: R,
+              color: "#fff",
+              background: "linear-gradient(120deg,#2563eb 0%,#4f46e5 40%,#7c3aed 70%,#ec4899 100%)",
+              boxShadow: "0 8px 20px rgba(79,70,229,.25)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 1.5,
+              flexWrap: "wrap",
+            }}
           >
-            <Stack direction="row" alignItems="center" spacing={1.5}>
-              <Typography sx={{ color: PRIMARY, fontWeight: 600, fontSize: 13.5 }}>
-                Staff database
+            <Box>
+              <Typography sx={{ fontSize: 16, fontWeight: 800, lineHeight: 1.2 }}>Staff database</Typography>
+              <Typography sx={{ fontSize: 11, opacity: 0.9 }}>
+                Search, select and manage your staff, ID cards and certificates
               </Typography>
+              <Stack direction="row" spacing={0.75} sx={{ mt: 0.9 }} flexWrap="wrap" useFlexGap>
+                <Box component="span" sx={{ px: 0.9, py: 0.15, borderRadius: "2px", bgcolor: "rgba(255,255,255,.2)", fontSize: 10.5, fontWeight: 700 }}>
+                  Viewing: {viewStatus}
+                </Box>
+                {hasSearched && (
+                  <Box component="span" sx={{ px: 0.9, py: 0.15, borderRadius: "2px", bgcolor: "rgba(255,255,255,.2)", fontSize: 10.5, fontWeight: 700 }}>
+                    {displayedRows.length} staff found
+                  </Box>
+                )}
+                {selectedRows.length > 0 && (
+                  <Box component="span" sx={{ px: 0.9, py: 0.15, borderRadius: "2px", bgcolor: "#fde68a", color: "#92400e", fontSize: 10.5, fontWeight: 800 }}>
+                    {selectedRows.length} selected
+                  </Box>
+                )}
+              </Stack>
+            </Box>
+            <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
               <Button
                 size="small"
-                variant="outlined"
-                startIcon={<Description sx={{ fontSize: 13.5 }} />}
+                variant="contained"
+                startIcon={<Description sx={{ fontSize: 14 }} />}
                 disabled={displayedRows.length === 0}
-                onClick={() =>
-                  exportCsv(displayedRows, EXCEL_COLUMNS.map((c) => c.key))
-                }
-                sx={{
-                  textTransform: "none",
-                  fontSize: 12,
-                  color: "#16a34a",
-                  borderColor: "#86efac",
-                  height: 28,
-                }}
+                onClick={() => exportCsv(displayedRows, EXCEL_COLUMNS.map((c) => c.key))}
+                sx={{ bgcolor: "#16a34a", boxShadow: "none", "&:hover": { bgcolor: "#15803d" }, "&.Mui-disabled": { bgcolor: "rgba(255,255,255,.25)", color: "rgba(255,255,255,.7)" } }}
               >
-                Export
+                Export all
               </Button>
-            </Stack>
-
-            <Stack direction="row" spacing={1.5}>
               <Button
+                size="small"
                 variant="contained"
                 onClick={handleToggleViewStatus}
-                sx={{
-                  bgcolor: PRIMARY,
-                  "&:hover": { bgcolor: PRIMARY_HOVER },
-                  textTransform: "uppercase",
-                  fontWeight: 600,
-                  fontSize: 12,
-                  boxShadow: "none",
-                }}
+                sx={{ bgcolor: "rgba(255,255,255,.2)", border: "1px solid rgba(255,255,255,.4)", boxShadow: "none", "&:hover": { bgcolor: "rgba(255,255,255,.32)" } }}
               >
                 {viewStatus === "Active" ? "Show inactive" : "Show active"}
               </Button>
               <Button
+                size="small"
                 variant="contained"
                 onClick={() => navigate("/school/hr/add-staff")}
-                sx={{
-                  bgcolor: PRIMARY,
-                  "&:hover": { bgcolor: PRIMARY_HOVER },
-                  textTransform: "uppercase",
-                  fontWeight: 600,
-                  fontSize: 12,
-                  boxShadow: "none",
-                }}
+                sx={{ bgcolor: "#fff", color: "#4f46e5", boxShadow: "none", "&:hover": { bgcolor: "#eef2ff" } }}
               >
-                Add staff
+                + Add staff
               </Button>
             </Stack>
-          </Stack>
-
-          {/* Filter Row */}
-          <Box
-            component="form"
-            onSubmit={handleSearch}
-            sx={{
-              display: "grid",
-              gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr", md: "1fr 1fr 1fr 1fr" },
-              gap: 1.5,
-              mb: 1.5,
-            }}
-          >
-            <FormControl size="small">
-              <Select
-                displayEmpty
-                value={filters.role}
-                onChange={(e) => setFilters((p) => ({ ...p, role: e.target.value }))}
-                sx={{ height: 36, fontSize: 13, color: filters.role ? "inherit" : "#9ca3af" }}
-              >
-                <MenuItem value="">Role</MenuItem>
-                {(addStaffOptions?.staffRoles || []).map((role) => (
-                  <MenuItem key={role} value={role}>
-                    {role}
-                  </MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-
-            <TextField
-              size="small"
-              placeholder="Username"
-              value={filters.username}
-              onChange={(e) => setFilters((p) => ({ ...p, username: e.target.value }))}
-              sx={{ "& .MuiInputBase-root": { height: 36, fontSize: 13 } }}
-            />
-
-            <TextField
-              size="small"
-              placeholder="Search Name/Number/Desig"
-              value={filters.search}
-              onChange={(e) => setFilters((p) => ({ ...p, search: e.target.value }))}
-              sx={{ "& .MuiInputBase-root": { height: 36, fontSize: 13 } }}
-            />
-
-            <Button
-              type="submit"
-              variant="contained"
-              sx={{
-                bgcolor: PRIMARY,
-                "&:hover": { bgcolor: PRIMARY_HOVER },
-                height: 36,
-                textTransform: "none",
-                fontWeight: 600,
-                fontSize: 13,
-                boxShadow: "none",
-              }}
-            >
-              Search
-            </Button>
           </Box>
 
-          {/* Collapsible ID Card Settings */}
-          <Box sx={{ mb: 2, borderRadius: 0.5, overflow: "hidden", border: "1px solid #ececec" }}>
+          {/* ---------- Filters ---------- */}
+          <Paper
+            elevation={0}
+            sx={{ mb: 1.5, p: 1.5, borderRadius: R, border: `1px solid ${C.line}`, borderTop: "3px solid #6366f1", boxShadow: "0 2px 10px rgba(15,23,42,.05)" }}
+          >
+            <Box
+              component="form"
+              onSubmit={handleSearch}
+              sx={{
+                display: "grid",
+                gridTemplateColumns: { xs: "1fr 1fr", md: "1fr 1fr 1.6fr auto auto" },
+                gap: 1.25,
+                alignItems: "end",
+              }}
+            >
+              <FilterField label="Role" color={C.teal}>
+                <FormControl size="small" fullWidth>
+                  <Select
+                    displayEmpty
+                    value={filters.role}
+                    onChange={(e) => setFilters((p) => ({ ...p, role: e.target.value }))}
+                    MenuProps={{ PaperProps: { sx: { borderRadius: R, maxHeight: 280 } } }}
+                    sx={{ height: 34, fontSize: 12, color: filters.role ? "inherit" : "#9ca3af" }}
+                  >
+                    <MenuItem value="" sx={{ fontSize: 12 }}>All roles</MenuItem>
+                    {(addStaffOptions?.staffRoles || []).map((role) => (
+                      <MenuItem key={role} value={role} sx={{ fontSize: 12 }}>
+                        {role}
+                      </MenuItem>
+                    ))}
+                  </Select>
+                </FormControl>
+              </FilterField>
+
+              <FilterField label="Username" color={C.amber}>
+                <TextField
+                  size="small"
+                  fullWidth
+                  placeholder="Username"
+                  value={filters.username}
+                  onChange={(e) => setFilters((p) => ({ ...p, username: e.target.value }))}
+                  sx={{ "& .MuiInputBase-root": { height: 34, fontSize: 12 } }}
+                />
+              </FilterField>
+
+              <FilterField label="Search" color={C.pink}>
+                <TextField
+                  size="small"
+                  fullWidth
+                  placeholder="Name / number / designation"
+                  value={filters.search}
+                  onChange={(e) => setFilters((p) => ({ ...p, search: e.target.value }))}
+                  sx={{ "& .MuiInputBase-root": { height: 34, fontSize: 12 } }}
+                />
+              </FilterField>
+
+              <Button
+                type="submit"
+                variant="contained"
+                startIcon={loading ? <CircularProgress size={13} color="inherit" /> : <SearchIcon sx={{ fontSize: 16 }} />}
+                disabled={loading}
+                sx={{
+                  height: 34,
+                  px: 2.5,
+                  boxShadow: "none",
+                  background: "linear-gradient(90deg,#f97316,#f59e0b)",
+                }}
+              >
+                {loading ? "Searching..." : "Search"}
+              </Button>
+
+              <Button
+                type="button"
+                onClick={handleClearFilters}
+                disabled={!filtersActive}
+                startIcon={<FilterAltOff sx={{ fontSize: 15 }} />}
+                sx={{ height: 34, color: "#4f46e5", border: "1px solid #c7d2fe", bgcolor: "#fff", "&.Mui-disabled": { color: "#cbd5e1", borderColor: "#e2e8f0" } }}
+              >
+                Clear
+              </Button>
+            </Box>
+          </Paper>
+
+          {/* ---------- Collapsible ID Card Settings ---------- */}
+          <Box sx={{ mb: 1.5, borderRadius: R, overflow: "hidden", border: "1px solid #fed7aa", bgcolor: "#fff", boxShadow: "0 2px 10px rgba(15,23,42,.05)" }}>
             <Box
               onClick={() => setIdSettingsOpen((o) => !o)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setIdSettingsOpen((o) => !o);
+                }
+              }}
               sx={{
-                background: "linear-gradient(90deg, #7c3aed, #db2777)",
+                background: "linear-gradient(90deg, #f05a28, #f97316 60%, #f59e0b)",
                 color: "#fff",
                 px: 2,
-                py: 1.1,
+                py: 1,
                 display: "flex",
                 alignItems: "center",
                 gap: 1,
                 cursor: "pointer",
-                fontWeight: 600,
-                fontSize: 14,
+                fontWeight: 700,
+                fontSize: 12.5,
+                outline: "none",
+                transition: EASE,
+                "&:hover, &:focus-visible": { filter: "brightness(1.05)" },
               }}
             >
               {idSettingsOpen ? <ExpandMore fontSize="small" /> : <ChevronRight fontSize="small" />}
               <BadgeIcon fontSize="small" />
               <span>ID Card Settings</span>
+              <Box component="span" sx={{ ml: "auto", fontSize: 10.5, fontWeight: 600, opacity: 0.9 }}>
+                {idSettingsOpen ? "Click to hide" : "Design, fields, size, print & PDF"}
+              </Box>
             </Box>
 
             <Collapse in={idSettingsOpen}>
               <Box sx={{ p: 2, bgcolor: "#fff" }}>
-                <Typography fontSize={12.5} fontWeight={600} mb={1}>
+                {/* Background Design */}
+                <Typography fontSize={11.5} fontWeight={700} color="#334155" mb={1}>
                   Background Design:
                 </Typography>
-                <Stack direction="row" spacing={1.25} flexWrap="wrap" mb={2}>
-                  {ID_BG_PRESETS.map((preset) => (
-                    <Box
-                      key={preset.id}
-                      onClick={() => setIdPreset(preset.id)}
-                      sx={{
-                        width: 52,
-                        height: 70,
-                        borderRadius: 0.5,
-                        background: preset.bg,
-                        cursor: "pointer",
-                        border:
-                          idPreset === preset.id
-                            ? `2.5px solid #2563eb`
-                            : "1px solid #d1d5db",
-                      }}
-                    />
-                  ))}
+                <Stack direction="row" spacing={1.25} flexWrap="wrap" useFlexGap mb={1.75}>
+                  {STAFF_ID_TEMPLATES.map((tpl) => {
+                    const active = idPreset === tpl.id;
+                    return (
+                      <Box
+                        key={tpl.id}
+                        title={tpl.label}
+                        onClick={() => setIdPreset(tpl.id)}
+                        sx={{
+                          position: "relative",
+                          width: 56,
+                          height: 84,
+                          borderRadius: R,
+                          overflow: "hidden",
+                          cursor: "pointer",
+                          border: active ? "2px solid #6366f1" : "1px solid #cbd5e1",
+                          boxShadow: active ? "0 0 0 2px rgba(99,102,241,0.22)" : "none",
+                          transition: "all 0.15s ease",
+                          "&:hover": { transform: "translateY(-1px)", borderColor: "#6366f1" },
+                        }}
+                      >
+                        <TemplateThumbnail templateId={tpl.id} />
+                        {active && (
+                          <CheckCircleIcon
+                            sx={{
+                              position: "absolute",
+                              top: 2,
+                              right: 2,
+                              fontSize: 16,
+                              color: "#6366f1",
+                              bgcolor: "#fff",
+                              borderRadius: "50%",
+                            }}
+                          />
+                        )}
+                      </Box>
+                    );
+                  })}
                   <Box
                     onClick={() => bgUploadRef.current?.click()}
                     sx={{
-                      width: 52,
-                      height: 70,
-                      borderRadius: 0.5,
-                      border: "1px dashed #9ca3af",
+                      position: "relative",
+                      width: 56,
+                      height: 84,
+                      borderRadius: R,
+                      border: idPreset === "custom" ? "2px solid #6366f1" : "1.5px dashed #cbd5e1",
                       display: "flex",
                       flexDirection: "column",
                       alignItems: "center",
                       justifyContent: "center",
                       cursor: "pointer",
                       bgcolor: "#f8fafc",
-                      fontSize: 11,
-                      color: "#4b5563",
+                      fontSize: 10.5,
+                      color: "#64748b",
+                      overflow: "hidden",
+                      transition: EASE,
+                      "&:hover": { borderColor: "#6366f1", color: "#6366f1" },
                     }}
                   >
-                    <UploadIcon fontSize="small" />
-                    <span>Upload</span>
+                    {idPreset === "custom" && customIdBg ? (
+                      <>
+                        <Box
+                          component="img"
+                          src={customIdBg}
+                          alt="Custom BG"
+                          sx={{ width: "100%", height: "100%", objectFit: "cover" }}
+                        />
+                        <CheckCircleIcon
+                          sx={{
+                            position: "absolute",
+                            top: 2,
+                            right: 2,
+                            fontSize: 16,
+                            color: "#6366f1",
+                            bgcolor: "#fff",
+                            borderRadius: "50%",
+                          }}
+                        />
+                      </>
+                    ) : (
+                      <>
+                        <UploadIcon sx={{ fontSize: 18, color: "#6366f1", mb: 0.25 }} />
+                        <span>Upload</span>
+                      </>
+                    )}
                   </Box>
                 </Stack>
 
+                {/* Customize Font Color & Size */}
                 <FormControlLabel
                   control={
                     <Checkbox
                       size="small"
                       checked={customizeFont}
                       onChange={(e) => setCustomizeFont(e.target.checked)}
+                      sx={{ "&.Mui-checked": { color: ID_ORANGE } }}
                     />
                   }
-                  label={<Typography fontSize={12.5}>Customize Font Color & Size</Typography>}
+                  label={<Typography fontSize={12} color="#334155">Customize Font Color &amp; Size</Typography>}
                 />
 
-                {customizeFont && (
-                  <Stack direction="row" spacing={2} alignItems="center" my={1}>
-                    <Typography fontSize={12}>Font Color:</Typography>
-                    <input
-                      type="color"
-                      value={fontColor}
-                      onChange={(e) => setFontColor(e.target.value)}
-                    />
-                  </Stack>
-                )}
+                <Collapse in={customizeFont}>
+                  <Box
+                    sx={{
+                      mt: 1,
+                      mb: 1.5,
+                      p: 1.5,
+                      bgcolor: "#faf5ff",
+                      border: "1px solid #e9d5ff",
+                      borderRadius: R,
+                      display: "grid",
+                      gridTemplateColumns: { xs: "repeat(2, 1fr)", md: "repeat(3, 1fr)" },
+                      gap: 1.25,
+                    }}
+                  >
+                    {[
+                      ["schoolNameColor", "schoolNameSize", "School Name", "#b91c1c"],
+                      ["addressColor", "addressSize", "Address & Phone", "#1e293b"],
+                      ["affiliationColor", "affiliationSize", "Affiliation / Reg. No.", "#b45309"],
+                    ].map(([colorKey, sizeKey, label, fallback]) => (
+                      <Stack key={colorKey} direction="row" spacing={1} alignItems="center">
+                        <input
+                          type="color"
+                          value={fontConfig[colorKey] || fallback}
+                          onChange={(e) =>
+                            setFontConfig((p) => ({ ...p, [colorKey]: e.target.value }))
+                          }
+                          style={{ width: 26, height: 26, border: "1px solid #cbd5e1", borderRadius: 3, cursor: "pointer" }}
+                        />
+                        <Box sx={{ flex: 1 }}>
+                          <Typography fontSize={11} color="#475569" mb={0.25}>{label}</Typography>
+                          <TextField
+                            size="small"
+                            type="number"
+                            value={fontConfig[sizeKey]}
+                            onChange={(e) =>
+                              setFontConfig((p) => ({ ...p, [sizeKey]: Number(e.target.value) || 8 }))
+                            }
+                            InputProps={{
+                              endAdornment: <InputAdornment position="end">px</InputAdornment>,
+                            }}
+                            sx={{ width: 92 }}
+                          />
+                        </Box>
+                      </Stack>
+                    ))}
+                    {[
+                      ["staffNameColor", "Staff Name Color", "#7c2d12"],
+                      ["detailColor", "Detail Text Color", "#111827"],
+                      ["idNoColor", "ID No. Color", "#1e293b"],
+                    ].map(([colorKey, label, fallback]) => (
+                      <Stack key={colorKey} direction="row" spacing={1} alignItems="center">
+                        <input
+                          type="color"
+                          value={fontConfig[colorKey] || fallback}
+                          onChange={(e) =>
+                            setFontConfig((p) => ({ ...p, [colorKey]: e.target.value }))
+                          }
+                          style={{ width: 26, height: 26, border: "1px solid #cbd5e1", borderRadius: 3, cursor: "pointer" }}
+                        />
+                        <Typography fontSize={11.5} color="#475569">{label}</Typography>
+                      </Stack>
+                    ))}
+                  </Box>
+                </Collapse>
 
-                <Typography fontSize={12.5} fontWeight={600} mt={1.5} mb={0.5}>
+                {/* Fields to Show */}
+                <Typography fontSize={11.5} fontWeight={700} color="#334155" mt={1.25} mb={0.5}>
                   Fields to Show:
                 </Typography>
                 <Box
                   sx={{
                     display: "grid",
                     gridTemplateColumns: { xs: "repeat(2, 1fr)", md: "repeat(4, 1fr)" },
-                    gap: 0.5,
+                    gap: 0.25,
                     mb: 1.5,
                   }}
                 >
@@ -843,25 +1036,27 @@ export default function ManageStaff() {
                           onChange={(e) =>
                             setIdFields((p) => ({ ...p, [key]: e.target.checked }))
                           }
+                          sx={{ "&.Mui-checked": { color: ID_ORANGE }, py: 0.4 }}
                         />
                       }
-                      label={<Typography fontSize={12}>{label}</Typography>}
+                      label={<Typography fontSize={12} color="#334155">{label}</Typography>}
                     />
                   ))}
                 </Box>
 
-                <Typography fontSize={12.5} fontWeight={600} mb={0.75}>
+                {/* Size Controls */}
+                <Typography fontSize={11.5} fontWeight={700} color="#334155" mb={0.75}>
                   Size Controls:
                 </Typography>
-                <Stack direction="row" spacing={2} flexWrap="wrap" mb={2}>
+                <Stack direction="row" spacing={1.75} flexWrap="wrap" useFlexGap mb={0.75}>
                   {[
-                    ["photo", "Photo Size (%)"],
-                    ["name", "Name Size (%)"],
-                    ["detail", "Detail Text Size (%)"],
-                    ["idNo", "ID No. Size (%)"],
+                    ["photo", "Photo Size"],
+                    ["name", "Name Size"],
+                    ["detail", "Detail Text Size"],
+                    ["idNo", "ID No. Size"],
                   ].map(([key, label]) => (
-                    <Box key={key} sx={{ width: 120 }}>
-                      <Typography fontSize={11.5} color="text.secondary" mb={0.25}>
+                    <Box key={key} sx={{ width: 112 }}>
+                      <Typography fontSize={11} color="#64748b" mb={0.3}>
                         {label}
                       </Typography>
                       <TextField
@@ -871,318 +1066,382 @@ export default function ManageStaff() {
                         onChange={(e) =>
                           setIdSizes((p) => ({ ...p, [key]: Number(e.target.value) || 100 }))
                         }
+                        InputProps={{
+                          endAdornment: (
+                            <InputAdornment position="end">
+                              <Typography fontSize={11.5} color="#64748b">%</Typography>
+                            </InputAdornment>
+                          ),
+                        }}
                       />
                     </Box>
                   ))}
                 </Stack>
+                <Typography fontSize={10.5} color="#94a3b8" mb={1.75}>
+                  School Name, Address &amp; Affiliation sizes can be changed in &quot;Customize Font Color &amp; Size&quot; above
+                </Typography>
 
-                <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap">
+                {/* Preview & Export Controls */}
+                <Stack direction="row" spacing={1.25} alignItems="center" flexWrap="wrap" useFlexGap mb={showInlinePreview ? 1.75 : 0}>
+                  <Typography fontSize={12} fontWeight={700} color="#334155">
+                    Preview:
+                  </Typography>
                   <Button
                     size="small"
                     variant="contained"
                     startIcon={<Visibility fontSize="small" />}
-                    onClick={() => setIdPreviewOpen(true)}
-                    disabled={selectedRows.length === 0}
-                    sx={{
-                      bgcolor: PRIMARY,
-                      "&:hover": { bgcolor: PRIMARY_HOVER },
-                      textTransform: "none",
-                    }}
+                    onClick={() => setShowInlinePreview(true)}
+                    sx={{ bgcolor: ID_ORANGE, boxShadow: "none", "&:hover": { bgcolor: ID_ORANGE_HOVER } }}
                   >
                     Generate Preview
                   </Button>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    startIcon={<Close fontSize="small" />}
+                    onClick={() => setShowInlinePreview(false)}
+                    sx={{ borderColor: "#cbd5e1", color: "#475569", "&:hover": { borderColor: "#94a3b8", bgcolor: "#f8fafc" } }}
+                  >
+                    Clear
+                  </Button>
+                  {selectedRows.length > 0 && (
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      startIcon={<Visibility fontSize="small" />}
+                      onClick={() => setIdPreviewOpen(true)}
+                      sx={{ color: "#0891b2", borderColor: "#a5f3fc", bgcolor: "#ecfeff" }}
+                    >
+                      Preview All ({selectedRows.length})
+                    </Button>
+                  )}
                   <Button
                     size="small"
                     variant="contained"
                     startIcon={<PrintIcon fontSize="small" />}
                     onClick={handlePrintIdCards}
                     disabled={selectedRows.length === 0}
-                    sx={{
-                      bgcolor: PRIMARY,
-                      "&:hover": { bgcolor: PRIMARY_HOVER },
-                      textTransform: "none",
-                    }}
+                    sx={bulkBtnSx(PRIMARY, PRIMARY_HOVER)}
                   >
                     Print ID Card
                   </Button>
-                  <Typography fontSize={12.5} color="#16a34a" fontWeight={500}>
+                  <Button
+                    size="small"
+                    variant="contained"
+                    startIcon={
+                      pdfGenerating ? (
+                        <CircularProgress size={13} color="inherit" />
+                      ) : (
+                        <PdfIcon fontSize="small" />
+                      )
+                    }
+                    onClick={handleDownloadIdCardsPdf}
+                    disabled={selectedRows.length === 0 || pdfGenerating}
+                    sx={bulkBtnSx("#dc2626", "#b91c1c")}
+                  >
+                    {pdfGenerating ? "Generating PDF..." : "Download PDF"}
+                  </Button>
+                  <Box component="span" sx={tagSx("#047857", "#d1fae5")}>
                     Selected {selectedRows.length} staff
-                  </Typography>
+                  </Box>
                 </Stack>
+
+                {/* Inline Live ID Card Preview */}
+                {showInlinePreview && (
+                  <Box sx={{ mt: 1 }}>
+                    <StaffIdCard
+                      staff={
+                        selectedRows[0]?.data ||
+                        displayedRows[0]?.data || {
+                          name: "SAMPLE STAFF",
+                          username: "EMP001",
+                          designation: "TEACHER",
+                          contactNumber: "9876543210",
+                          fatherName: "FATHER NAME",
+                          gender: "Male",
+                          bloodGroup: "O+",
+                        }
+                      }
+                      schoolInfo={schoolInfo}
+                      presetId={idPreset}
+                      customBg={customIdBg}
+                      customizeFont={customizeFont}
+                      fontConfig={fontConfig}
+                      idFields={idFields}
+                      idSizes={idSizes}
+                    />
+                  </Box>
+                )}
               </Box>
             </Collapse>
           </Box>
 
-          {/* Bulk Action Buttons */}
-          <Stack direction="row" spacing={1.25} alignItems="center" flexWrap="wrap" mb={2}>
-            <Button
-              variant="contained"
-              disabled={selectedRows.length === 0}
-              onClick={handlePrintStaffList}
+          {/* ---------- Table card ---------- */}
+          <Paper
+            elevation={0}
+            sx={{ borderRadius: R, border: `1px solid ${C.line}`, borderTop: "3px solid #7c3aed", boxShadow: "0 2px 10px rgba(15,23,42,.06)", overflow: "hidden", bgcolor: "#fff" }}
+          >
+            {/* Bulk action bar */}
+            <Stack
+              direction="row"
+              spacing={1}
+              alignItems="center"
+              flexWrap="wrap"
+              useFlexGap
               sx={{
-                bgcolor: selectedRows.length > 0 ? "#2563eb" : "#e5e7eb",
-                color: selectedRows.length > 0 ? "#fff" : "#9ca3af",
-                "&:hover": { bgcolor: "#2563eb" },
-                textTransform: "none",
-                fontSize: 12.5,
-                boxShadow: "none",
+                px: 1.5,
+                py: 1,
+                bgcolor: selectedRows.length > 0 ? "#f5f3ff" : "#f8fafc",
+                borderBottom: `1px solid ${selectedRows.length > 0 ? "#ddd6fe" : C.line}`,
+                transition: EASE,
               }}
             >
-              Print
-            </Button>
-            <Button
-              variant="contained"
-              disabled={selectedRows.length === 0}
-              onClick={() =>
-                exportCsv(selectedRows, EXCEL_COLUMNS.map((c) => c.key))
-              }
-              sx={{
-                bgcolor: selectedRows.length > 0 ? "#059669" : "#e5e7eb",
-                color: selectedRows.length > 0 ? "#fff" : "#9ca3af",
-                "&:hover": { bgcolor: "#059669" },
-                textTransform: "none",
-                fontSize: 12.5,
-                boxShadow: "none",
-              }}
-            >
-              Export to Excel
-            </Button>
-            <Button
-              variant="contained"
-              disabled={selectedRows.length === 0}
-              onClick={() => setCustomExcelDialog(true)}
-              sx={{
-                bgcolor: selectedRows.length > 0 ? "#7c3aed" : "#e5e7eb",
-                color: selectedRows.length > 0 ? "#fff" : "#9ca3af",
-                "&:hover": { bgcolor: "#7c3aed" },
-                textTransform: "none",
-                fontSize: 12.5,
-                boxShadow: "none",
-              }}
-            >
-              Custom Select for Excel
-            </Button>
-            {selectedRows.length > 0 && (
-              <Typography fontSize={12.5} color="text.secondary">
-                Selected {selectedRows.length} items
-              </Typography>
-            )}
-          </Stack>
+              <Button
+                size="small"
+                variant="contained"
+                startIcon={<PrintIcon sx={{ fontSize: 15 }} />}
+                disabled={selectedRows.length === 0}
+                onClick={handlePrintStaffList}
+                sx={bulkBtnSx("#2563eb", "#1d4ed8")}
+              >
+                Print list
+              </Button>
+              <Button
+                size="small"
+                variant="contained"
+                startIcon={<Description sx={{ fontSize: 15 }} />}
+                disabled={selectedRows.length === 0}
+                onClick={() => exportCsv(selectedRows, EXCEL_COLUMNS.map((c) => c.key))}
+                sx={bulkBtnSx("#059669", "#047857")}
+              >
+                Export to Excel
+              </Button>
+              <Button
+                size="small"
+                variant="contained"
+                disabled={selectedRows.length === 0}
+                onClick={() => setCustomExcelDialog(true)}
+                sx={bulkBtnSx("#7c3aed", "#6d28d9")}
+              >
+                Custom select for Excel
+              </Button>
+              {selectedRows.length > 0 ? (
+                <>
+                  <Box component="span" sx={tagSx("#6d28d9", "#ede9fe")}>
+                    {selectedRows.length} selected
+                  </Box>
+                  <Button
+                    size="small"
+                    onClick={() => setSelectedIds([])}
+                    sx={{ color: "#64748b", "&:hover": { bgcolor: "#f1f5f9" } }}
+                  >
+                    Clear selection
+                  </Button>
+                </>
+              ) : (
+                <Typography sx={{ fontSize: 11, color: "#94a3b8" }}>
+                  Tick staff in the table to print, export or make ID cards
+                </Typography>
+              )}
+            </Stack>
 
-          {/* Staff Table */}
-          <TableContainer sx={{ maxHeight: "65vh", border: "1px solid #ececec", borderRadius: 0.5 }}>
-            <Table size="small" stickyHeader>
-              <TableHead>
-                <TableRow sx={{ bgcolor: "#fafafa" }}>
-                  <TableCell padding="checkbox">
-                    <Checkbox
-                      size="small"
-                      disabled={displayedRows.length === 0}
-                      checked={allSelected}
-                      indeterminate={someSelected}
-                      onChange={(e) => handleToggleAll(e.target.checked)}
-                    />
-                  </TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: 12 }}>S.no</TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: 12 }}>Photo</TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: 12 }}>Username</TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: 12 }}>
-                    {renderSortHeader("Name", "name")}
-                  </TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: 12 }}>Gender</TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: 12 }}>Staff Role</TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: 12 }}>Contact</TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: 12 }}>Whats App</TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: 12 }}>Department</TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: 12 }}>
-                    {renderSortHeader("Designation", "designation")}
-                  </TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: 12 }}>
-                    {renderSortHeader("Emp No.", "employeeNo")}
-                  </TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: 12 }}>Aadhaar No.</TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: 12 }}>
-                    {renderSortHeader("Biometric Id", "biometricId")}
-                  </TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: 12 }}>Biometric Shift</TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: 12 }}>Status</TableCell>
-                  <TableCell sx={{ fontWeight: 600, fontSize: 12 }}>Action</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {loading ? (
+            {loading && hasSearched && (
+              <LinearProgress
+                sx={{ height: 2, bgcolor: "#ede9fe", "& .MuiLinearProgress-bar": { background: "linear-gradient(90deg,#2563eb,#7c3aed,#ec4899)" } }}
+              />
+            )}
+
+            {/* Staff Table */}
+            <TableContainer sx={{ maxHeight: "65vh" }}>
+              <Table size="small" stickyHeader>
+                <TableHead>
                   <TableRow>
-                    <TableCell colSpan={17} align="center" sx={{ py: 5 }}>
-                      <CircularProgress size={26} sx={{ color: PRIMARY }} />
+                    <TableCell padding="checkbox" sx={headCellSx}>
+                      <Checkbox
+                        size="small"
+                        disabled={displayedRows.length === 0}
+                        checked={allSelected}
+                        indeterminate={someSelected}
+                        onChange={(e) => handleToggleAll(e.target.checked)}
+                        sx={{ color: "#e0e7ff", "&.Mui-checked, &.MuiCheckbox-indeterminate": { color: "#fff" }, "&.Mui-disabled": { color: "rgba(255,255,255,.4)" }, "& .MuiSvgIcon-root": { fontSize: 18 } }}
+                      />
                     </TableCell>
+                    <TableCell sx={headCellSx}>S.no</TableCell>
+                    <TableCell sx={headCellSx}>Photo</TableCell>
+                    <TableCell sx={headCellSx}>Username</TableCell>
+                    <TableCell sx={headCellSx}>{renderSortHeader("Name", "name")}</TableCell>
+                    <TableCell sx={headCellSx}>Gender</TableCell>
+                    <TableCell sx={headCellSx}>Staff Role</TableCell>
+                    <TableCell sx={headCellSx}>Contact</TableCell>
+                    <TableCell sx={headCellSx}>Whats App</TableCell>
+                    <TableCell sx={headCellSx}>Department</TableCell>
+                    <TableCell sx={headCellSx}>{renderSortHeader("Designation", "designation")}</TableCell>
+                    <TableCell sx={headCellSx}>{renderSortHeader("Emp No.", "employeeNo")}</TableCell>
+                    <TableCell sx={headCellSx}>Aadhaar No.</TableCell>
+                    <TableCell sx={headCellSx}>{renderSortHeader("Biometric Id", "biometricId")}</TableCell>
+                    <TableCell sx={headCellSx}>Biometric Shift</TableCell>
+                    <TableCell sx={headCellSx}>Status</TableCell>
+                    <TableCell sx={headCellSx}>Action</TableCell>
                   </TableRow>
-                ) : !hasSearched || displayedRows.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={17} align="center" sx={{ py: 6, color: "#9e9e9e" }}>
-                      <InboxOutlined sx={{ fontSize: 38, color: "#cfd8dc", mb: 0.5 }} />
-                      <Typography fontSize={12}>Nothing to show. Choose filters and press Search.</Typography>
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  displayedRows.map((row, idx) => {
-                    const d = row.data || {};
-                    const checked = selectedIds.includes(row._id);
-                    const isActive = (row.status || "Active") === "Active";
-                    return (
-                      <TableRow
-                        key={row._id}
-                        hover
-                        selected={checked}
-                        sx={{ "& td": { fontSize: 12, py: 0.9, whiteSpace: "nowrap" } }}
-                      >
-                        <TableCell padding="checkbox">
-                          <Checkbox
-                            size="small"
-                            checked={checked}
-                            onChange={() => handleToggleRow(row._id)}
-                          />
-                        </TableCell>
-                        <TableCell>{idx + 1}</TableCell>
-                        <TableCell>
-                          <Stack alignItems="center" spacing={0.25}>
-                            <Avatar
-                              src={d.photo || undefined}
-                              sx={{ width: 32, height: 32, fontSize: 13 }}
-                            >
-                              {(d.name || "S").charAt(0)}
-                            </Avatar>
-                            <Typography
-                              onClick={() => handlePhotoClick(row._id)}
-                              sx={{
-                                color: PRIMARY,
-                                fontSize: 11,
-                                cursor: "pointer",
-                                "&:hover": { textDecoration: "underline" },
-                              }}
-                            >
-                              {d.photo ? "Change" : "Upload"}
-                            </Typography>
-                          </Stack>
-                        </TableCell>
-                        <TableCell>{d.username || "-"}</TableCell>
-                        <TableCell>{d.name || "-"}</TableCell>
-                        <TableCell>{d.gender || "-"}</TableCell>
-                        <TableCell>{d.staffRole || "-"}</TableCell>
-                        <TableCell>{d.contactNumber || "-"}</TableCell>
-                        <TableCell>{d.whatsappNumber || "-"}</TableCell>
-                        <TableCell>{d.department || "-"}</TableCell>
-                        <TableCell>{d.designation || "-"}</TableCell>
-                        <TableCell>{d.employeeNo || ""}</TableCell>
-                        <TableCell>{d.aadhaarNo || ""}</TableCell>
-                        <TableCell>{d.biometricId || ""}</TableCell>
-                        <TableCell>{d.biometricShift || ""}</TableCell>
-                        <TableCell>
-                          <Switch
-                            size="small"
-                            checked={isActive}
-                            onChange={() =>
-                              dispatch(
-                                updateStaffStatus({
-                                  id: row._id,
-                                  status: isActive ? "Inactive" : "Active",
-                                })
-                              )
-                            }
-                            sx={{
-                              "& .MuiSwitch-switchBase.Mui-checked": { color: PRIMARY },
-                              "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track": {
-                                bgcolor: PRIMARY,
-                              },
-                            }}
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <Stack direction="row" spacing={0.75}>
-                            <Button
+                </TableHead>
+                <TableBody>
+                  {loading && !displayedRows.length ? (
+                    <TableRow>
+                      <TableCell colSpan={17} align="center" sx={{ py: 5 }}>
+                        <CircularProgress size={26} sx={{ color: "#7c3aed" }} />
+                      </TableCell>
+                    </TableRow>
+                  ) : !hasSearched || displayedRows.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={17} align="center" sx={{ py: 6, color: "#9e9e9e", border: "none" }}>
+                        <InboxOutlined sx={{ fontSize: 38, color: "#cfd8dc", mb: 0.5 }} />
+                        <Typography fontSize={12}>
+                          {!hasSearched
+                            ? "Nothing to show yet. Choose filters (or leave them empty) and press Search."
+                            : "No staff found for these filters."}
+                        </Typography>
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    displayedRows.map((row, idx) => {
+                      const d = row.data || {};
+                      const checked = selectedIds.includes(row._id);
+                      const isActive = (row.status || "Active") === "Active";
+                      const ac = avatarColor(d.name);
+                      return (
+                        <TableRow
+                          key={row._id}
+                          hover
+                          selected={checked}
+                          sx={{
+                            transition: EASE,
+                            "& td": { fontSize: 11.5, py: 0.8, whiteSpace: "nowrap", borderBottom: "1px solid #f1f5f9" },
+                            "&:nth-of-type(even)": { bgcolor: "#fafbff" },
+                            "&:hover": { bgcolor: "#eef2ff !important" },
+                            "&.Mui-selected": { bgcolor: "#ede9fe !important", boxShadow: `inset 3px 0 0 ${ac}` },
+                          }}
+                        >
+                          <TableCell padding="checkbox">
+                            <Checkbox
                               size="small"
-                              variant="outlined"
-                              onClick={() =>
-                                setProfileView({ open: true, mode: "edit", record: row })
-                              }
-                              sx={{
-                                minWidth: 0,
-                                px: 1,
-                                py: 0.2,
-                                fontSize: 11.5,
-                                textTransform: "none",
-                                color: "#2563eb",
-                                borderColor: "#bfdbfe",
-                                bgcolor: "#eff6ff",
-                              }}
-                            >
-                              Edit
-                            </Button>
-                            <Button
-                              size="small"
-                              variant="outlined"
-                              onClick={() =>
-                                setPasswordDialog({ open: true, record: row, password: "" })
-                              }
-                              sx={{
-                                minWidth: 0,
-                                px: 1,
-                                py: 0.2,
-                                fontSize: 11.5,
-                                textTransform: "none",
-                                color: "#7c3aed",
-                                borderColor: "#ddd6fe",
-                                bgcolor: "#f5f3ff",
-                              }}
-                            >
-                              Manage Password
-                            </Button>
-                            <Button
-                              size="small"
-                              variant="outlined"
-                              onClick={() =>
-                                setProfileView({ open: true, mode: "view", record: row })
-                              }
-                              sx={{
-                                minWidth: 0,
-                                px: 1,
-                                py: 0.2,
-                                fontSize: 11.5,
-                                textTransform: "none",
-                                color: "#0891b2",
-                                borderColor: "#a5f3fc",
-                                bgcolor: "#ecfeff",
-                              }}
-                            >
-                              View
-                            </Button>
-                            <Button
-                              size="small"
-                              variant="outlined"
-                              onClick={() => handlePrintExperienceCertificate(row)}
-                              sx={{
-                                minWidth: 0,
-                                px: 1,
-                                py: 0.2,
-                                fontSize: 11.5,
-                                textTransform: "none",
-                                color: "#b45309",
-                                borderColor: "#fde68a",
-                                bgcolor: "#fffbeb",
-                              }}
-                            >
-                              Experience Certificate
-                            </Button>
-                          </Stack>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })
-                )}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        </CardContent>
-      </Card>
+                              checked={checked}
+                              onChange={() => handleToggleRow(row._id)}
+                              sx={{ color: "#94a3b8", "&.Mui-checked": { color: ac }, "& .MuiSvgIcon-root": { fontSize: 18 } }}
+                            />
+                          </TableCell>
+                          <TableCell sx={{ color: C.mute }}>{idx + 1}</TableCell>
+                          <TableCell>
+                            <Stack alignItems="center" spacing={0.25}>
+                              <Avatar
+                                src={d.photo || undefined}
+                                variant="rounded"
+                                sx={{ width: 30, height: 30, fontSize: 12.5, borderRadius: R, bgcolor: ac, color: "#fff", fontWeight: 700 }}
+                              >
+                                {(d.name || "S").charAt(0).toUpperCase()}
+                              </Avatar>
+                              <Typography
+                                role="button"
+                                tabIndex={0}
+                                onClick={() => handlePhotoClick(row._id)}
+                                onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && handlePhotoClick(row._id)}
+                                sx={{
+                                  color: PRIMARY,
+                                  fontSize: 10.5,
+                                  cursor: "pointer",
+                                  outline: "none",
+                                  "&:hover, &:focus-visible": { textDecoration: "underline" },
+                                }}
+                              >
+                                {d.photo ? "Change" : "Upload"}
+                              </Typography>
+                            </Stack>
+                          </TableCell>
+                          <TableCell sx={{ color: "#4f46e5", fontWeight: 500 }}>{d.username || "-"}</TableCell>
+                          <TableCell sx={{ fontWeight: 600, color: C.ink }}>{d.name || "-"}</TableCell>
+                          <TableCell>{d.gender || "-"}</TableCell>
+                          <TableCell>
+                            {d.staffRole ? <Box component="span" sx={tagSx("#7c3aed", "#f5f3ff")}>{d.staffRole}</Box> : "-"}
+                          </TableCell>
+                          <TableCell>{d.contactNumber || "-"}</TableCell>
+                          <TableCell>{d.whatsappNumber || "-"}</TableCell>
+                          <TableCell>{d.department || "-"}</TableCell>
+                          <TableCell>
+                            {d.designation ? <Box component="span" sx={tagSx("#0d9488", "#f0fdfa")}>{d.designation}</Box> : "-"}
+                          </TableCell>
+                          <TableCell>{d.employeeNo || ""}</TableCell>
+                          <TableCell>{d.aadhaarNo || ""}</TableCell>
+                          <TableCell>{d.biometricId || ""}</TableCell>
+                          <TableCell>{d.biometricShift || ""}</TableCell>
+                          <TableCell>
+                            <Stack direction="row" alignItems="center" spacing={0.25}>
+                              <Switch
+                                size="small"
+                                checked={isActive}
+                                onChange={() =>
+                                  dispatch(
+                                    updateStaffStatus({
+                                      id: row._id,
+                                      status: isActive ? "Inactive" : "Active",
+                                    })
+                                  )
+                                }
+                                sx={{
+                                  "& .MuiSwitch-switchBase.Mui-checked": { color: "#059669" },
+                                  "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track": { bgcolor: "#059669" },
+                                  "& .MuiSwitch-thumb": { borderRadius: "2px" },
+                                  "& .MuiSwitch-track": { borderRadius: "3px" },
+                                }}
+                              />
+                              <Box component="span" sx={tagSx(isActive ? "#047857" : "#be123c", isActive ? "#d1fae5" : "#ffe4e6")}>
+                                {isActive ? "Active" : "Inactive"}
+                              </Box>
+                            </Stack>
+                          </TableCell>
+                          <TableCell>
+                            <Stack direction="row" spacing={0.6}>
+                              <Button
+                                size="small"
+                                variant="outlined"
+                                onClick={() => setProfileView({ open: true, mode: "edit", record: row })}
+                                sx={actionBtn("#2563eb", "#eff6ff", "#bfdbfe")}
+                              >
+                                Edit
+                              </Button>
+                              <Button
+                                size="small"
+                                variant="outlined"
+                                onClick={() => setPasswordDialog({ open: true, record: row, password: "" })}
+                                sx={actionBtn("#7c3aed", "#f5f3ff", "#ddd6fe")}
+                              >
+                                Manage Password
+                              </Button>
+                              <Button
+                                size="small"
+                                variant="outlined"
+                                onClick={() => setProfileView({ open: true, mode: "view", record: row })}
+                                sx={actionBtn("#0891b2", "#ecfeff", "#a5f3fc")}
+                              >
+                                View
+                              </Button>
+                              <Button
+                                size="small"
+                                variant="outlined"
+                                onClick={() => handlePrintExperienceCertificate(row)}
+                                sx={actionBtn("#b45309", "#fffbeb", "#fde68a")}
+                              >
+                                Experience Certificate
+                              </Button>
+                            </Stack>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  )}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </Paper>
+        </>
       )}
 
       {/* Manage Password Dialog */}
@@ -1224,7 +1483,7 @@ export default function ManageStaff() {
                 setPasswordDialog({ open: false, record: null, password: "" });
               }
             }}
-            sx={{ bgcolor: PRIMARY, "&:hover": { bgcolor: PRIMARY_HOVER } }}
+            sx={{ bgcolor: "#7c3aed", boxShadow: "none", "&:hover": { bgcolor: "#6d28d9" } }}
           >
             Update Password
           </Button>
@@ -1241,7 +1500,15 @@ export default function ManageStaff() {
       >
         <DialogTitle>Select Columns for Excel</DialogTitle>
         <DialogContent dividers>
-          <Stack>
+          <Stack direction="row" spacing={1} sx={{ mb: 1 }}>
+            <Button size="small" onClick={() => setCustomExcelCols(EXCEL_COLUMNS.map((c) => c.key))} sx={{ color: "#4f46e5" }}>
+              Select all
+            </Button>
+            <Button size="small" onClick={() => setCustomExcelCols([])} sx={{ color: "#64748b" }}>
+              Clear
+            </Button>
+          </Stack>
+          <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", columnGap: 1 }}>
             {EXCEL_COLUMNS.map((col) => (
               <FormControlLabel
                 key={col.key}
@@ -1256,12 +1523,13 @@ export default function ManageStaff() {
                           : prev.filter((k) => k !== col.key)
                       )
                     }
+                    sx={{ "&.Mui-checked": { color: "#7c3aed" } }}
                   />
                 }
-                label={<Typography fontSize={13}>{col.label}</Typography>}
+                label={<Typography fontSize={12}>{col.label}</Typography>}
               />
             ))}
-          </Stack>
+          </Box>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setCustomExcelDialog(false)}>Cancel</Button>
@@ -1272,9 +1540,9 @@ export default function ManageStaff() {
               exportCsv(selectedRows, customExcelCols);
               setCustomExcelDialog(false);
             }}
-            sx={{ bgcolor: PRIMARY, "&:hover": { bgcolor: PRIMARY_HOVER } }}
+            sx={{ bgcolor: "#7c3aed", boxShadow: "none", "&:hover": { bgcolor: "#6d28d9" } }}
           >
-            Export
+            Export ({customExcelCols.length})
           </Button>
         </DialogActions>
       </Dialog>
@@ -1284,91 +1552,50 @@ export default function ManageStaff() {
         sx={DIALOG_SX}
         open={idPreviewOpen}
         onClose={() => setIdPreviewOpen(false)}
-        maxWidth="md"
+        maxWidth="lg"
         fullWidth
       >
         <DialogTitle sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <Typography fontWeight={600}>ID Card Preview ({selectedRows.length} Staff)</Typography>
+          <Typography fontWeight={600} fontSize={14}>ID Card Preview ({selectedRows.length} Staff)</Typography>
           <IconButton size="small" onClick={() => setIdPreviewOpen(false)}>
             <Close fontSize="small" />
           </IconButton>
         </DialogTitle>
-        <DialogContent dividers>
-          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2, justifyContent: "center" }}>
-            {selectedRows.map((row) => {
-              const d = row.data || {};
-              const presetObj =
-                ID_BG_PRESETS.find((p) => p.id === idPreset) || ID_BG_PRESETS[0];
-              return (
-                <Box
-                  key={row._id}
-                  sx={{
-                    width: 220,
-                    p: 1.5,
-                    borderRadius: 0.5,
-                    border: "1px solid #cbd5e1",
-                    textAlign: "center",
-                    background:
-                      idPreset === "custom" && customIdBg
-                        ? `url(${customIdBg}) center/cover`
-                        : presetObj.bg,
-                    color: customizeFont ? fontColor : "#111827",
-                  }}
-                >
-                  <Box sx={{ bgcolor: "rgba(255,255,255,0.9)", p: 0.75, borderRadius: 0.5, mb: 1 }}>
-                    <Typography fontSize={12} fontWeight={700}>
-                      {authUser?.school_name || authUser?.name || "SCHOOL"}
-                    </Typography>
-                  </Box>
-                  <Avatar
-                    src={d.photo || undefined}
-                    sx={{
-                      width: 64 * (idSizes.photo / 100),
-                      height: 64 * (idSizes.photo / 100),
-                      mx: "auto",
-                      mb: 1,
-                    }}
-                  >
-                    {(d.name || "S").charAt(0)}
-                  </Avatar>
-                  {idFields.name && (
-                    <Typography
-                      fontWeight={700}
-                      fontSize={13 * (idSizes.name / 100)}
-                      sx={{ bgcolor: "rgba(255,255,255,0.85)", borderRadius: 0.5, px: 1 }}
-                    >
-                      {d.name}
-                    </Typography>
-                  )}
-                  {idFields.designation && (
-                    <Typography fontSize={11} color={PRIMARY} fontWeight={600} my={0.5}>
-                      {d.designation || d.staffRole}
-                    </Typography>
-                  )}
-                  <Box
-                    sx={{
-                      textAlign: "left",
-                      bgcolor: "rgba(255,255,255,0.9)",
-                      p: 1,
-                      borderRadius: 0.5,
-                      fontSize: 11 * (idSizes.detail / 100),
-                    }}
-                  >
-                    {idFields.idNo && <div>ID: {d.username}</div>}
-                    {idFields.fatherName && d.fatherName && <div>F/H: {d.fatherName}</div>}
-                    {idFields.contact && d.contactNumber && <div>Ph: {d.contactNumber}</div>}
-                  </Box>
-                </Box>
-              );
-            })}
+        <DialogContent dividers sx={{ bgcolor: "#f8fafc" }}>
+          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2, justifyContent: "center", py: 1 }}>
+            {selectedRows.map((row) => (
+              <StaffIdCard
+                key={row._id}
+                staff={row.data || {}}
+                schoolInfo={schoolInfo}
+                presetId={idPreset}
+                customBg={customIdBg}
+                customizeFont={customizeFont}
+                fontConfig={fontConfig}
+                idFields={idFields}
+                idSizes={idSizes}
+              />
+            ))}
           </Box>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setIdPreviewOpen(false)}>Close</Button>
           <Button
             variant="contained"
+            startIcon={
+              pdfGenerating ? <CircularProgress size={13} color="inherit" /> : <PdfIcon fontSize="small" />
+            }
+            onClick={handleDownloadIdCardsPdf}
+            disabled={pdfGenerating}
+            sx={{ bgcolor: "#dc2626", boxShadow: "none", "&:hover": { bgcolor: "#b91c1c" } }}
+          >
+            {pdfGenerating ? "Generating PDF..." : "Download PDF"}
+          </Button>
+          <Button
+            variant="contained"
+            startIcon={<PrintIcon fontSize="small" />}
             onClick={handlePrintIdCards}
-            sx={{ bgcolor: PRIMARY, "&:hover": { bgcolor: PRIMARY_HOVER } }}
+            sx={{ bgcolor: PRIMARY, boxShadow: "none", "&:hover": { bgcolor: PRIMARY_HOVER } }}
           >
             Print ID Card
           </Button>
@@ -1386,10 +1613,12 @@ export default function ManageStaff() {
       >
         <Alert
           severity={error || localError ? "error" : "success"}
+          variant="filled"
           onClose={() => {
             setLocalError("");
             dispatch(clearHumanResourceNotice());
           }}
+          sx={{ borderRadius: R, fontSize: 12 }}
         >
           {error || localError || success}
         </Alert>

@@ -1,5 +1,5 @@
-export const APP_NAME = "EduSmart";
-export const APP_SHORT_NAME = "EduSmart";
+export const APP_NAME = "School Management System";
+export const APP_SHORT_NAME = "SMS";
 
 // Single source of truth for branding logo
 export const LOGO_URL =

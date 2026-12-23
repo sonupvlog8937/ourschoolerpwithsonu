@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
   Alert,
+  Autocomplete,
   Box,
   Button,
   Chip,
@@ -31,10 +32,10 @@ import QuizIcon from "@mui/icons-material/Quiz";
 import {
   clearStudentInfoNotice,
   fetchClassDropdown,
-  fetchStudentDropdown,
   fetchStudentPerformance,
   saveStudentPerformanceMarks,
 } from "../../../state/studentInfoSlice";
+import { useStudentDropdownOptions } from "./studentInfoHooks";
 
 /* ---------- design tokens ---------- */
 const R = "4px";
@@ -55,6 +56,8 @@ const studentLabel = (s) => {
   const name = `${s.firstName || ""} ${s.lastName || ""}`.trim() || "Student";
   return s.admissionNo ? `${name} (${s.admissionNo})` : name;
 };
+const classIdOf = (classItem) => String(classItem.id || classItem._id || "");
+const classNameOf = (classItem) => classItem.name || classItem.class_text || "";
 
 const fieldSx = (color = "#4f46e5") => ({
   borderRadius: R,
@@ -99,7 +102,7 @@ const StatTile = ({ icon, label, value, color, bg }) => (
 
 export default function PerformancePage() {
   const dispatch = useDispatch();
-  const { classes = [], students = [], extra = {}, loading, saving, error, success } = useSelector(
+  const { classes = [], extra = {}, loading, saving, error, success } = useSelector(
     (state) => state.studentInfo || {}
   );
   const perfData = extra?.studentPerformance || {};
@@ -112,20 +115,35 @@ export default function PerformancePage() {
   const [filterClassId, setFilterClassId] = useState("");
   const [filterSection, setFilterSection] = useState("");
   const [filterStudentId, setFilterStudentId] = useState("");
+  const [filterStudentSearch, setFilterStudentSearch] = useState("");
+  const [filterSelectedStudent, setFilterSelectedStudent] = useState(null);
 
   // Modal state
   const [open, setOpen] = useState(false);
   const [formClassId, setFormClassId] = useState("");
   const [formSection, setFormSection] = useState("");
   const [formStudentId, setFormStudentId] = useState("");
+  const [formStudentSearch, setFormStudentSearch] = useState("");
+  const [formSelectedStudent, setFormSelectedStudent] = useState(null);
   const [formExamType, setFormExamType] = useState("");
   const [formTotalMarks, setFormTotalMarks] = useState("");
   const [formGpa, setFormGpa] = useState("");
   const [toast, setToast] = useState({ open: false, severity: "success", text: "" });
+  const filterStudentResults = useStudentDropdownOptions(
+    dispatch,
+    filterStudentSearch,
+    filterClassId,
+    filterSection
+  );
+  const formStudentResults = useStudentDropdownOptions(
+    dispatch,
+    formStudentSearch,
+    formClassId,
+    formSection
+  );
 
   useEffect(() => {
     dispatch(fetchClassDropdown());
-    dispatch(fetchStudentDropdown());
     dispatch(fetchStudentPerformance(""));
   }, [dispatch]);
 
@@ -143,32 +161,33 @@ export default function PerformancePage() {
         setFilterClassId(formClassId || "");
         setFilterSection(formSection || "");
         setFilterStudentId(formStudentId);
+        setFilterSelectedStudent(formSelectedStudent);
+        setFilterStudentSearch(formSelectedStudent ? studentLabel(formSelectedStudent) : "");
       }
       dispatch(clearStudentInfoNotice());
     }
-  }, [success, dispatch, formStudentId, filterStudentId, formClassId, formSection]);
+  }, [success, dispatch, formStudentId, filterStudentId, formClassId, formSection, formSelectedStudent]);
 
   useEffect(() => {
     if (error) setToast({ open: true, severity: "error", text: error });
   }, [error]);
 
-  const pickStudents = (cls, sec) =>
-    students.filter((s) => {
-      const stuClsId = String(s.class?._id || s.class || "");
-      if (cls && stuClsId !== String(cls)) return false;
-      if (sec && String(s.section || "") !== String(sec)) return false;
-      return true;
-    });
+  useEffect(() => {
+    const searchError = filterStudentResults.error || formStudentResults.error;
+    if (searchError) setToast({ open: true, severity: "error", text: searchError });
+  }, [filterStudentResults.error, formStudentResults.error]);
 
   const filteredFilterStudents = useMemo(
-    () => pickStudents(filterClassId, filterSection),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [students, filterClassId, filterSection]
+    () => filterSelectedStudent && !filterStudentResults.options.some((s) => s._id === filterSelectedStudent._id)
+      ? [filterSelectedStudent, ...filterStudentResults.options]
+      : filterStudentResults.options,
+    [filterSelectedStudent, filterStudentResults.options]
   );
   const filteredFormStudents = useMemo(
-    () => pickStudents(formClassId, formSection),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [students, formClassId, formSection]
+    () => formSelectedStudent && !formStudentResults.options.some((s) => s._id === formSelectedStudent._id)
+      ? [formSelectedStudent, ...formStudentResults.options]
+      : formStudentResults.options,
+    [formSelectedStudent, formStudentResults.options]
   );
 
   // Summary numbers computed from the existing series
@@ -188,6 +207,8 @@ export default function PerformancePage() {
     setFormClassId(filterClassId || "");
     setFormSection(filterSection || "");
     setFormStudentId(filterStudentId || "");
+    setFormSelectedStudent(filterSelectedStudent);
+    setFormStudentSearch(filterSelectedStudent ? studentLabel(filterSelectedStudent) : "");
     setFormExamType("");
     setFormTotalMarks("");
     setFormGpa("");
@@ -287,13 +308,15 @@ export default function PerformancePage() {
                   onChange={(e) => {
                     setFilterClassId(e.target.value);
                     setFilterStudentId("");
+                    setFilterStudentSearch("");
+                    setFilterSelectedStudent(null);
                   }}
                   sx={fieldSx("#4f46e5")}
-                  renderValue={(sel) => (sel ? classes.find((c) => c._id === sel)?.class_text || "Select Class" : placeholder("All Classes"))}
+                  renderValue={(sel) => (sel ? classNameOf(classes.find((c) => classIdOf(c) === sel) || {}) || "Select Class" : placeholder("All Classes"))}
                 >
                   <MenuItem value="" sx={menuItemSx}>All Classes</MenuItem>
                   {classes.map((c) => (
-                    <MenuItem key={c._id} value={c._id} sx={menuItemSx}>{c.class_text}</MenuItem>
+                    <MenuItem key={classIdOf(c)} value={classIdOf(c)} sx={menuItemSx}>{classNameOf(c)}</MenuItem>
                   ))}
                 </Select>
               </FormControl>
@@ -308,6 +331,8 @@ export default function PerformancePage() {
                   onChange={(e) => {
                     setFilterSection(e.target.value);
                     setFilterStudentId("");
+                    setFilterStudentSearch("");
+                    setFilterSelectedStudent(null);
                   }}
                   sx={fieldSx("#0d9488")}
                   renderValue={(sel) => sel || placeholder("All Sections")}
@@ -322,24 +347,34 @@ export default function PerformancePage() {
 
             <Box>
               <Label color="#db2777">Student</Label>
-              <FormControl fullWidth size="small">
-                <Select
-                  displayEmpty
-                  value={filterStudentId}
-                  onChange={(e) => setFilterStudentId(e.target.value)}
-                  sx={fieldSx("#db2777")}
-                  renderValue={(sel) => {
-                    if (!sel) return placeholder("Select Student");
-                    const found = students.find((s) => s._id === sel);
-                    return found ? studentLabel(found) : "Select Student";
-                  }}
-                >
-                  <MenuItem value="" disabled sx={menuItemSx}>Select Student</MenuItem>
-                  {filteredFilterStudents.map((s) => (
-                    <MenuItem key={s._id} value={s._id} sx={menuItemSx}>{studentLabel(s)}</MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
+              <Autocomplete
+                fullWidth
+                size="small"
+                options={filteredFilterStudents}
+                value={filterSelectedStudent}
+                inputValue={filterStudentSearch}
+                loading={filterStudentResults.loading}
+                filterOptions={(options) => options}
+                getOptionLabel={studentLabel}
+                isOptionEqualToValue={(option, value) => option?._id === value?._id}
+                onInputChange={(_, value, reason) => {
+                  if (reason === "input" || reason === "clear") {
+                    setFilterStudentSearch(value);
+                    setFilterStudentId("");
+                    setFilterSelectedStudent(null);
+                  }
+                }}
+                onChange={(_, value) => {
+                  setFilterSelectedStudent(value);
+                  setFilterStudentId(value?._id || "");
+                  setFilterStudentSearch(value ? studentLabel(value) : "");
+                }}
+                noOptionsText={filterStudentSearch ? "No matching students" : "No students found"}
+                loadingText="Loading students..."
+                renderInput={(params) => (
+                  <TextField {...params} placeholder="Select or search student" sx={textFieldSx("#db2777")} />
+                )}
+              />
             </Box>
           </Box>
 
@@ -565,13 +600,15 @@ export default function PerformancePage() {
                     onChange={(e) => {
                       setFormClassId(e.target.value);
                       setFormStudentId("");
+                      setFormStudentSearch("");
+                      setFormSelectedStudent(null);
                     }}
                     sx={fieldSx("#4f46e5")}
-                    renderValue={(sel) => (sel ? classes.find((c) => c._id === sel)?.class_text || "Select Class" : placeholder("Select Class"))}
+                    renderValue={(sel) => (sel ? classNameOf(classes.find((c) => classIdOf(c) === sel) || {}) || "Select Class" : placeholder("Select Class"))}
                   >
                     <MenuItem value="" disabled sx={menuItemSx}>Select Class</MenuItem>
                     {classes.map((c) => (
-                      <MenuItem key={c._id} value={c._id} sx={menuItemSx}>{c.class_text}</MenuItem>
+                      <MenuItem key={classIdOf(c)} value={classIdOf(c)} sx={menuItemSx}>{classNameOf(c)}</MenuItem>
                     ))}
                   </Select>
                 </FormControl>
@@ -586,6 +623,8 @@ export default function PerformancePage() {
                     onChange={(e) => {
                       setFormSection(e.target.value);
                       setFormStudentId("");
+                      setFormStudentSearch("");
+                      setFormSelectedStudent(null);
                     }}
                     sx={fieldSx("#0d9488")}
                     renderValue={(sel) => sel || placeholder("Select Section")}
@@ -601,24 +640,34 @@ export default function PerformancePage() {
 
             <Box sx={{ mb: 1.5 }}>
               <Label color="#db2777" required>Student</Label>
-              <FormControl fullWidth size="small">
-                <Select
-                  displayEmpty
-                  value={formStudentId}
-                  onChange={(e) => setFormStudentId(e.target.value)}
-                  sx={fieldSx("#db2777")}
-                  renderValue={(sel) => {
-                    if (!sel) return placeholder("Select Student");
-                    const found = students.find((s) => s._id === sel);
-                    return found ? studentLabel(found) : "Select Student";
-                  }}
-                >
-                  <MenuItem value="" disabled sx={menuItemSx}>Select Student</MenuItem>
-                  {filteredFormStudents.map((s) => (
-                    <MenuItem key={s._id} value={s._id} sx={menuItemSx}>{studentLabel(s)}</MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
+              <Autocomplete
+                fullWidth
+                size="small"
+                options={filteredFormStudents}
+                value={formSelectedStudent}
+                inputValue={formStudentSearch}
+                loading={formStudentResults.loading}
+                filterOptions={(options) => options}
+                getOptionLabel={studentLabel}
+                isOptionEqualToValue={(option, value) => option?._id === value?._id}
+                onInputChange={(_, value, reason) => {
+                  if (reason === "input" || reason === "clear") {
+                    setFormStudentSearch(value);
+                    setFormStudentId("");
+                    setFormSelectedStudent(null);
+                  }
+                }}
+                onChange={(_, value) => {
+                  setFormSelectedStudent(value);
+                  setFormStudentId(value?._id || "");
+                  setFormStudentSearch(value ? studentLabel(value) : "");
+                }}
+                noOptionsText={formStudentSearch ? "No matching students" : "No students found"}
+                loadingText="Loading students..."
+                renderInput={(params) => (
+                  <TextField {...params} placeholder="Select or search student" sx={textFieldSx("#db2777")} />
+                )}
+              />
             </Box>
 
             <Box sx={{ mb: 1.5 }}>

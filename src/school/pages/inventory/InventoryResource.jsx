@@ -74,22 +74,26 @@ const PAGE_SX = {
   "& .MuiSelect-select": { fontSize: 12 },
   "& .MuiFormHelperText-root": { fontSize: 11, marginLeft: "2px" },
   "& .MuiButton-root": { borderRadius: "3px", transition: "all .16s ease" },
-  "& .MuiButton-contained:not(.Mui-disabled):hover": { boxShadow: "0 3px 8px rgba(0,0,0,.18)", transform: "translateY(-1px)" },
+  "& .MuiButton-contained:not(.Mui-disabled)": { backgroundImage: "linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%)", color: "#fff", boxShadow: "0 2px 6px rgba(15,23,42,.14)" },
+  "& .MuiButton-contained:not(.Mui-disabled):hover": { backgroundImage: "linear-gradient(135deg, #4338ca 0%, #0284c7 100%)", boxShadow: "0 4px 12px rgba(15,23,42,.22)", transform: "translateY(-1px)" },
   "& .MuiButton-outlined:hover": { boxShadow: "0 1px 4px rgba(0,0,0,.08)" },
   "& .MuiIconButton-root": { transition: "all .16s ease" },
   "& .MuiTableContainer-root": { borderRadius: "3px", borderColor: "#dbe0f0", boxShadow: "0 1px 2px rgba(15,23,42,.04)" },
-  "& .MuiTableHead-root .MuiTableRow-root": { background: "linear-gradient(90deg, #eef2ff 0%, #ecfeff 100%)" },
+  "& .MuiTableHead-root .MuiTableRow-root": { background: "linear-gradient(90deg, #4f46e5 0%, #0ea5e9 100%) !important" },
   "& .MuiTableHead-root .MuiTableCell-root": {
-    backgroundColor: "transparent",
-    color: "#312e81",
+    backgroundColor: "transparent !important",
+    color: "#ffffff !important",
     fontSize: 11.5,
-    fontWeight: 600,
-    borderBottom: "2px solid #c7d2fe",
+    fontWeight: 700,
+    borderBottom: "none",
     whiteSpace: "nowrap",
   },
+  "& .MuiTableHead-root .MuiTableCell-root svg": { color: "#ffffff !important" },
+  "& .MuiTableHead-root .MuiCheckbox-root": { color: "#ffffff !important" },
   "& .MuiTableBody-root .MuiTableCell-root": { fontSize: 12, borderBottom: "1px solid #eef0f6" },
   "& .MuiTableBody-root .MuiTableRow-root": { transition: "background-color .15s ease" },
-  "& .MuiTableBody-root .MuiTableRow-hover:hover": { backgroundColor: "#f1f5ff" },
+  "& .MuiTableBody-root .MuiTableRow-root:nth-of-type(even)": { backgroundColor: "#f5f7ff" },
+  "& .MuiTableBody-root .MuiTableRow-hover:hover": { backgroundColor: "#f5f7ff", filter: "brightness(0.98)" },
   "& .MuiDivider-root": { borderColor: "#e2e8f0" },
   "& .MuiChip-root": { borderRadius: "3px", fontSize: 11 },
   "& .MuiPaginationItem-root": { borderRadius: "3px", fontSize: 11.5, transition: "all .15s ease" },
@@ -101,7 +105,7 @@ const PAGE_SX = {
   "& .MuiDialogTitle-root": { fontSize: 14, fontWeight: 600, color: "#1e1b4b" },
   "& .MuiDialogActions-root": { backgroundColor: "#f8fafc", borderTop: "1px solid #e2e8f0" },
 };
-const PAPER_SX = { ...PAGE_SX, borderRadius: "4px", borderTop: "3px solid #f05a28" };
+const PAPER_SX = { ...PAGE_SX, borderRadius: "4px", borderTop: "3px solid #4f46e5" };
 
 export default function InventoryResource({ fixedResource }) {
   const params = useParams();
@@ -124,7 +128,7 @@ export default function InventoryResource({ fixedResource }) {
   };
 
   return (
-    <Box sx={{ p: { xs: 2, md: 4 }, background: "#eef1f8", minHeight: "calc(100vh - 64px)", ...PAGE_SX }}>
+    <Box sx={{ p: { xs: 2, md: 4 }, background: "linear-gradient(135deg, #eef2ff 0%, #f0fdfa 55%, #fdf2f8 100%)", minHeight: "calc(100vh - 64px)", ...PAGE_SX }}>
       <Card sx={{ maxWidth: 1260, mx: "auto", borderTop: "3px solid #4f46e5", borderRadius: 0.5, boxShadow: "0 1px 3px rgba(15,23,42,.08)" }}>
         <CardContent>
           <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" alignItems={{ sm: "center" }} gap={1}>

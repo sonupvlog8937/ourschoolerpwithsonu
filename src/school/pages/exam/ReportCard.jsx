@@ -2,7 +2,7 @@
 import PropTypes from "prop-types";
 import { flushSync, createPortal } from "react-dom";
 import {
-  Alert, Box, Button, Card, CardContent, Chip, Collapse, Dialog, DialogActions, DialogContent,
+  Alert, Box, Button, Card, CardContent, Checkbox, Chip, Collapse, Dialog, DialogActions, DialogContent,
   DialogTitle, GlobalStyles, Grid, Stack, TextField, Typography,
 } from "@mui/material";
 import {
@@ -11,7 +11,7 @@ import {
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import {
-  ExamNotices, ExamPageShell, FSelect, useExamResource,
+  ExamNotices, ExamPageShell, FSelect, getCurrentAcademicSession, getSessionTermOptions, useExamResource,
 } from "./examShared";
 import { fetchExam, fetchReportCardConfig, fetchReportCardData } from "../../../state/examSlice";
 import { FORMATS, ReportCardPage, scopeExams } from "./reportCardFormats";
@@ -116,9 +116,11 @@ const screenStyles = {
 };
 
 export default function ReportCard() {
-  const { error, success, optionList, refresh, dispatch } = useExamResource("report-card");
+  const { error, success, options, optionList, refresh, dispatch } = useExamResource("report-card");
   const navigate = useNavigate();
   const reduxDispatch = useDispatch();
+  const allMasterSettings = useSelector((state) => state.masterConfiguration?.allSettings);
+  const currentSession = getCurrentAcademicSession(options, allMasterSettings);
   const [filters, setFilters] = useState({ classId: "", section: "", examName: "", examType: "", term: "", session: "", attendanceTerm: "" });
   const [payload, setPayload] = useState(null);
   const [selectedIds, setSelectedIds] = useState([]);
@@ -132,12 +134,24 @@ export default function ReportCard() {
   const [previewStudent, setPreviewStudent] = useState(null);
   const [bulkPreviewOpen, setBulkPreviewOpen] = useState(false);
   const [printListOverride, setPrintListOverride] = useState(null);
+  const [sessionInitialized, setSessionInitialized] = useState(false);
 
   const setF = (key) => (value) => setFilters((p) => ({ ...p, [key]: value }));
+  const termOptions = useMemo(
+    () => getSessionTermOptions(optionList("terms"), filters.session || currentSession),
+    [optionList, filters.session, currentSession]
+  );
 
   useEffect(() => {
     reduxDispatch(fetchExam("schedule"));
   }, [reduxDispatch]);
+
+  useEffect(() => {
+    if (!sessionInitialized && currentSession) {
+      setFilters((previous) => ({ ...previous, session: currentSession }));
+      setSessionInitialized(true);
+    }
+  }, [currentSession, sessionInitialized]);
 
   const classLabel = useMemo(
     () => optionList("classes").find((c) => c.value === filters.classId)?.label || payload?.className || "",
@@ -294,11 +308,26 @@ export default function ReportCard() {
               <FSelect label="Class *" required value={filters.classId} onChange={setF("classId")} options={optionList("classes")} />
               <FSelect label="Section *" required value={filters.section} onChange={setF("section")} options={optionList("sections")} />
               <FSelect label="Exam Type" value={filters.examType} onChange={setF("examType")} options={optionList("examTypes")} />
-              <FSelect label="Term" value={filters.term} onChange={setF("term")} options={optionList("terms")} />
+              <FSelect label="Term" value={filters.term} onChange={setF("term")} options={termOptions} />
               <FSelect label="Exam Name" value={filters.examName} onChange={setF("examName")} options={examNameOptions} />
-              <FSelect label="Attendance Term" value={filters.attendanceTerm} onChange={setF("attendanceTerm")} options={optionList("terms")} />
+              <FSelect label="Attendance Term" value={filters.attendanceTerm} onChange={setF("attendanceTerm")} options={termOptions} />
               <Grid item xs={12} sm={6}>
-                <Stack direction="row" spacing={1}>
+                <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+                  <Box sx={{ display: "flex", alignItems: "center", whiteSpace: "nowrap" }}>
+                    <Checkbox
+                      size="small"
+                      checked={Boolean(liveConfig.studentFilters?.showRank)}
+                      onChange={(event) => setLiveConfig((previous) => ({
+                        ...previous,
+                        studentFilters: {
+                          ...previous.studentFilters,
+                          showRank: event.target.checked,
+                        },
+                      }))}
+                      sx={{ p: 0.5, color: "#94a3b8", "&.Mui-checked": { color: C.amber } }}
+                    />
+                    <Typography sx={{ fontSize: 11.5, color: C.slate }}>Show Rank</Typography>
+                  </Box>
                   <Button
                     fullWidth
                     size="small"

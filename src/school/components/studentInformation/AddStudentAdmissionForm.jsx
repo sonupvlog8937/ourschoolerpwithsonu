@@ -518,7 +518,6 @@ export default function AddStudentAdmissionForm({ student = null, mode = 'add', 
   const houses = withCurrent(opts.houses || [], form.house);
   const studentTypes = withCurrent(opts.studentTypes || [], form.studentType);
   const religions = withCurrent(opts.religions || [], form.religion);
-  const castes = withCurrent(opts.castes || [], form.caste);
   const categories = withCurrent(opts.categories || [], form.category);
   const stoppages = withCurrent(opts.stoppages || [], form.pickupPoint);
   const disabilities = withCurrent(opts.disabilities || [], form.disability);
@@ -824,8 +823,15 @@ export default function AddStudentAdmissionForm({ student = null, mode = 'add', 
             {/* Row 11 */}
             <Grid item xs={12} sm={6}>
               <FieldLabel text="Caste" />
-              <SmartSelect options={castes} value={form.caste} onChange={(v) => setVal('caste', v)}
-                placeholder="Caste" accent={SECTIONS.personal.c} disabled={isView} freeSolo emptyHint="No Data" />
+              <TextField
+                fullWidth
+                size="small"
+                placeholder="Caste"
+                value={form.caste}
+                onChange={(e) => setVal('caste', e.target.value)}
+                disabled={isView}
+                sx={inputSx(SECTIONS.personal.c)}
+              />
             </Grid>
             <Grid item xs={12} sm={6}>
               <FieldLabel text="Category" />

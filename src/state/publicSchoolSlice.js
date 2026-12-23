@@ -32,6 +32,19 @@ export const fetchAllSchools = createAsyncThunk(
   }
 );
 
+// Fetch schools for the online admission form and resolve its default school.
+export const fetchAdmissionSchools = createAsyncThunk(
+  'publicSchool/fetchAdmissionSchools',
+  async (_, { rejectWithValue }) => {
+    try {
+      const res = await axios.get('/api/school/public/admission-schools');
+      return res.data;
+    } catch (err) {
+      return rejectWithValue(err.response?.data?.message || err.message);
+    }
+  }
+);
+
 // Fetch Single School Details
 export const fetchSchoolDetails = createAsyncThunk(
   'publicSchool/fetchSchoolDetails',
@@ -76,6 +89,12 @@ const publicSchoolSlice = createSlice({
       limit: 12,
       pages: 0,
     },
+
+    // Schools shown on the online admission form
+    admissionSchools: [],
+    admissionSchoolsLoading: true,
+    admissionSchoolsError: null,
+    defaultAdmissionSchoolId: '',
 
     // School Details
     schoolDetails: null,
@@ -138,6 +157,19 @@ const publicSchoolSlice = createSlice({
 
     // Fetch School Details
     builder
+      .addCase(fetchAdmissionSchools.pending, (state) => {
+        state.admissionSchoolsLoading = true;
+        state.admissionSchoolsError = null;
+      })
+      .addCase(fetchAdmissionSchools.fulfilled, (state, action) => {
+        state.admissionSchoolsLoading = false;
+        state.admissionSchools = action.payload.data || [];
+        state.defaultAdmissionSchoolId = action.payload.defaultSchoolId || '';
+      })
+      .addCase(fetchAdmissionSchools.rejected, (state, action) => {
+        state.admissionSchoolsLoading = false;
+        state.admissionSchoolsError = action.payload || 'Failed to load schools.';
+      })
       .addCase(fetchSchoolDetails.pending, (state) => {
         state.schoolDetailsLoading = true;
         state.error = null;

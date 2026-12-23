@@ -59,14 +59,19 @@ const ROUTE_MODULE_MAP = [
   { prefix: "/teacher/examinations", moduleKey: "exam" },
   { prefix: "/teacher/notice", moduleKey: "communicate" },
   // Student portal
+  { prefix: "/student/student-details", moduleKey: "student_info" },
   { prefix: "/student/periods", moduleKey: "timetable" },
   { prefix: "/student/attendance", moduleKey: "student_info" },
   { prefix: "/student/examinations", moduleKey: "exam" },
+  { prefix: "/student/profile", moduleKey: "student_profile" },
+  { prefix: "/student/homework", moduleKey: "communicate" },
+  { prefix: "/student/study-materials", moduleKey: "academic_content" },
   { prefix: "/student/notice", moduleKey: "communicate" },
   // Parent portal
+  { prefix: "/parent/details", moduleKey: "student_info" },
   { prefix: "/parent/children", moduleKey: "student_info" },
   { prefix: "/parent/attendance", moduleKey: "student_info" },
-  { prefix: "/parent/homework", moduleKey: "academic_content" },
+  { prefix: "/parent/homework", moduleKey: "communicate" },
   { prefix: "/parent/exams", moduleKey: "exam" },
   { prefix: "/parent/fees", moduleKey: "student_fee" },
   { prefix: "/parent/notice", moduleKey: "communicate" },
@@ -103,10 +108,9 @@ export function hasPermission(myPermissions, targetKey, action = "view") {
   return false;
 }
 
-const hasSubmoduleViewPermission = (myPermissions, submoduleKey, moduleKey) => {
+const hasSubmoduleViewPermission = (myPermissions, submoduleKey) => {
   const submodulePermissions = myPermissions.permissions?.[submoduleKey];
-  if (submodulePermissions) return Boolean(submodulePermissions.view);
-  return submoduleKey === "communicate.sms_templates" && Boolean(myPermissions.moduleActions?.[moduleKey]?.view);
+  return Boolean(submodulePermissions?.view);
 };
 
 const ALWAYS_ALLOWED_ROUTES = new Set([
@@ -127,7 +131,9 @@ const PORTAL_HOME_ROUTES = new Set([
   "/school",
   "/teacher",
   "/student",
+  "/student/dashboard",
   "/parent",
+  "/parent/dashboard",
   "/accountant",
   "/librarian",
   "/receptionist",
@@ -155,13 +161,24 @@ export function canAccessRoute(myPermissions, pathname = "", catalog = []) {
     return true;
   }
 
-  // Exact submodule route match first
+  // Exact submodule route match first, then longest matching route prefix
+  let bestPrefixMatch = null;
   for (const mod of catalog) {
     for (const sub of mod.submodules || []) {
-      if (normalizedPath === sub.route || normalizedPath.startsWith(`${sub.route}/`)) {
-        return hasSubmoduleViewPermission(myPermissions, sub.key, mod.moduleKey);
+      const subRoute = String(sub.route || "").replace(/\/+$/, "");
+      if (!subRoute) continue;
+      if (normalizedPath === subRoute) {
+        return hasSubmoduleViewPermission(myPermissions, sub.key);
+      }
+      if (normalizedPath.startsWith(`${subRoute}/`)) {
+        if (!bestPrefixMatch || subRoute.length > bestPrefixMatch.routeLen) {
+          bestPrefixMatch = { key: sub.key, routeLen: subRoute.length };
+        }
       }
     }
+  }
+  if (bestPrefixMatch) {
+    return hasSubmoduleViewPermission(myPermissions, bestPrefixMatch.key);
   }
 
   // Prefix-based module fallback
@@ -201,7 +218,7 @@ export function filterNavItemsByPermissions(navItems, myPermissions, catalog = [
         if (child.superAdminOnly && !myPermissions?.isSuperAdmin) return false;
         const submodule = routeToSubmodule.get(child.link);
         if (submodule) {
-          return hasSubmoduleViewPermission(myPermissions, submodule.key, submodule.moduleKey);
+          return hasSubmoduleViewPermission(myPermissions, submodule.key);
         }
         return canAccessRoute(myPermissions, child.link, catalog);
       });

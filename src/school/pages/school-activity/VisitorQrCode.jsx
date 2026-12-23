@@ -44,7 +44,11 @@ function VisitorQrCode() {
     };
   }, [dispatch]);
 
-  const checkinUrl = qrInfo?.checkinUrl || "";
+  const rawCheckinUrl = qrInfo?.checkinUrl || "";
+  const publicBaseUrl = import.meta.env.VITE_PUBLIC_BASE_URL || "https://apspaibigha.com";
+  const checkinUrl = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?\//i.test(rawCheckinUrl)
+    ? rawCheckinUrl.replace(/^https?:\/\/[^/]+/i, publicBaseUrl)
+    : rawCheckinUrl;
   const schoolName = qrInfo?.schoolName || "";
   const displayUrl = checkinUrl.replace(/^https?:\/\//, "");
 

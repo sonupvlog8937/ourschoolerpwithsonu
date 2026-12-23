@@ -24,11 +24,7 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import Breadcrumb from '../components/Breadcrumb/Breadcrumb';
 import DashboardIcon from "@mui/icons-material/Dashboard";
 import ChildCareIcon from "@mui/icons-material/ChildCare";
-import SchoolIcon from "@mui/icons-material/School";
-import AssignmentIcon from "@mui/icons-material/Assignment";
-import EventNoteIcon from "@mui/icons-material/EventNote";
-import AccountBalanceWalletIcon from "@mui/icons-material/AccountBalanceWallet";
-import CampaignIcon from "@mui/icons-material/Campaign";
+import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
 import LogoutIcon from "@mui/icons-material/Logout";
 import { APP_NAME, LOGO_URL } from "../branding";
 import { AuthContext } from "../context/AuthContext";
@@ -65,13 +61,9 @@ const Drawer = styled(MuiDrawer, { shouldForwardProp: (p) => p !== "open" })(({ 
 }));
 
 const NAV = [
-  { link: "/parent/details",     label: "My Profile",      icon: DashboardIcon },
+  { link: "/parent",             label: "Dashboard",       icon: DashboardIcon },
+  { link: "/parent/details",     label: "My Profile",      icon: PersonOutlineIcon },
   { link: "/parent/children",    label: "My Children",     icon: ChildCareIcon },
-  { link: "/parent/attendance",  label: "Attendance",      icon: EventNoteIcon },
-  { link: "/parent/homework",    label: "Homework",        icon: AssignmentIcon },
-  { link: "/parent/exams",       label: "Exams & Results", icon: SchoolIcon },
-  { link: "/parent/fees",        label: "Fees",            icon: AccountBalanceWalletIcon },
-  { link: "/parent/notice",      label: "Notice",          icon: CampaignIcon },
   { link: "/logout",             label: "Log Out",         icon: LogoutIcon },
 ];
 
@@ -87,7 +79,8 @@ export default function Parent() {
 
   const isActive = (link) => {
     if (!link || link === "/logout") return false;
-    if (link === "/parent/details") return location.pathname === "/parent" || location.pathname === "/parent/details";
+    if (link === "/parent") return location.pathname === "/parent" || location.pathname === "/parent/dashboard";
+    if (link === "/parent/details") return location.pathname === "/parent/details";
     return location.pathname.startsWith(link);
   };
 

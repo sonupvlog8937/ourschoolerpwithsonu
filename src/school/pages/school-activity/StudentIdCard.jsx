@@ -46,15 +46,26 @@ import {
 
 import { ThemeProvider } from "@mui/material/styles";
 import { activityTheme } from "./activityUi";
+const theme = (id, label, a, b, c, tint1, tint2) => ({
+  id,
+  label,
+  accent: a,
+  headerBg: `linear-gradient(125deg, ${a} 0%, ${b} 55%, ${c} 100%)`,
+  cardBg: `radial-gradient(circle at 100% 0%, ${tint2} 0%, transparent 38%), radial-gradient(circle at 0% 100%, ${tint1} 0%, transparent 42%), linear-gradient(145deg, #ffffff 8%, ${tint1} 55%, #ffffff 100%)`,
+  textColor: "#0f172a",
+});
+
 const BACKGROUNDS = [
-  { id: "none", label: "No BG", headerBg: "#1d4ed8", accent: "#1d4ed8", cardBg: "#ffffff", textColor: "#0f172a" },
-  { id: "navy-gold", label: "Navy Gold", headerBg: "#0f172a", accent: "#eab308", cardBg: "linear-gradient(155deg, #0f172a 0%, #1e293b 45%, #ffffff 45%, #ffffff 100%)", textColor: "#0f172a" },
-  { id: "sunset-orange", label: "Sunset", headerBg: "#ea580c", accent: "#f97316", cardBg: "linear-gradient(160deg, #fff7ed 0%, #ffffff 55%, #ffedd5 100%)", textColor: "#0f172a" },
-  { id: "emerald-wave", label: "Emerald", headerBg: "#059669", accent: "#10b981", cardBg: "linear-gradient(160deg, #ecfdf5 0%, #ffffff 55%, #d1fae5 100%)", textColor: "#0f172a" },
-  { id: "sunny-yellow", label: "Sunny", headerBg: "#ca8a04", accent: "#facc15", cardBg: "linear-gradient(160deg, #fefce8 0%, #ffffff 60%, #fef08a 100%)", textColor: "#0f172a" },
-  { id: "crimson-slate", label: "Crimson", headerBg: "#b91c1c", accent: "#ef4444", cardBg: "linear-gradient(160deg, #ffffff 0%, #f1f5f9 65%, #dc2626 100%)", textColor: "#0f172a" },
-  { id: "sky-blue", label: "Sky Blue", headerBg: "#0284c7", accent: "#38bdf8", cardBg: "linear-gradient(160deg, #e0f2fe 0%, #ffffff 60%, #bae6fd 100%)", textColor: "#0f172a" },
-  { id: "amber-curve", label: "Amber", headerBg: "#d97706", accent: "#f59e0b", cardBg: "linear-gradient(160deg, #fffbeb 0%, #ffffff 60%, #fde68a 100%)", textColor: "#0f172a" },
+  theme("none", "No BG", "#1e3a8a", "#2563eb", "#38bdf8", "#ffffff", "#ffffff"),
+  theme("navy-gold", "Navy Gold", "#0f172a", "#1e3a8a", "#ca8a04", "#eff6ff", "#fef9c3"),
+  theme("sunset-orange", "Sunset", "#c2410c", "#f97316", "#db2777", "#fff7ed", "#fce7f3"),
+  theme("emerald-wave", "Emerald", "#065f46", "#059669", "#06b6d4", "#ecfdf5", "#cffafe"),
+  theme("sunny-yellow", "Sunny", "#a16207", "#d97706", "#ea580c", "#fefce8", "#ffedd5"),
+  theme("crimson-slate", "Crimson", "#7f1d1d", "#dc2626", "#f97316", "#fef2f2", "#ffedd5"),
+  theme("sky-blue", "Sky Blue", "#075985", "#0284c7", "#6366f1", "#e0f2fe", "#e0e7ff"),
+  theme("amber-curve", "Amber", "#92400e", "#d97706", "#facc15", "#fffbeb", "#fef3c7"),
+  theme("royal-purple", "Royal", "#4c1d95", "#7c3aed", "#db2777", "#f5f3ff", "#fce7f3"),
+  theme("rainbow", "Rainbow", "#4f46e5", "#db2777", "#f59e0b", "#eef2ff", "#fff7ed"),
 ];
 
 const FIELD_CHECKBOXES = [
@@ -217,115 +228,110 @@ function StudentIdCard() {
     return students.filter((s) => ids.includes(s.id));
   }, [students, selectedIds, printQueueIds]);
 
+  const esc = (v) =>
+    String(v ?? "").replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+
   const buildCardHtml = (stu, variant = "themed", bgOverride = null) => {
-    const bgObj = bgOverride || BACKGROUNDS.find((b) => b.id === selectedBg) || BACKGROUNDS[0];
+    const bg = bgOverride || BACKGROUNDS.find((b) => b.id === selectedBg) || BACKGROUNDS[0];
     const isClassic = variant === "classic";
     const isParent = variant === "parent";
     const isTransport = variant === "transport";
-    const schoolTitle = school.name || "SCHOOL";
-    const schoolAddr = school.address || "";
-    const schoolPhone = school.phone || "";
-    const session = school.session || "";
-    const photoWidth = Math.round((68 * sizes.photoSize) / 100);
-    const photoHeight = Math.round((78 * sizes.photoSize) / 100);
-    const namePx = Math.round((13 * sizes.nameSize) / 100);
-    const detailPx = Math.round((10 * sizes.detailSize) / 100);
-    const idPx = Math.round((10 * sizes.idSize) / 100);
+    const scale = (base, pct) => Math.round((base * pct) / 100);
 
-    const cardBgStyle = isClassic
-      ? "#ffffff"
-      : selectedBg === "custom" && customBgUrl
-      ? `url('${customBgUrl}') center/cover no-repeat`
-      : bgObj.cardBg;
+    const useCustom = !bgOverride && selectedBg === "custom" && customBgUrl;
+    const cardBg = isClassic ? "#ffffff" : useCustom ? `url('${customBgUrl}') center/cover no-repeat` : bg.cardBg;
+    const band = isClassic ? "" : `background:${bg.headerBg};color:#fff;`;
+    const accent = isClassic ? "#334155" : bg.accent;
 
-    const rows = [];
-    if (fields.name) rows.push(["Name", stu.name]);
-    if (fields.studentInfo) rows.push(["Student's Info", `${stu.className || "-"} | ${stu.section || "-"} | ${stu.rollNo || "-"}`]);
-    if (fields.admissionNo) rows.push(["Admission No", stu.admissionNo || "-"]);
-    if (fields.fatherName || isParent) rows.push(["Father's Name", stu.fatherName || "-"]);
-    if (fields.motherName || isParent) rows.push(["Mother's Name", stu.motherName || "-"]);
-    if (fields.dob) rows.push(["Date of Birth", fmtDate(stu.dob)]);
-    if (fields.gender) rows.push(["Gender", stu.gender || "-"]);
-    if (fields.bloodGroup) rows.push(["Blood Group", stu.bloodGroup || "-"]);
-    if (fields.houseName) rows.push(["House Name", stu.houseName || "-"]);
-    if (fields.contactNo) rows.push(["Contact No", stu.contact || "-"]);
-    if (fields.address) rows.push(["Address", stu.address || "-"]);
-    if (isTransport) rows.push(["Transport", stu.transportMode || "Self"]);
-    if (fields.rteLabel && stu.category) rows.push(["Category", stu.category]);
+    const rows = [
+      fields.studentInfo && ["Class / Sec / Roll", `${stu.className || "-"} / ${stu.section || "-"} / ${stu.rollNo || "-"}`],
+      fields.admissionNo && ["Admission No", stu.admissionNo],
+      (fields.fatherName || isParent) && ["Father", stu.fatherName],
+      (fields.motherName || isParent) && ["Mother", stu.motherName],
+      fields.dob && ["D.O.B.", fmtDate(stu.dob)],
+      fields.gender && ["Gender", stu.gender],
+      fields.bloodGroup && ["Blood Group", stu.bloodGroup],
+      fields.houseName && ["House", stu.houseName],
+      fields.contactNo && ["Contact", stu.contact],
+      fields.address && ["Address", stu.address],
+      isTransport && ["Transport", stu.transportMode || "Self"],
+      fields.rteLabel && stu.category && ["Category", stu.category],
+    ].filter(Boolean);
+
+    const badge = isParent ? "PARENT CARD" : isTransport ? "TRANSPORT PASS" : "STUDENT ID CARD";
 
     return `
-      <div class="card" style="background: ${cardBgStyle}; color: ${fontColor};">
-        <div class="${isClassic ? "classic-hdr" : "themed-hdr"}" style="${isClassic ? "" : `background:${bgObj.headerBg};color:#fff;`}">
-          <div class="s-name">${schoolTitle}</div>
-          ${schoolAddr ? `<div class="s-addr">${schoolAddr}</div>` : ""}
-          ${schoolPhone ? `<div class="s-ph">Ph: ${schoolPhone}</div>` : ""}
-          ${isParent ? `<div class="badge">PARENT ID CARD</div>` : isTransport ? `<div class="badge">TRANSPORT PASS</div>` : ""}
-        </div>
-        <div class="photo-row">
-          ${fields.logo && school.logo ? `<img src="${school.logo}" class="logo" alt="Logo" />` : ""}
-          <div class="photo-box" style="width:${photoWidth}px;height:${photoHeight}px;">
-            ${stu.photo ? `<img src="${stu.photo}" style="width:100%;height:100%;object-fit:cover;" />` : `<div class="no-photo">PHOTO</div>`}
+      <div class="card" style="background:${cardBg};color:${esc(fontColor)};border-color:${accent};">
+        <div class="hdr" style="${band}">
+          <div class="brand">
+            ${fields.logo && school.logo ? `<img src="${esc(school.logo)}" class="logo" alt="" />` : ""}
+            <div>
+              <div class="s-name">${esc(school.name || "SCHOOL")}</div>
+              <div class="s-addr">${esc(school.address)}</div>
+              ${school.phone ? `<div class="s-addr">Ph: ${esc(school.phone)}</div>` : ""}
+            </div>
           </div>
         </div>
-        ${fields.idNo ? `<div class="id-line" style="font-size:${idPx}px;">ID No. : ${stu.idNo || stu.admissionNo || "-"}</div>` : ""}
-        <div class="details" style="font-size:${detailPx}px;">
-          ${rows
-            .map(
-              ([lbl, val], i) =>
-                `<div class="d-row"><span class="d-lbl">${lbl}</span><span class="d-col">:</span><span class="d-val" style="${
-                  i === 0 ? `font-size:${namePx}px;font-weight:800;` : ""
-                }">${val}</span></div>`
-            )
-            .join("")}
+        <div class="badge" style="color:${accent};border-color:${accent};">${badge}</div>
+        <div class="photo" style="width:${scale(72, sizes.photoSize)}px;height:${scale(84, sizes.photoSize)}px;border-color:${accent};">
+          ${stu.photo ? `<img src="${esc(stu.photo)}" alt="" />` : "<span>PHOTO</span>"}
         </div>
-        <div class="card-ftr" style="${isClassic ? "" : `background:${bgObj.headerBg};color:#fff;`}">
-          <span>Session: ${session}</span>
-          <span>Principal Signature</span>
+        ${fields.name ? `<div class="name" style="font-size:${scale(15, sizes.nameSize)}px;color:${accent};">${esc(stu.name)}</div>` : ""}
+        ${fields.idNo ? `<div class="idno" style="font-size:${scale(11, sizes.idSize)}px;${band}">ID No: ${esc(stu.idNo || stu.admissionNo || "-")}</div>` : ""}
+        <div class="details" style="font-size:${scale(11, sizes.detailSize)}px;">
+          ${rows.map(([l, v]) => `<div class="row"><b style="color:${accent};">${l}</b><span>${esc(v || "-")}</span></div>`).join("")}
         </div>
-      </div>
-    `;
+        <div class="ftr" style="${band}">
+          <span>Session: ${esc(school.session)}</span>
+          <span class="sign">
+            ${school.principalSignature ? `<img src="${esc(school.principalSignature)}" class="principal-signature" alt="Principal signature" />` : ""}
+            <span class="sign-label">Principal</span>
+          </span>
+        </div>
+      </div>`;
   };
 
   const openPrintWindow = (cardsHtml, title = "Student ID Cards") => {
     const win = window.open("", "_blank", "width=1050,height=850");
-    if (!win) return;
-    win.document.write(`
-      <!doctype html>
-      <html>
-        <head>
-          <title>${title}</title>
-          <style>
-            @page { size: A4 portrait; margin: 10mm; }
-            body { font-family: Arial, Helvetica, sans-serif; margin: 0; padding: 12px; background: #f8fafc; }
-            .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-            .card { border: 1.5px solid #cbd5e1; border-radius: 6px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; min-height: 310px; page-break-inside: avoid; }
-            .classic-hdr { text-align: center; padding: 8px 6px 4px; border-bottom: 1px solid #e2e8f0; }
-            .themed-hdr { text-align: center; padding: 8px 6px; }
-            .s-name { font-size: 12px; font-weight: 800; letter-spacing: 0.3px; }
-            .s-addr { font-size: 8.5px; margin-top: 2px; opacity: 0.9; }
-            .s-ph { font-size: 8.5px; margin-top: 1px; }
-            .badge { display: inline-block; margin-top: 3px; padding: 1px 6px; border-radius: 999px; background: rgba(255,255,255,0.25); font-size: 8px; font-weight: 700; }
-            .photo-row { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 8px 6px 4px; position: relative; }
-            .logo { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 1px solid #cbd5e1; }
-            .photo-box { border: 1.5px solid #16a34a; border-radius: 4px; overflow: hidden; background: #f1f5f9; display: flex; align-items: center; justify-content: center; }
-            .no-photo { font-size: 9px; color: #94a3b8; font-weight: 700; }
-            .id-line { text-align: center; font-weight: 800; margin-bottom: 4px; }
-            .details { padding: 4px 10px 8px; flex: 1; }
-            .d-row { display: grid; grid-template-columns: 78px 8px 1fr; margin-bottom: 2px; line-height: 1.25; }
-            .d-lbl { font-weight: 700; }
-            .d-val { font-weight: 600; word-break: break-word; }
-            .card-ftr { display: flex; justify-content: space-between; padding: 6px 10px; font-size: 9px; font-weight: 700; border-top: 1px solid #e2e8f0; }
-          </style>
-        </head>
-        <body>
-          <div class="grid">${cardsHtml}</div>
-        </body>
-      </html>
-    `);
+    if (!win) {
+      setToast({ open: true, severity: "error", text: "Allow pop-ups to print ID cards." });
+      return;
+    }
+    win.document.write(`<!doctype html>
+      <html><head><meta charset="utf-8" /><title>${title}</title>
+      <style>
+        *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+        @page{size:A4 portrait;margin:10mm}
+        body{margin:0;padding:12px;font-family:"Trebuchet MS","Segoe UI",Arial,sans-serif;background:#f1f5f9;color:#0f172a}
+        .grid{display:grid;grid-template-columns:repeat(3,60mm);gap:4mm;justify-content:center}
+        .card{display:flex;flex-direction:column;align-items:center;width:60mm;min-height:89mm;border:1.5px solid;border-radius:8px;overflow:hidden;break-inside:avoid;box-shadow:0 2px 8px rgba(15,23,42,.12)}
+        .hdr{width:100%;padding:7px 6px 6px;border-bottom:3px solid #facc15}
+        .brand{display:flex;align-items:center;justify-content:center;gap:7px;text-align:center}
+        .logo{width:31px;height:31px;flex:none;object-fit:contain;background:#fff;border:1px solid rgba(255,255,255,.7);border-radius:7px;padding:1px}
+        .s-name{font-size:12px;font-weight:800;line-height:1.2;letter-spacing:.15px}
+        .s-addr{font-size:8px;line-height:1.3;letter-spacing:.05px}
+        .badge{margin:6px 0;padding:2px 9px;border:1px solid;border-radius:99px;background:linear-gradient(135deg,#ffffff,#f8fafc);font-size:8.5px;font-weight:800;letter-spacing:.35px}
+        .photo{display:flex;flex:none;align-items:center;justify-content:center;border:2px solid;border-radius:7px;overflow:hidden;background:#fff;box-shadow:0 2px 6px rgba(15,23,42,.12)}
+        .photo img{width:100%;height:100%;object-fit:cover}
+        .photo span{font-size:9px;color:#64748b;font-weight:700;letter-spacing:.5px}
+        .name{margin-top:5px;padding:0 6px;font-weight:800;text-align:center;text-transform:uppercase;letter-spacing:.45px;line-height:1.2}
+        .idno{margin-top:4px;padding:2px 11px;border-radius:99px;font-weight:800;letter-spacing:.15px}
+        .details{flex:1;width:100%;padding:6px 9px}
+        .row{display:grid;grid-template-columns:40% 1fr;gap:4px;padding:2px 0;border-bottom:1px dashed rgba(100,116,139,.35);line-height:1.3}
+        .row b{font-weight:800;letter-spacing:.05px}
+        .row span{font-weight:600;color:#1e293b;overflow-wrap:anywhere}
+        .ftr{display:flex;justify-content:space-between;align-items:flex-end;width:100%;padding:6px 9px;font-size:9px;font-weight:700;letter-spacing:.1px;border-top:1px solid rgba(255,255,255,.35)}
+        .sign{display:flex;flex-direction:column;align-items:center;min-width:52px}
+        .principal-signature{display:block;width:52px;height:24px;object-fit:contain;margin-bottom:1px}
+        .sign-label{min-width:50px;padding-top:2px;border-top:1px solid currentColor;text-align:center}
+        @media print{body{padding:0;background:#fff}}
+      </style></head>
+      <body><div class="grid">${cardsHtml}</div>
+      <script>window.addEventListener("load",function(){window.focus();window.print();});</script>
+      </body></html>`);
     win.document.close();
-    win.focus();
-    setTimeout(() => win.print(), 300);
   };
+
 
   const handlePrint = (variant) => {
     if (!targetStudents.length) {
@@ -348,6 +354,7 @@ function StudentIdCard() {
 
   const allSelected = visibleStudents.length > 0 && selectedIds.length === visibleStudents.length;
   const someSelected = selectedIds.length > 0 && selectedIds.length < visibleStudents.length;
+  const activeTheme = BACKGROUNDS.find((background) => background.id === selectedBg) || BACKGROUNDS[0];
 
   return (
     <Box sx={{ p: { xs: 1.5, md: 3 }, minHeight: "100%", background: "linear-gradient(135deg, #f8fafc 0%, #eef2ff 50%, #fff7ed 100%)" }}>
@@ -544,41 +551,81 @@ function StudentIdCard() {
                 <Paper
                   elevation={2}
                   sx={{
-                    width: 220,
-                    borderRadius: "4px",
+                    width: 250,
+                    borderRadius: "12px",
                     overflow: "hidden",
-                    border: "1px solid #cbd5e1",
+                    border: `1.5px solid ${activeTheme.accent}`,
                     background:
                       selectedBg === "custom" && customBgUrl
                         ? `url('${customBgUrl}') center/cover no-repeat`
-                        : (BACKGROUNDS.find((b) => b.id === selectedBg) || BACKGROUNDS[0]).cardBg,
+                        : activeTheme.cardBg,
                     color: fontColor,
+                    boxShadow: "0 12px 28px rgba(15,23,42,.14)",
+                    fontFamily: '"Trebuchet MS", "Segoe UI", Arial, sans-serif',
                   }}
                 >
-                  <Box sx={{ p: 1, textAlign: "center", bgcolor: (BACKGROUNDS.find((b) => b.id === selectedBg) || BACKGROUNDS[0]).headerBg, color: "#fff" }}>
-                    <Typography variant="caption" sx={{ fontWeight: 800, display: "block" }}>{school.name || "SCHOOL"}</Typography>
-                    <Typography variant="caption" sx={{ fontSize: "0.62rem" }}>{school.address}</Typography>
+                  <Box sx={{ p: 1.25, textAlign: "center", background: activeTheme.headerBg, color: "#fff", borderBottom: "3px solid #facc15" }}>
+                    <Stack direction="row" alignItems="center" justifyContent="center" spacing={1}>
+                      {fields.logo && school.logo && (
+                        <Box component="img" src={school.logo} alt="" sx={{ width: 32, height: 32, objectFit: "contain", bgcolor: "#fff", borderRadius: "7px", p: 0.25 }} />
+                      )}
+                      <Box>
+                        <Typography sx={{ fontWeight: 800, display: "block", fontSize: "0.84rem", letterSpacing: ".15px", lineHeight: 1.2 }}>{school.name || "SCHOOL"}</Typography>
+                        <Typography sx={{ fontSize: "0.65rem", lineHeight: 1.3 }}>{school.address}</Typography>
+                      </Box>
+                    </Stack>
                   </Box>
-                  <Box sx={{ p: 1.5, textAlign: "center" }}>
-                    <Box sx={{ width: 64, height: 74, mx: "auto", mb: 1, border: "1.5px solid #16a34a", borderRadius: "2px", overflow: "hidden", bgcolor: "#f1f5f9", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  <Box sx={{ px: 1.5, pt: 1.25, textAlign: "center" }}>
+                    <Chip
+                      size="small"
+                      label="STUDENT ID CARD"
+                      sx={{ mb: 1, height: 21, bgcolor: "#ffffffd9", color: activeTheme.accent, border: `1px solid ${activeTheme.accent}`, fontWeight: 800, fontSize: "0.62rem", letterSpacing: ".35px" }}
+                    />
+                    <Box sx={{ width: 72, height: 84, mx: "auto", mb: 1, border: `2px solid ${activeTheme.accent}`, borderRadius: "8px", overflow: "hidden", bgcolor: "#f8fafc", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 3px 8px rgba(15,23,42,.12)" }}>
                       {previewStudent.photo ? <img src={previewStudent.photo} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <Typography variant="caption">PHOTO</Typography>}
                     </Box>
                     <Typography
-                      variant="subtitle2"
+                      variant="h6"
                       onClick={() => previewStudent.id && navigate(`/school/students/admission/view/${previewStudent.id}`)}
                       sx={{
-                        fontWeight: 800,
+                        fontWeight: 900,
+                        fontSize: "0.95rem",
+                        letterSpacing: ".4px",
+                        textTransform: "uppercase",
+                        color: activeTheme.accent,
                         cursor: previewStudent.id ? "pointer" : "default",
                         "&:hover": previewStudent.id ? { textDecoration: "underline", color: "#1d4ed8" } : {},
                       }}
                     >
                       {previewStudent.name}
                     </Typography>
-                    <Typography variant="caption" sx={{ display: "block" }}>Class: {previewStudent.className} | Sec: {previewStudent.section} | Roll: {previewStudent.rollNo}</Typography>
-                    <Typography variant="caption" sx={{ display: "block" }}>Adm No: {previewStudent.admissionNo}</Typography>
-                    <Typography variant="caption" sx={{ display: "block" }}>Father: {previewStudent.fatherName}</Typography>
-                    <Typography variant="caption" sx={{ display: "block" }}>Mobile: {previewStudent.contact}</Typography>
                   </Box>
+                  <Stack spacing={0} sx={{ px: 1.5, py: 1, fontSize: "0.7rem" }}>
+                    {[
+                      fields.studentInfo && ["Class / Sec / Roll", `${previewStudent.className || "-"} / ${previewStudent.section || "-"} / ${previewStudent.rollNo || "-"}`],
+                      fields.admissionNo && ["Admission No", previewStudent.admissionNo],
+                      fields.fatherName && ["Father", previewStudent.fatherName],
+                      fields.motherName && ["Mother", previewStudent.motherName],
+                      fields.dob && ["D.O.B.", fmtDate(previewStudent.dob)],
+                      fields.gender && ["Gender", previewStudent.gender],
+                      fields.bloodGroup && ["Blood Group", previewStudent.bloodGroup],
+                      fields.houseName && ["House", previewStudent.houseName],
+                      fields.contactNo && ["Contact", previewStudent.contact],
+                      fields.address && ["Address", previewStudent.address],
+                    ].filter(Boolean).map(([label, value]) => (
+                      <Stack key={label} direction="row" spacing={1} justifyContent="space-between" sx={{ py: 0.35, borderBottom: "1px dashed rgba(100,116,139,.35)", lineHeight: 1.25 }}>
+                        <Typography sx={{ minWidth: "38%", color: activeTheme.accent, fontSize: "inherit", fontWeight: 800 }}>{label}</Typography>
+                        <Typography sx={{ color: "#1e293b", fontSize: "inherit", fontWeight: 600, textAlign: "right", overflowWrap: "anywhere" }}>{value || "-"}</Typography>
+                      </Stack>
+                    ))}
+                  </Stack>
+                  <Stack direction="row" justifyContent="space-between" alignItems="flex-end" sx={{ px: 1.5, py: 0.8, minHeight: 42, background: activeTheme.headerBg, color: "#fff", fontSize: "0.68rem", fontWeight: 700 }}>
+                    <Typography sx={{ fontSize: "inherit", fontWeight: 700 }}>Session: {school.session || "-"}</Typography>
+                    <Stack alignItems="center" sx={{ minWidth: 55 }}>
+                      {school.principalSignature && <Box component="img" src={school.principalSignature} alt="Principal signature" sx={{ width: 52, height: 23, objectFit: "contain" }} />}
+                      <Typography sx={{ pt: 0.25, minWidth: 52, borderTop: "1px solid currentColor", textAlign: "center", fontSize: "0.6rem", fontWeight: 700 }}>Principal</Typography>
+                    </Stack>
+                  </Stack>
                 </Paper>
               </Box>
             )}

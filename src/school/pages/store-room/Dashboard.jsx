@@ -2,7 +2,6 @@ import React, { useEffect } from "react";
 import {
   Alert,
   Box,
-  Breadcrumbs,
   Card,
   CardContent,
   Chip,
@@ -164,17 +163,6 @@ export default function Dashboard() {
     <ThemeProvider theme={accountUi}>
       <Box sx={{ p: { xs: 2, md: 3 }, background: "linear-gradient(135deg, #eef2ff, #fdf2f8 55%, #ecfeff)", minHeight: "calc(100vh - 64px)" }}>
         {/* Breadcrumb */}
-        <Breadcrumbs separator="/" aria-label="breadcrumb" sx={{ mb: 1.5, fontSize: 12.5, color: "text.secondary" }}>
-          <MuiLink component={RouterLink} underline="hover" color="inherit" to="/school/dashboard">
-            Home
-          </MuiLink>
-          <Typography color="text.secondary" fontSize={12.5}>
-            Store &amp; Inventory
-          </Typography>
-          <Typography color="text.primary" fontWeight={600} fontSize={12.5}>
-            Store Room
-          </Typography>
-        </Breadcrumbs>
 
         <Typography sx={{ fontSize: 16, fontWeight: 700, color: "#4f46e5", mb: 2.25 }}>
           Store Room Dashboard

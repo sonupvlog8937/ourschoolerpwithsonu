@@ -112,7 +112,7 @@ const reportDownloadSlice = createSlice({
         { value: "student-list", label: "Student List (session-wise)" },
       ],
       sessions: [{ value: "Current", label: "Current" }],
-      studentStatuses: ["currentlystudying", "dropout", "graduated"],
+      studentStatuses: ["currentlystudying", "dropout", "passout"],
       currentSession: "",
     },
     records: [],

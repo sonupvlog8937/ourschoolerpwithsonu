@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   Alert,
   Box,
-  Breadcrumbs,
   Button,
   Card,
   CardContent,
@@ -39,9 +38,18 @@ import {
   fetchStaffAttendance,
   markStaffAttendance,
 } from "../../../state/humanResourceSlice";
+import { fetchSchoolData } from "../../../state/schoolSlice";
 
 const PRIMARY = "#ea580c";
 const PRIMARY_HOVER = "#c2410c";
+
+const escapeHtml = (val) =>
+  String(val ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 
 const ATTENDANCE_STATUSES = [
   "Present",
@@ -107,6 +115,7 @@ export default function StaffAttendance() {
     success,
   } = useSelector((state) => state.humanResource);
   const authUser = useSelector((state) => state.auth?.user);
+  const schoolData = useSelector((state) => state.school?.data);
 
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [role, setRole] = useState("");
@@ -118,7 +127,10 @@ export default function StaffAttendance() {
 
   useEffect(() => {
     dispatch(fetchAddStaffOptions());
-  }, [dispatch]);
+    if (!schoolData) {
+      dispatch(fetchSchoolData());
+    }
+  }, [dispatch, schoolData]);
 
   const handleSearch = (e) => {
     if (e) e.preventDefault();
@@ -175,10 +187,18 @@ export default function StaffAttendance() {
       return;
     }
 
-    const schoolName = authUser?.school_name || authUser?.name || "SCHOOL";
-    const schoolAddress = authUser?.address || "";
-    const schoolEmail = authUser?.email || "";
-    const schoolPhone = authUser?.phone || authUser?.mobile || "";
+    const s = schoolData || authUser || {};
+    const schoolName = s.school_name || s.name || "SCHOOL";
+    const schoolAddress = String(s.address || "").trim();
+    const schoolEmail = s.email || "";
+    const schoolPhone = s.phone || s.officeNo || s.helpNo || s.mobile || "";
+    const schoolLogo = s.school_image || authUser?.image_url || "";
+    const contactLine = [
+      schoolPhone ? `Ph: ${escapeHtml(schoolPhone)}` : "",
+      schoolEmail ? `Email: ${escapeHtml(schoolEmail)}` : "",
+    ]
+      .filter(Boolean)
+      .join(" &nbsp;|&nbsp; ");
 
     const now = new Date();
     const generatedOn = `${formatDashDate(now)} ${String(now.getHours()).padStart(2, "0")}:${String(
@@ -190,13 +210,13 @@ export default function StaffAttendance() {
         (r, idx) => `
         <tr>
           <td>${idx + 1}</td>
-          <td>${r.username || "-"}</td>
-          <td>${r.name || "-"}</td>
-          <td>${r.designation || "-"}</td>
-          <td>${r.contactNumber || "-"}</td>
-          <td>${r.attendanceStatus || "-"}</td>
-          <td>${r.checkIn || "-"}</td>
-          <td>${r.checkOut || "-"}</td>
+          <td>${escapeHtml(r.username || "-")}</td>
+          <td>${escapeHtml(r.name || "-")}</td>
+          <td>${escapeHtml(r.designation || "-")}</td>
+          <td>${escapeHtml(r.contactNumber || "-")}</td>
+          <td>${escapeHtml(r.attendanceStatus || "-")}</td>
+          <td>${escapeHtml(r.checkIn || "-")}</td>
+          <td>${escapeHtml(r.checkOut || "-")}</td>
         </tr>
       `
       )
@@ -209,29 +229,48 @@ export default function StaffAttendance() {
           <title>Staff Daily Attendance Report</title>
           <style>
             @page { size: A4 portrait; margin: 12mm; }
+            * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
             body { font-family: Arial, sans-serif; color: #111827; margin: 0; padding: 12px; }
-            .school-header { text-align: center; border-bottom: 1.5px solid #4b5563; padding-bottom: 10px; margin-bottom: 14px; }
-            .school-header h2 { margin: 0; font-size: 18px; }
-            .school-header p { margin: 3px 0; font-size: 11.5px; color: #374151; }
-            .title { text-align: center; font-size: 14px; font-weight: 700; margin-bottom: 4px; }
-            .sub { text-align: center; font-size: 12px; font-weight: 600; margin-bottom: 14px; }
+            .school-header {
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              gap: 14px;
+              border-bottom: 2px solid #ea580c;
+              padding-bottom: 10px;
+              margin-bottom: 14px;
+            }
+            .school-logo {
+              width: 60px;
+              height: 60px;
+              object-fit: contain;
+              border-radius: 6px;
+              flex-shrink: 0;
+            }
+            .school-info { text-align: center; }
+            .school-header h2 { margin: 0; font-size: 19px; color: #ea580c; text-transform: uppercase; letter-spacing: 0.4px; }
+            .school-header p { margin: 3px 0 0; font-size: 11.5px; color: #374151; line-height: 1.4; }
+            .school-header .contact { font-size: 11px; color: #4b5563; font-weight: 600; margin-top: 3px; }
+            .title { text-align: center; font-size: 14px; font-weight: 700; margin-bottom: 4px; color: #0f172a; }
+            .sub { text-align: center; font-size: 12px; font-weight: 600; margin-bottom: 14px; color: #334155; }
             table { width: 100%; border-collapse: collapse; font-size: 11px; }
             th, td { border: 1px solid #e5e7eb; padding: 7px 8px; text-align: left; }
             th { background: #2b82d9; color: #fff; font-weight: 700; }
             tr:nth-child(even) td { background: #f8fafc; }
             .footer { margin-top: 18px; font-size: 11px; font-weight: 700; }
-            @media print { th { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
           </style>
         </head>
         <body>
           <div class="school-header">
-            <h2>${schoolName}</h2>
-            ${schoolAddress ? `<p>${schoolAddress}</p>` : ""}
-            ${schoolEmail ? `<p>Email: ${schoolEmail}</p>` : ""}
-            ${schoolPhone ? `<p>Ph: ${schoolPhone}</p>` : ""}
+            ${schoolLogo ? `<img class="school-logo" src="${escapeHtml(schoolLogo)}" alt="School Logo" />` : ""}
+            <div class="school-info">
+              <h2>${escapeHtml(schoolName)}</h2>
+              ${schoolAddress ? `<p>${escapeHtml(schoolAddress)}</p>` : ""}
+              ${contactLine ? `<p class="contact">${contactLine}</p>` : ""}
+            </div>
           </div>
           <div class="title">STAFF DAILY ATTENDANCE REPORT</div>
-          <div class="sub">Date: ${formatDashDate(date)}</div>
+          <div class="sub">Date: ${escapeHtml(formatDashDate(date))}</div>
           <table>
             <thead>
               <tr>
@@ -247,13 +286,13 @@ export default function StaffAttendance() {
             </thead>
             <tbody>${rowsHtml}</tbody>
           </table>
-          <div class="footer">Generated on: ${generatedOn}</div>
+          <div class="footer">Generated on: ${escapeHtml(generatedOn)}</div>
         </body>
       </html>
     `);
     win.document.close();
     win.focus();
-    setTimeout(() => win.print(), 300);
+    setTimeout(() => win.print(), 450);
   };
 
   const renderSortHeader = (label, key) => {
@@ -282,17 +321,6 @@ export default function StaffAttendance() {
 
   return (
     <Box sx={{ p: { xs: 1.5, md: 2.5 }, bgcolor: "#fff7ed", minHeight: "100%", ...PAGE_SX }}>
-      <Breadcrumbs sx={{ mb: 2, fontSize: 13 }}>
-        <MuiLink component={RouterLink} underline="hover" color="inherit" to="/school">
-          Home
-        </MuiLink>
-        <Typography color="inherit" fontSize={13}>
-          Human Resource
-        </Typography>
-        <Typography color="text.primary" fontSize={13}>
-          Staff Attendance
-        </Typography>
-      </Breadcrumbs>
 
       <Card sx={{ borderRadius: 0.5, boxShadow: "0 1px 4px rgba(0,0,0,0.08)" }}>
         <CardContent sx={{ p: { xs: 2, md: 3 } }}>

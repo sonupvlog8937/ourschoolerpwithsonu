@@ -5,10 +5,10 @@ import {
 import { CloudUpload, Delete, InsertDriveFile } from "@mui/icons-material";
 import {
   ExamFormDialog, ExamNotices, ExamPageShell, ExamStatCards, ExamTable, ExamToolbar,
-  FCustomRows, FSelect, FText, DeleteConfirmDialog, cellText, useExamResource,
+  FCustomRows, FSelect, FText, DeleteConfirmDialog, cellText, getCurrentAcademicSession, useExamResource,
 } from "./examShared";
 import { uploadExamQuestionFile } from "../../../state/examSlice";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 
 const RESOURCE = "questions";
 const STATUSES = ["Active", "Inactive"];
@@ -17,6 +17,11 @@ const DIFFICULTIES = ["Easy", "Medium", "Hard"];
 
 export default function Questions() {
   const { records, loading, saving, error, success, optionList, save, remove, refresh, dispatch } = useExamResource(RESOURCE);
+  const allMasterSettings = useSelector((state) => state.masterConfiguration?.allSettings);
+  const currentSession = getCurrentAcademicSession(
+    { sessions: optionList("sessions") || [] },
+    allMasterSettings
+  );
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({ status: "Active", questionType: "MCQ", difficulty: "", source: "Manual" });
@@ -38,7 +43,7 @@ export default function Questions() {
     return ["examName", "className", "subject", "questionType", "question", "marks", "status"].map((k) => cellText(r, k)).join(" ").toLowerCase().includes(search.trim().toLowerCase());
   }), [records, search, statusFilter]);
 
-  const openCreate = () => { setEditing(null); setForm({ status: "Active", questionType: "MCQ", source: "Manual", image: "", fileUrl: "" }); setPreview(null); setUploadError(""); setFormError(""); setOpen(true); };
+  const openCreate = () => { setEditing(null); setForm({ status: "Active", questionType: "MCQ", source: "Manual", image: "", fileUrl: "", session: currentSession }); setPreview(null); setUploadError(""); setFormError(""); setOpen(true); };
 
   const handleFile = async (e) => {
     const file = e.target.files?.[0];
@@ -61,7 +66,7 @@ export default function Questions() {
     setEditing(record);
     setForm({
       examName: record.examName, className: record.className, section: record.section,
-      subject: record.subject, session: record.session, questionType: record.questionType || "MCQ",
+      subject: record.subject, session: record.session || currentSession, questionType: record.questionType || "MCQ",
       question: record.question, options: record.options, correctAnswer: record.correctAnswer,
       marks: record.marks, difficulty: record.difficulty, source: record.source, status: record.status || "Active",
       image: record.image || "", fileUrl: record.fileUrl || "",

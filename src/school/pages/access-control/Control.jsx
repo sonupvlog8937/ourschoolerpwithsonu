@@ -70,6 +70,7 @@ import {
   seedRbacDefaults,
   updateRbacRole,
 } from "../../../state/rbacSlice";
+import { NAV_ITEMS } from "../../School";
 
 /* ------------------------------------------------------------------ */
 /* Design tokens                                                       */
@@ -133,6 +134,27 @@ const MODULE_COLORS = [
   "#d97706",
   "#4f46e5",
 ];
+
+const findSchoolNavGroup = (route) => {
+  const normalizedRoute = String(route || "").replace(/\/+$/, "");
+  return NAV_ITEMS.find((group) =>
+    (group.children || []).some((item) => String(item.link || "").replace(/\/+$/, "") === normalizedRoute)
+  );
+};
+
+const schoolModuleLabel = (mod) => {
+  const firstSubmodule = (mod.submodules || []).find((sub) => findSchoolNavGroup(sub.route));
+  return firstSubmodule ? findSchoolNavGroup(firstSubmodule.route)?.label : mod.label;
+};
+
+const schoolSubmoduleLabel = (sub) => {
+  const group = findSchoolNavGroup(sub.route);
+  if (!group) return sub.label;
+  const item = (group.children || []).find(
+    (child) => String(child.link || "").replace(/\/+$/, "") === String(sub.route || "").replace(/\/+$/, "")
+  );
+  return item?.label || sub.label;
+};
 
 const TAB_COLORS = ["#f26522", "#2563eb", "#059669", "#7c3aed", "#db2777"];
 
@@ -393,11 +415,12 @@ export default function Control() {
     if (!q) return catalog;
     return catalog
       .map((mod) => {
-        const modMatch = mod.label.toLowerCase().includes(q);
+        const exactModuleLabel = schoolModuleLabel(mod);
+        const modMatch = exactModuleLabel.toLowerCase().includes(q);
         const matchedSubs = (mod.submodules || []).filter(
           (sub) =>
             modMatch ||
-            sub.label.toLowerCase().includes(q) ||
+            schoolSubmoduleLabel(sub).toLowerCase().includes(q) ||
             sub.route.toLowerCase().includes(q)
         );
         if (matchedSubs.length === 0) return null;
@@ -914,7 +937,7 @@ export default function Control() {
                                 sx={{ p: 0.5, color: `${mc}99`, "&.Mui-checked, &.MuiCheckbox-indeterminate": { color: mc } }}
                               />
                               <Typography sx={{ fontWeight: 700, fontSize: 13, color: "#1e293b" }}>
-                                {mod.label}
+                                {schoolModuleLabel(mod)}
                               </Typography>
                             </Box>
                             <Chip
@@ -984,7 +1007,7 @@ export default function Control() {
                                     </TableCell>
                                     <TableCell sx={tdSx}>
                                       <Typography sx={{ fontSize: 12.5, fontWeight: 600, color: "#0f172a" }}>
-                                        {sub.label}
+                                        {schoolSubmoduleLabel(sub)}
                                       </Typography>
                                       <Typography sx={{ fontSize: 10.5, color: "#94a3b8" }}>
                                         {sub.route}
@@ -1360,7 +1383,7 @@ export default function Control() {
                             }}
                           >
                             <Box sx={{ px: 1.5, py: 1, bgcolor: `${mc}0f`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                              <Typography sx={{ fontWeight: 700, fontSize: 13, color: mc }}>{mod.label}</Typography>
+                              <Typography sx={{ fontWeight: 700, fontSize: 13, color: mc }}>{schoolModuleLabel(mod)}</Typography>
                               <Chip size="small" label={`${mod.grantedSubs.length} submodules`} sx={chipTone(mc)} />
                             </Box>
                             <Stack spacing={0.75} sx={{ p: 1.5 }}>
@@ -1378,7 +1401,7 @@ export default function Control() {
                                     "&:last-child": { borderBottom: "none", pb: 0 },
                                   }}
                                 >
-                                  <Typography sx={{ fontSize: 12, fontWeight: 600 }}>{sub.label}</Typography>
+                                  <Typography sx={{ fontSize: 12, fontWeight: 600 }}>{schoolSubmoduleLabel(sub)}</Typography>
                                   <Stack direction="row" flexWrap="wrap" gap={0.5}>
                                     {sub.grantedActions.map((a) => (
                                       <Chip

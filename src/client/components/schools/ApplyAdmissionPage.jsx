@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   Box,
   Container,
@@ -23,7 +23,7 @@ import {
   CheckCircle as CheckCircleIcon,
 } from '@mui/icons-material';
 import {
-  fetchSchoolDetails,
+  fetchAdmissionSchools,
   submitOnlineAdmission,
   clearMessages,
 } from '../../../state/publicSchoolSlice';
@@ -32,12 +32,20 @@ import CustomizedSnackbars from '../../../basic utility components/CustomizedSna
 const steps = ['Personal Information', 'Parent/Guardian Details', 'Review & Submit'];
 
 const ApplyAdmissionPage = () => {
-  const { id: schoolId } = useParams();
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  const { schoolDetails, applicationSubmitting, applicationSuccess, error } = useSelector(
-    (state) => state.publicSchool
+  const {
+    admissionSchools,
+    admissionSchoolsLoading,
+    admissionSchoolsError,
+    defaultAdmissionSchoolId,
+    applicationSubmitting,
+    applicationSuccess,
+    error,
+  } = useSelector((state) => state.publicSchool);
+  const defaultSchool = admissionSchools.find(
+    (school) => String(school._id) === defaultAdmissionSchoolId
   );
 
   const [activeStep, setActiveStep] = useState(0);
@@ -57,10 +65,8 @@ const ApplyAdmissionPage = () => {
   });
 
   useEffect(() => {
-    if (schoolId) {
-      dispatch(fetchSchoolDetails(schoolId));
-    }
-  }, [dispatch, schoolId]);
+    dispatch(fetchAdmissionSchools());
+  }, [dispatch]);
 
   useEffect(() => {
     if (error) {
@@ -75,12 +81,12 @@ const ApplyAdmissionPage = () => {
       navigate(`/application-success`, {
         state: {
           applicationData: formData,
-          schoolName: schoolDetails?.school_name || 'School',
+          schoolName: defaultSchool?.school_name || 'School',
         },
       });
       dispatch(clearMessages());
     }
-  }, [error, applicationSuccess, dispatch, navigate, formData, schoolDetails]);
+  }, [error, applicationSuccess, dispatch, navigate, formData, defaultSchool]);
 
   const handleChange = (field, value) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -110,6 +116,15 @@ const ApplyAdmissionPage = () => {
       return;
     }
 
+    if (!defaultAdmissionSchoolId) {
+      setSnackbar({
+        open: true,
+        message: 'No default school is available for online admission.',
+        severity: 'error',
+      });
+      return;
+    }
+
     // Validate guardian phone format (REQUIRED)
     if (!formData.guardianPhone || formData.guardianPhone.length !== 10) {
       setSnackbar({ 
@@ -131,13 +146,13 @@ const ApplyAdmissionPage = () => {
     }
 
     console.log('Submitting application:', {
-      schoolId,
+      schoolId: defaultAdmissionSchoolId,
       ...formData,
     });
 
     dispatch(
       submitOnlineAdmission({
-        schoolId,
+        schoolId: defaultAdmissionSchoolId,
         ...formData,
       })
     );
@@ -175,7 +190,7 @@ const ApplyAdmissionPage = () => {
     return true;
   };
 
-  if (!schoolDetails) {
+  if (admissionSchoolsLoading) {
     return (
       <Box
         sx={{
@@ -191,13 +206,23 @@ const ApplyAdmissionPage = () => {
     );
   }
 
+  if (admissionSchoolsError || !defaultSchool) {
+    return (
+      <Box sx={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: '#f5f5f5', p: 2 }}>
+        <Alert severity="error">
+          {admissionSchoolsError || 'American Public School is not available in the school database.'}
+        </Alert>
+      </Box>
+    );
+  }
+
   return (
     <Box sx={{ minHeight: '100vh', bgcolor: '#f5f5f5', py: 4 }}>
       <Container maxWidth="md">
         {/* Back Button */}
         <Button
           startIcon={<ArrowBackIcon />}
-          onClick={() => navigate(`/school/${schoolId}`)}
+          onClick={() => navigate(`/school/${defaultSchool._id}`)}
           sx={{
             mb: 3,
             color: '#6a1b9a',
@@ -216,7 +241,7 @@ const ApplyAdmissionPage = () => {
             Online Admission Application
           </Typography>
           <Typography variant="body1" sx={{ opacity: 0.9 }}>
-            {schoolDetails.school_name}
+            {defaultSchool.school_name}
           </Typography>
         </Paper>
 
@@ -241,6 +266,23 @@ const ApplyAdmissionPage = () => {
                   <Typography variant="h6" sx={{ fontWeight: 700, color: '#6a1b9a', mb: 2 }}>
                     Student Personal Information
                   </Typography>
+                </Grid>
+                <Grid item xs={12}>
+                  <TextField
+                    fullWidth
+                    required
+                    select
+                    disabled
+                    label="School Name"
+                    value={defaultAdmissionSchoolId}
+                    helperText="Online admission applications are submitted to this school"
+                  >
+                    {admissionSchools.map((school) => (
+                      <MenuItem key={school._id} value={school._id}>
+                        {school.school_name}
+                      </MenuItem>
+                    ))}
+                  </TextField>
                 </Grid>
                 <Grid item xs={12} sm={6}>
                   <TextField
@@ -386,6 +428,14 @@ const ApplyAdmissionPage = () => {
                   Please review all information carefully before submitting
                 </Alert>
                 <Grid container spacing={2}>
+                  <Grid item xs={12}>
+                    <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+                      School Name
+                    </Typography>
+                    <Typography variant="body1" sx={{ fontWeight: 600, mb: 2 }}>
+                      {defaultSchool.school_name}
+                    </Typography>
+                  </Grid>
                   <Grid item xs={12} sm={6}>
                     <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
                       Student Name

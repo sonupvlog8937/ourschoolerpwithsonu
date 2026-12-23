@@ -1,6 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import PropTypes from 'prop-types';
 import axios from 'axios';
+import { AuthContext } from '../../../context/AuthContext';
+import MyAttendanceView from './MyAttendanceView';
 import {
   Alert, Autocomplete, Box, Button, Checkbox, Chip, CircularProgress, FormControlLabel,
   IconButton, LinearProgress, Paper, Radio, Slide, Snackbar, Stack, Table, TableBody,
@@ -78,6 +80,7 @@ const esc = (v) => String(v ?? '')
 
 /* ───────────── Printable A4 Attendance PDF ───────────── */
 function exportAttendancePdf({ date, className, section, school, students, drafts, counts }) {
+  const schoolAddress = school?.schoolInfoAddress ?? school?.address ?? '';
   const badgeColor = (st) => {
     if (st === 'Present') return 'background:#dcfce7;color:#15803d;border:1px solid #86efac;';
     if (st === 'Absent') return 'background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;';
@@ -127,7 +130,7 @@ function exportAttendancePdf({ date, className, section, school, students, draft
 <body>
   <div class="hdr">
     <h1>${esc(school?.name || 'SCHOOL ATTENDANCE SHEET')}</h1>
-    ${school?.address ? `<p>${esc(school.address)}</p>` : ''}
+    ${schoolAddress ? `<p>${esc(schoolAddress)}</p>` : ''}
     ${school?.phone || school?.email ? `<p>${[school?.phone ? `Ph: ${school.phone}` : '', school?.email ? `Email: ${school.email}` : ''].filter(Boolean).join(' · ')}</p>` : ''}
   </div>
   <div class="meta">
@@ -208,7 +211,7 @@ CompactSelect.propTypes = {
   placeholder: PropTypes.string, accent: PropTypes.string,
 };
 
-export default function StudentAttendanceList() {
+function AdminStudentAttendanceList() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const dropdownOptions = useSelector((s) => s.studentAdmission?.dropdownOptions || {});
@@ -812,4 +815,13 @@ export default function StudentAttendanceList() {
       </Snackbar>
     </Box>
   );
+}
+
+export default function StudentAttendanceList() {
+  const { user } = useContext(AuthContext);
+  const roleUpper = String(user?.portalRole || user?.role || '').toUpperCase();
+  if (roleUpper === 'STUDENT' || roleUpper === 'PARENT') {
+    return <MyAttendanceView />;
+  }
+  return <AdminStudentAttendanceList />;
 }

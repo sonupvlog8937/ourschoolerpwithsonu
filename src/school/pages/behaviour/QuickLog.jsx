@@ -420,6 +420,9 @@ export default function QuickLog() {
                       setStudentSearch(value);
                     }
                   }}
+                  filterOptions={(options) =>
+                    studentSearch.trim() ? options : options.slice(0, 20)
+                  }
                   sx={fieldSx}
                   componentsProps={{ paper: { sx: { borderRadius: R, border: `1px solid ${C.line}` } } }}
                   getOptionLabel={(opt) =>
@@ -428,6 +431,7 @@ export default function QuickLog() {
                       : ""
                   }
                   isOptionEqualToValue={(opt, val) => opt._id === val?._id}
+                  noOptionsText={quickLogLoading ? "Searching..." : "No matching student found"}
                   renderOption={(props, option) => (
                     <Box component="li" {...props} key={option._id}>
                       <Box>
@@ -446,6 +450,11 @@ export default function QuickLog() {
                     <TextField
                       {...params}
                       placeholder="Search student by name, admission no, father name..."
+                      helperText={
+                        !studentSearch.trim() && (quickLogOptions?.totalStudents || students.length) > 20
+                          ? `Showing first 20 of ${quickLogOptions?.totalStudents || students.length} students — type name, admission no or father name to search`
+                          : undefined
+                      }
                       InputProps={{
                         ...params.InputProps,
                         endAdornment: (

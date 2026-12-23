@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
 import PropTypes from "prop-types";
+import AccountDateField from "./AccountDateField";
 import {
   Alert,
   Box,
-  Breadcrumbs,
   Button,
   Card,
   CardContent,
@@ -115,8 +115,6 @@ export default function AccountReportView({ resource, title, breadcrumbLabel, gr
 
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
-  const [startFocused, setStartFocused] = useState(false);
-  const [endFocused, setEndFocused] = useState(false);
   const [categoryId, setCategoryId] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("");
   const [groupByCategory, setGroupByCategory] = useState(false);
@@ -364,17 +362,6 @@ export default function AccountReportView({ resource, title, breadcrumbLabel, gr
     <ThemeProvider theme={accountUi}>
       <Box sx={{ p: { xs: 2, md: 3 }, background: "linear-gradient(135deg, #eef2ff, #fdf2f8 55%, #ecfeff)", minHeight: "calc(100vh - 64px)" }}>
         {/* Breadcrumb */}
-        <Breadcrumbs separator="/" aria-label="breadcrumb" sx={{ mb: 2, fontSize: 12, color: "text.secondary" }}>
-          <MuiLink component={RouterLink} underline="hover" color="inherit" to="/school/dashboard">
-            Home
-          </MuiLink>
-          <Typography color="text.secondary" fontSize={12}>
-            Accounts
-          </Typography>
-          <Typography color="text.primary" fontWeight={600} fontSize={12}>
-            {breadcrumbLabel}
-          </Typography>
-        </Breadcrumbs>
 
         {/* Main Card */}
         <Card elevation={0} sx={{ border: "1px solid #e0e7ff", borderRadius: 1, backgroundColor: "#fff" }}>
@@ -387,31 +374,11 @@ export default function AccountReportView({ resource, title, breadcrumbLabel, gr
             <Box component="form" onSubmit={handleSearch} sx={{ mb: 1.5 }}>
               <Stack direction="row" flexWrap="wrap" gap={1.75} alignItems="center">
                 <Stack direction="row" alignItems="center" spacing={0.75}>
-                  <TextField
-                    size="small"
-                    type={startFocused || startDate ? "date" : "text"}
-                    placeholder="Start date"
-                    value={startDate}
-                    onFocus={() => setStartFocused(true)}
-                    onBlur={() => setStartFocused(false)}
-                    onChange={(e) => setStartDate(e.target.value)}
-                    InputLabelProps={{ shrink: true }}
-                    sx={{ width: 150, "& .MuiOutlinedInput-root": { height: 36, fontSize: 12 } }}
-                  />
+                  <AccountDateField label="Start date" value={startDate} onChange={setStartDate} width={150} />
                   <Typography color="#9ca3af" fontSize={12}>
                     ~
                   </Typography>
-                  <TextField
-                    size="small"
-                    type={endFocused || endDate ? "date" : "text"}
-                    placeholder="End date"
-                    value={endDate}
-                    onFocus={() => setEndFocused(true)}
-                    onBlur={() => setEndFocused(false)}
-                    onChange={(e) => setEndDate(e.target.value)}
-                    InputLabelProps={{ shrink: true }}
-                    sx={{ width: 150, "& .MuiOutlinedInput-root": { height: 36, fontSize: 12 } }}
-                  />
+                  <AccountDateField label="End date" value={endDate} onChange={setEndDate} width={150} />
                 </Stack>
 
                 {/* Select Category (Dynamic from DB) */}

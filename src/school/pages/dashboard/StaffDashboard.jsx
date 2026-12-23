@@ -2,9 +2,11 @@ import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
   Box,
+  Chip,
   Grid,
   Card,
   CardContent,
+  Stack,
   Typography,
   Avatar,
   CircularProgress,
@@ -258,11 +260,50 @@ export default function StaffDashboard() {
                   fontWeight: 600,
                 }}
               >
-                {user?.role || "STAFF"} | {user?.designation || "TEACHING"}
+                {user?.role || "STAFF"}
               </Typography>
               <Typography sx={{ fontSize: "11px", opacity: 0.88, mt: 0.5 }}>
                 {user?.school_name || "WISDOM WORLD PUBLIC SCHOOL"}
               </Typography>
+              {user?.studentDetails ? (
+                <Stack direction="row" flexWrap="wrap" gap={0.75} sx={{ mt: 1 }}>
+                  {user.studentDetails.admissionNo ? (
+                    <Chip
+                      size="small"
+                      label={`Adm No: ${user.studentDetails.admissionNo}`}
+                      sx={{ height: 22, fontSize: "10.5px", fontWeight: 600, bgcolor: "rgba(255,255,255,0.22)", color: "#fff", borderRadius: R }}
+                    />
+                  ) : null}
+                  {user.studentDetails.className ? (
+                    <Chip
+                      size="small"
+                      label={`Class: ${user.studentDetails.className}`}
+                      sx={{ height: 22, fontSize: "10.5px", fontWeight: 600, bgcolor: "rgba(255,255,255,0.22)", color: "#fff", borderRadius: R }}
+                    />
+                  ) : null}
+                  {user.studentDetails.rollNumber ? (
+                    <Chip
+                      size="small"
+                      label={`Roll No: ${user.studentDetails.rollNumber}`}
+                      sx={{ height: 22, fontSize: "10.5px", fontWeight: 600, bgcolor: "rgba(255,255,255,0.22)", color: "#fff", borderRadius: R }}
+                    />
+                  ) : null}
+                  {user.studentDetails.fatherName ? (
+                    <Chip
+                      size="small"
+                      label={`Father: ${user.studentDetails.fatherName}`}
+                      sx={{ height: 22, fontSize: "10.5px", fontWeight: 600, bgcolor: "rgba(255,255,255,0.22)", color: "#fff", borderRadius: R }}
+                    />
+                  ) : null}
+                  {user.studentDetails.studentStatus ? (
+                    <Chip
+                      size="small"
+                      label={user.studentDetails.studentStatus}
+                      sx={{ height: 22, fontSize: "10.5px", fontWeight: 600, bgcolor: "rgba(255,255,255,0.22)", color: "#fff", borderRadius: R }}
+                    />
+                  ) : null}
+                </Stack>
+              ) : null}
             </Box>
           </Box>
         </CardContent>
@@ -420,9 +461,12 @@ export default function StaffDashboard() {
             delay="0.32s"
             renderItem={(notice) => (
               <>
+                {notice.type === "circular" && (
+                  <Typography sx={{ fontSize: "9.5px", fontWeight: 800, color: "#0d9488", mb: 0.2 }}>CIRCULAR</Typography>
+                )}
                 <Typography sx={itemTitleSx}>{notice.title}</Typography>
-                <Typography sx={{ fontSize: "11.5px", color: "#475569", mb: 0.3 }}>{notice.description}</Typography>
-                <Typography sx={{ fontSize: "10px", color: "#94a3b8" }}>{formatDate(notice.createdAt)}</Typography>
+                <Typography sx={{ fontSize: "11.5px", color: "#475569", mb: 0.3 }}>{notice.description || notice.message}</Typography>
+                <Typography sx={{ fontSize: "10px", color: "#94a3b8" }}>{formatDate(notice.createdAt || notice.date)}</Typography>
               </>
             )}
           />

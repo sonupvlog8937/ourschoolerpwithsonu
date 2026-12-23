@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useContext, useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import * as XLSX from "xlsx";
 import {
@@ -56,6 +56,8 @@ import {
 
 import { ThemeProvider } from "@mui/material/styles";
 import { activityTheme } from "./activityUi";
+import { APP_NAME, LOGO_URL } from "../../../branding";
+import { AuthContext } from "../../../context/AuthContext";
 const fmtDate = (d) => {
   if (!d) return "-";
   const dt = new Date(d);
@@ -70,6 +72,19 @@ const toDateInput = (d) => {
   const dt = new Date(d);
   if (Number.isNaN(dt.getTime())) return "";
   return dt.toISOString().slice(0, 10);
+};
+
+const escapeHtml = (value) =>
+  String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+const printDetailRow = (label, value) => {
+  const text = typeof value === "boolean" ? (value ? "Yes" : "No") : Array.isArray(value) ? value.join(", ") : value;
+  return `<div class="detail-row"><span class="label">${escapeHtml(label)}</span><span class="colon">:</span><span class="value">${escapeHtml(text ?? "")}</span></div>`;
 };
 
 const EMPTY_V1 = {
@@ -140,10 +155,22 @@ const EMPTY_V2 = {
 
 function StudentRegistration() {
   const dispatch = useDispatch();
+  const { user } = useContext(AuthContext);
   const { studentRegistrations = [], stats, loading, submitLoading, error, successMsg } =
     useSelector(selectStudentRegistrationState);
+  const schoolData = useSelector((state) => state.school?.data || state.school?.schoolData || {});
+  const schoolInfo = useSelector((state) => state.masterConfiguration?.allSettings?.schoolInfo || {});
+  const schoolName = schoolData.school_name || schoolData.name || schoolInfo.school_name || user?.school_name || APP_NAME;
+  const schoolAddress = schoolData.address || schoolData.school_address || schoolInfo.address || user?.address || user?.schoolAddress || "";
+  const schoolPhone = schoolData.phone || schoolInfo.phone || user?.phone || user?.mobile || "";
+  const schoolEmail = schoolData.email || schoolInfo.email || user?.email || "";
+  const schoolLogo = schoolData.school_image || schoolInfo.school_image || schoolInfo.logo || user?.image_url || LOGO_URL;
 
-  const classes = Array.isArray(stats?.classes) ? stats.classes : [];
+  const classes = Array.isArray(stats?.classes)
+    ? stats.classes
+        .map((item) => (typeof item === "string" ? item : item?.class_text || item?.classText || item?.name))
+        .filter(Boolean)
+    : [];
   const genders = Array.isArray(stats?.genders) ? stats.genders : [];
   const sessions = Array.isArray(stats?.sessions) ? stats.sessions : [];
   const religions = Array.isArray(stats?.religions) ? stats.religions : [];
@@ -151,6 +178,7 @@ function StudentRegistration() {
 
   const [mode, setMode] = useState("list"); // "list" | "v1" | "v2"
   const [editing, setEditing] = useState(null);
+  const [viewRecord, setViewRecord] = useState(null);
   const [v1, setV1] = useState(EMPTY_V1);
   const [v2, setV2] = useState(EMPTY_V2);
   const [files, setFiles] = useState({
@@ -178,6 +206,58 @@ function StudentRegistration() {
   const [messageText, setMessageText] = useState("");
   const [sendingMsg, setSendingMsg] = useState(false);
   const [toast, setToast] = useState({ open: false, severity: "success", text: "" });
+
+  const registrationViewFields = viewRecord
+    ? [
+        ["Student Name", viewRecord.childName],
+        ["Registration No.", viewRecord.registrationNo],
+        ["Status", viewRecord.status],
+        ["Session", viewRecord.session],
+        ["Class", viewRecord.currentClass],
+        ["Section", viewRecord.section],
+        ["Gender", viewRecord.gender],
+        ["Date of Birth", viewRecord.dob ? fmtDate(viewRecord.dob) : ""],
+        ["Father Name", viewRecord.fatherName],
+        ["Father Qualification", viewRecord.parentsInfo?.fatherQualification],
+        ["Father Occupation", viewRecord.parentsInfo?.fatherOccupation],
+        ["Father Contact", viewRecord.parentsInfo?.fatherContact],
+        ["Father Email", viewRecord.parentsInfo?.fatherEmail],
+        ["Mother Name", viewRecord.motherName],
+        ["Mother Qualification", viewRecord.parentsInfo?.motherQualification],
+        ["Mother Occupation", viewRecord.parentsInfo?.motherOccupation],
+        ["Mother Contact", viewRecord.parentsInfo?.motherContact],
+        ["Mother Email", viewRecord.parentsInfo?.motherEmail],
+        ["Mobile No.", viewRecord.mobile],
+        ["Nationality", viewRecord.nationality],
+        ["Blood Group", viewRecord.bloodGroup],
+        ["Caste", viewRecord.caste],
+        ["Religion", viewRecord.religion],
+        ["Aadhaar No.", viewRecord.aadharNo],
+        ["Languages Spoken", viewRecord.languagesSpoken],
+        ["Address", viewRecord.address],
+        ["City", viewRecord.city],
+        ["PIN Code", viewRecord.pinCode],
+        ["Present School", viewRecord.presentSchool],
+        ["Last Class Attended", viewRecord.lastClassAttended],
+        ["Special Needs", viewRecord.specialNeeds],
+        ["Medical History", viewRecord.medicalHistory],
+        ["About Child", viewRecord.aboutChild],
+        ["Registration Fee", viewRecord.registrationFee],
+        ["Fee Date", viewRecord.feeDate ? fmtDate(viewRecord.feeDate) : ""],
+        ["Guardian Name", viewRecord.guardianInfo?.guardianName],
+        ["Guardian Relation", viewRecord.guardianInfo?.guardianRelation],
+        ["Guardian Mobile", viewRecord.guardianInfo?.guardianMobile],
+        ["Guardian Email", viewRecord.guardianInfo?.guardianEmail],
+        ["Van Facility", viewRecord.vanFacility],
+        ["Meal Preference", viewRecord.mealPreference],
+        ["School Shift", viewRecord.schoolShift],
+        ["Current Phone Contact Type", viewRecord.emergencyInfo?.commPhoneType],
+        ["Current Phone", viewRecord.emergencyInfo?.commPhone],
+        ["WhatsApp Contact", viewRecord.emergencyInfo?.commWhatsapp],
+        ["Emergency Contact", viewRecord.emergencyInfo?.emergencyContact],
+        ["Emergency Relation", viewRecord.emergencyInfo?.emergencyRelation],
+      ].filter(([, value]) => value !== undefined && value !== null && value !== "")
+    : [];
 
   const load = useCallback(() => {
     dispatch(
@@ -216,6 +296,7 @@ function StudentRegistration() {
   }, [error, dispatch]);
 
   const openV1 = () => {
+    setViewRecord(null);
     setEditing(null);
     setV1(EMPTY_V1);
     setFiles({ photo: null, birthCertificate: null, familyPhoto: null, vaccinationCard: null, adoptionCertificate: null });
@@ -223,12 +304,15 @@ function StudentRegistration() {
   };
 
   const openV2 = () => {
+    setViewRecord(null);
     setEditing(null);
     setV2({ ...EMPTY_V2, session: sessions[0] || "" });
     setMode("v2");
+    if (!classes.length) load();
   };
 
   const openEdit = (row) => {
+    setViewRecord(null);
     setEditing(row);
     const pi = row.parentsInfo || {};
     const gi = row.guardianInfo || {};
@@ -284,6 +368,12 @@ function StudentRegistration() {
       schoolShift: row.schoolShift || "",
     });
     setMode("v1");
+  };
+
+  const openView = (row) => {
+    setEditing(null);
+    setViewRecord(row);
+    setMode("view");
   };
 
   const handleSubmitV1 = async (e) => {
@@ -444,7 +534,129 @@ function StudentRegistration() {
     XLSX.writeFile(wb, "student-registrations.xlsx");
   };
 
-  const handlePrint = () => window.print();
+  const handlePrint = () => {
+    const records = studentRegistrations.filter((row) => selectedIds.includes(row._id));
+    if (!records.length) return;
+
+    const printWindow = window.open("", "_blank", "width=1000,height=800");
+    if (!printWindow) {
+      setToast({ open: true, severity: "error", text: "Allow pop-ups to print student details." });
+      return;
+    }
+
+    const affiliationNumber =
+      schoolData.affiliationNumber || schoolData.affiliation_no || schoolInfo.affiliationNumber || schoolInfo.affiliation_no;
+    const schoolMeta = [
+      schoolAddress,
+      affiliationNumber && `Affiliation No.: ${affiliationNumber}`,
+      schoolEmail && `Email: ${schoolEmail}`,
+      schoolPhone && `Phone: ${schoolPhone}`,
+    ].filter(Boolean).map(escapeHtml).join('<span class="meta-separator"> · </span>');
+
+    const pages = records.map((row) => {
+      const parents = row.parentsInfo || {};
+      const guardian = row.guardianInfo || {};
+      const emergency = row.emergencyInfo || {};
+      const fee = Number(row.registrationFee);
+      const feeLabel = Number.isFinite(fee) ? `₹${fee.toLocaleString("en-IN")}` : "";
+      const leftDetails = [
+        ["Session", row.session],
+        ["Student's Name", row.childName],
+        ["Date of Birth", row.dob ? fmtDate(row.dob) : ""],
+        ["Aadhaar No.", row.aadharNo],
+        ["Class", row.currentClass],
+        ["Section", row.section],
+        ["Registration No.", row.registrationNo],
+        ["Registration Date", row.createdAt ? fmtDate(row.createdAt) : ""],
+        ["Status", row.status],
+        ["Mobile No.", row.mobile],
+        ["WhatsApp No.", emergency.commWhatsapp],
+        ["Father's Name", row.fatherName],
+        ["Father's Contact", parents.fatherContact || row.mobile],
+        ["Guardian's Name", guardian.guardianName],
+        ["Guardian Relationship", guardian.guardianRelation],
+        ["Current Address", row.address],
+        ["City / PIN Code", [row.city, row.pinCode].filter(Boolean).join(" / ")],
+        ["Present School", row.presentSchool],
+        ["Additional Information", row.aboutChild],
+      ];
+      const rightDetails = [
+        ["Gender", row.gender],
+        ["Religion", row.religion],
+        ["Caste", row.caste],
+        ["Blood Group", row.bloodGroup],
+        ["Nationality", row.nationality],
+        ["Mother's Name", row.motherName],
+        ["Mother's Contact", parents.motherContact],
+        ["Father's Email", parents.fatherEmail],
+        ["Mother's Email", parents.motherEmail],
+        ["Guardian's Mobile", guardian.guardianMobile],
+        ["Guardian's Email", guardian.guardianEmail],
+        ["Registration Fee", feeLabel],
+        ["Fee Date", row.feeDate ? fmtDate(row.feeDate) : ""],
+        ["Last Class Attended", row.lastClassAttended],
+        ["Transport Facility", row.vanFacility],
+        ["Meal Preference", row.mealPreference],
+        ["School Shift", row.schoolShift],
+        ["Special Needs", row.specialNeeds],
+        ["Medical History", row.medicalHistory],
+      ];
+
+      return `
+        <article class="sheet">
+          <header class="school-header">
+            <img class="school-logo" src="${escapeHtml(schoolLogo)}" alt="School logo" />
+            <div class="school-copy">
+              <h1>${escapeHtml(String(schoolName).toUpperCase())}</h1>
+              <div class="school-meta">${schoolMeta}</div>
+            </div>
+            <div class="header-spacer"></div>
+          </header>
+          <div class="color-rule"></div>
+          <div class="title">Student Registration Details</div>
+          <div class="details-grid">
+            <div class="details-column">${leftDetails.map(([label, value]) => printDetailRow(label, value)).join("")}</div>
+            <div class="details-column">${rightDetails.map(([label, value]) => printDetailRow(label, value)).join("")}</div>
+          </div>
+          <div class="signature-row">
+            <span>Parent's Signature</span>
+            <span>Student's Signature</span>
+            <span>Authorized Signature<br />(with Seal)</span>
+          </div>
+          <div class="footer">${escapeHtml(APP_NAME)} · Printed on ${escapeHtml(fmtDate(new Date()))}</div>
+        </article>`;
+    }).join("");
+
+    printWindow.document.open();
+    printWindow.document.write(`<!doctype html>
+      <html><head><meta charset="utf-8" /><title>Student Registration Details</title>
+      <style>
+        *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+        body{margin:0;padding:16px;background:#e5e7eb;color:#111827;font:12px "Segoe UI","Helvetica Neue",Arial,sans-serif}
+        .sheet{display:flex;flex-direction:column;max-width:820px;min-height:277mm;margin:0 auto 16px;padding:24px;background:#fff;break-after:page;page-break-after:always}
+        .sheet:last-child{break-after:auto;page-break-after:auto}
+        .school-header{display:grid;grid-template-columns:62px 1fr 62px;align-items:center;gap:10px;text-align:center}
+        .school-logo{width:54px;height:54px;object-fit:contain}
+        .school-copy h1{margin:0;color:#142d57;font:700 22px/1.25 Georgia,"Times New Roman",serif;letter-spacing:.55px}
+        .school-meta{margin-top:5px;color:#334155;font-size:9.5px;line-height:1.6;letter-spacing:.1px}
+        .meta-separator{padding:0 4px;color:#64748b}
+        .color-rule{height:2px;margin:10px 0 0;background:#315c91}
+        .title{margin:8px 0 12px;color:#142d57;text-align:center;font-size:14px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase}
+        .details-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+        .details-column{min-width:0}
+        .detail-row{display:grid;grid-template-columns:minmax(105px,39%) 12px minmax(0,1fr);align-items:start;gap:4px;padding:5px 0;border-bottom:1px solid #edf1f5;line-height:1.4;break-inside:avoid}
+        .detail-row .label{color:#334155;font-size:10.5px;font-weight:700;letter-spacing:.1px}
+        .detail-row .colon{color:#334155;text-align:center}
+        .detail-row .value{color:#1e293b;font-size:11px;font-weight:500;letter-spacing:.05px;overflow-wrap:anywhere;white-space:pre-wrap}
+        .signature-row{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:auto;padding-top:45px;text-align:center}
+        .signature-row span{padding-top:7px;border-top:1px solid #475569;color:#334155;font-size:10.5px;font-weight:600;line-height:1.4}
+        .footer{margin-top:15px;color:#64748b;text-align:center;font-size:8.5px;letter-spacing:.15px}
+        @page{size:A4 portrait;margin:10mm}
+        @media print{body{padding:0;background:#fff}.sheet{width:100%;max-width:none;height:277mm;min-height:277mm;margin:0;padding:0}}
+        @media screen and (max-width:650px){body{padding:8px}.sheet{min-height:0;padding:16px}.school-header{grid-template-columns:48px 1fr 48px}.school-logo{width:42px;height:42px}.school-copy h1{font-size:16px}.details-grid{grid-template-columns:1fr;gap:0}.signature-row{padding-top:35px}}
+      </style></head><body>${pages}<script>window.addEventListener("load",function(){window.focus();window.print();});</script></body></html>`);
+    printWindow.document.close();
+  };
 
   const allSelected = studentRegistrations.length > 0 && selectedIds.length === studentRegistrations.length;
   const someSelected = selectedIds.length > 0 && selectedIds.length < studentRegistrations.length;
@@ -465,6 +677,55 @@ function StudentRegistration() {
         background: "linear-gradient(135deg, #f8fafc 0%, #eef2ff 50%, #fdf2f8 100%)",
       }}
     >
+      {mode === "view" && viewRecord && (
+        <Paper
+          elevation={0}
+          sx={{
+            p: { xs: 2, md: 3.5 },
+            borderRadius: "4px",
+            border: "1px solid #e2e8f0",
+            boxShadow: "0 10px 30px rgba(15, 23, 42, 0.06)",
+            background: "#ffffff",
+          }}
+        >
+          <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 1.5, mb: 3 }}>
+            <Typography variant="h6" sx={{ fontWeight: 800, color: "#4f46e5" }}>
+              VIEW STUDENT REGISTRATION
+            </Typography>
+            <Button
+              variant="outlined"
+              startIcon={<ArrowBackIcon />}
+              onClick={() => {
+                setViewRecord(null);
+                setMode("list");
+              }}
+              sx={{ borderRadius: "4px", textTransform: "none", fontWeight: 700 }}
+            >
+              Back to List
+            </Button>
+          </Box>
+          <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2 }}>
+            {registrationViewFields.map(([label, value]) => (
+              <TextField
+                key={label}
+                fullWidth
+                size="small"
+                label={label}
+                disabled
+                value={
+                  typeof value === "boolean"
+                    ? value ? "Yes" : "No"
+                    : Array.isArray(value) ? value.join(", ") : String(value)
+                }
+                multiline={String(value).length > 80}
+                minRows={String(value).length > 80 ? 2 : undefined}
+                InputProps={{ readOnly: true }}
+              />
+            ))}
+          </Box>
+        </Paper>
+      )}
+
       {mode === "v1" && (
         <Paper
           elevation={0}
@@ -822,8 +1083,12 @@ function StudentRegistration() {
               <Typography variant="body2" sx={{ fontWeight: 700, mb: 0.5 }}><span style={{ color: "#ef4444" }}>* </span>Select Class</Typography>
               <FormControl fullWidth size="small">
                 <Select displayEmpty value={v2.currentClass} onChange={(e) => setV2({ ...v2, currentClass: e.target.value })}>
-                  <MenuItem value="" disabled>Class</MenuItem>
-                  {classes.map((c) => <MenuItem key={c} value={c}>{c}</MenuItem>)}
+                  <MenuItem value="" disabled>Select Class</MenuItem>
+                  {classes.length ? (
+                    classes.map((className) => <MenuItem key={className} value={className}>{className}</MenuItem>)
+                  ) : (
+                    <MenuItem value="" disabled>No classes configured</MenuItem>
+                  )}
                 </Select>
               </FormControl>
             </Box>
@@ -986,7 +1251,7 @@ function StudentRegistration() {
               <Button variant="contained" startIcon={<SendIcon />} disabled={!selectedIds.length || !messageText.trim() || sendingMsg} onClick={handleSendMessage} sx={{ borderRadius: "4px", textTransform: "none", fontWeight: 700 }}>
                 {sendingMsg ? "Sending..." : `Send Message${selectedIds.length ? ` (${selectedIds.length})` : ""}`}
               </Button>
-              <Button variant="outlined" startIcon={<PrintIcon />} disabled={!studentRegistrations.length} onClick={handlePrint} sx={{ borderRadius: "4px", textTransform: "none", fontWeight: 700 }}>
+              <Button variant="outlined" startIcon={<PrintIcon />} disabled={!selectedIds.length} onClick={handlePrint} sx={{ borderRadius: "4px", textTransform: "none", fontWeight: 700 }}>
                 Print
               </Button>
               <Button variant="outlined" startIcon={<FileDownloadIcon />} disabled={!studentRegistrations.length} onClick={handleExportExcel} sx={{ borderRadius: "4px", textTransform: "none", fontWeight: 700, borderColor: "#10b981", color: "#059669" }}>
@@ -1070,7 +1335,25 @@ function StudentRegistration() {
                           <Checkbox size="small" checked={checked} onChange={() => setSelectedIds((prev) => (prev.includes(row._id) ? prev.filter((id) => id !== row._id) : [...prev, row._id]))} />
                         </TableCell>
                         <TableCell sx={{ fontWeight: 700, color: "#64748b" }}>{idx + 1}</TableCell>
-                        <TableCell sx={{ fontWeight: 700, color: "#0f172a" }}>{row.childName}</TableCell>
+                        <TableCell>
+                          <Typography
+                            component="button"
+                            type="button"
+                            onClick={() => openView(row)}
+                            sx={{
+                              border: 0,
+                              p: 0,
+                              background: "transparent",
+                              textAlign: "left",
+                              fontWeight: 700,
+                              color: "#0f172a",
+                              cursor: "pointer",
+                              "&:hover": { color: "#4f46e5", textDecoration: "underline" },
+                            }}
+                          >
+                            {row.childName}
+                          </Typography>
+                        </TableCell>
                         <TableCell sx={{ fontWeight: 600, color: "#4f46e5" }}>{row.currentClass || "-"}</TableCell>
                         <TableCell>{row.fatherName || "-"}</TableCell>
                         <TableCell>{row.motherName || "-"}</TableCell>

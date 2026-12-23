@@ -16,6 +16,7 @@ import {
 } from "@mui/icons-material";
 import ExamFx from "./examFx";
 import { EXAM_HUBS, getExamHub } from "./examHubs";
+import { getCurrentAcademicSession } from "./examShared";
 import { getTheme } from "../masterconfiguration/configThemes";
 import { createExam, fetchExam, fetchExamOptions, fetchExamSummary } from "../../../state/examSlice";
 
@@ -225,6 +226,7 @@ export function ExamHub() {
 
   const summary = useSelector((s) => s.exam.summary || {});
   const options = useSelector((s) => s.exam.options || {});
+  const allMasterSettings = useSelector((s) => s.masterConfiguration?.allSettings);
   const termsList = useSelector((s) => s.exam.byResource?.terms || []);
   const systemsList = useSelector((s) => s.exam.byResource?.system || []);
   const schedulesList = useSelector((s) => s.exam.byResource?.schedule || []);
@@ -277,7 +279,7 @@ export function ExamHub() {
   const openQuickAdd = (kind, e) => {
     if (e) e.stopPropagation();
     setQuickError("");
-    const defaultSession = options?.sessions?.[0]?.value || "";
+    const defaultSession = getCurrentAcademicSession(options, allMasterSettings);
     if (kind === "terms") {
       setQuickForm({ name: "", session: defaultSession, order: (termsList.length || 0) + 1, startDate: "", endDate: "", status: "Active" });
     } else if (kind === "type") {

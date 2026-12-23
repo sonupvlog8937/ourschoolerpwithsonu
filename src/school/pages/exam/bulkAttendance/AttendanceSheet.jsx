@@ -1,5 +1,6 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PropTypes from "prop-types";
+import { useSelector } from "react-redux";
 import * as XLSX from "xlsx";
 import {
   Alert, Box, Button, Checkbox, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle,
@@ -16,6 +17,7 @@ import {
   C, R, FONT, TONE, btnSx, cardSx, escapeHtml, evaluateRow, fieldSx, fmtDate, fmtDateTime,
   headCellSx, isBlank, round1, termsForSession, toneFor,
 } from "./shared";
+import { getCurrentAcademicSession } from "../examShared";
 
 const THRESHOLD_KEY = "exam.bulkAttendance.threshold";
 const VIEWS = [
@@ -174,14 +176,16 @@ export default function AttendanceSheet({ theme, optionList, notify, canLock, op
   const tableRef = useRef(null);
 
   const sessions = optionList("sessions");
+  const allMasterSettings = useSelector((state) => state.masterConfiguration?.allSettings);
+  const currentSession = getCurrentAcademicSession({ sessions }, allMasterSettings);
   const classes = optionList("classes");
   const sections = optionList("sections");
   const terms = useMemo(() => termsForSession(optionList("terms"), filters.session), [optionList, filters.session]);
 
   useEffect(() => { localStorage.setItem(THRESHOLD_KEY, String(threshold)); }, [threshold]);
   useEffect(() => {
-    if (!filters.session && sessions.length) setFilters((p) => ({ ...p, session: sessions[0].value }));
-  }, [sessions, filters.session]);
+    if (!filters.session && currentSession) setFilters((p) => ({ ...p, session: currentSession }));
+  }, [currentSession, filters.session]);
 
   const locked = Boolean(sheet?.record?.locked);
   const totalNum = isBlank(totalWorkingDays) ? null : Number(totalWorkingDays);

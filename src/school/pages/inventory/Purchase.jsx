@@ -3,7 +3,6 @@ import {
   Alert,
   Autocomplete,
   Box,
-  Breadcrumbs,
   Button,
   Card,
   CardContent,
@@ -54,8 +53,8 @@ import {
   updatePurchaseStatus,
 } from "../../../state/inventorySlice";
 
-const PRIMARY_ORANGE = "#f05a28";
-const PRIMARY_ORANGE_HOVER = "#d94b1c";
+const PRIMARY_ORANGE = "#2563eb";
+const PRIMARY_ORANGE_HOVER = "#1d4ed8";
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
@@ -97,22 +96,26 @@ const PAGE_SX = {
   "& .MuiSelect-select": { fontSize: 12 },
   "& .MuiFormHelperText-root": { fontSize: 11, marginLeft: "2px" },
   "& .MuiButton-root": { borderRadius: "3px", transition: "all .16s ease" },
-  "& .MuiButton-contained:not(.Mui-disabled):hover": { boxShadow: "0 3px 8px rgba(0,0,0,.18)", transform: "translateY(-1px)" },
+  "& .MuiButton-contained:not(.Mui-disabled)": { backgroundImage: "linear-gradient(135deg, #2563eb 0%, #7c3aed 100%)", color: "#fff", boxShadow: "0 2px 6px rgba(15,23,42,.14)" },
+  "& .MuiButton-contained:not(.Mui-disabled):hover": { backgroundImage: "linear-gradient(135deg, #1d4ed8 0%, #6d28d9 100%)", boxShadow: "0 4px 12px rgba(15,23,42,.22)", transform: "translateY(-1px)" },
   "& .MuiButton-outlined:hover": { boxShadow: "0 1px 4px rgba(0,0,0,.08)" },
   "& .MuiIconButton-root": { transition: "all .16s ease" },
   "& .MuiTableContainer-root": { borderRadius: "3px", borderColor: "#dbe0f0", boxShadow: "0 1px 2px rgba(15,23,42,.04)" },
-  "& .MuiTableHead-root .MuiTableRow-root": { background: "linear-gradient(90deg, #eef2ff 0%, #ecfeff 100%)" },
+  "& .MuiTableHead-root .MuiTableRow-root": { background: "linear-gradient(90deg, #2563eb 0%, #7c3aed 100%) !important" },
   "& .MuiTableHead-root .MuiTableCell-root": {
-    backgroundColor: "transparent",
-    color: "#312e81",
+    backgroundColor: "transparent !important",
+    color: "#ffffff !important",
     fontSize: 11.5,
-    fontWeight: 600,
-    borderBottom: "2px solid #c7d2fe",
+    fontWeight: 700,
+    borderBottom: "none",
     whiteSpace: "nowrap",
   },
+  "& .MuiTableHead-root .MuiTableCell-root svg": { color: "#ffffff !important" },
+  "& .MuiTableHead-root .MuiCheckbox-root": { color: "#ffffff !important" },
   "& .MuiTableBody-root .MuiTableCell-root": { fontSize: 12, borderBottom: "1px solid #eef0f6" },
   "& .MuiTableBody-root .MuiTableRow-root": { transition: "background-color .15s ease" },
-  "& .MuiTableBody-root .MuiTableRow-hover:hover": { backgroundColor: "#f1f5ff" },
+  "& .MuiTableBody-root .MuiTableRow-root:nth-of-type(even)": { backgroundColor: "#eff6ff" },
+  "& .MuiTableBody-root .MuiTableRow-hover:hover": { backgroundColor: "#eff6ff", filter: "brightness(0.98)" },
   "& .MuiDivider-root": { borderColor: "#e2e8f0" },
   "& .MuiChip-root": { borderRadius: "3px", fontSize: 11 },
   "& .MuiPaginationItem-root": { borderRadius: "3px", fontSize: 11.5, transition: "all .15s ease" },
@@ -124,7 +127,7 @@ const PAGE_SX = {
   "& .MuiDialogTitle-root": { fontSize: 14, fontWeight: 600, color: "#1e1b4b" },
   "& .MuiDialogActions-root": { backgroundColor: "#f8fafc", borderTop: "1px solid #e2e8f0" },
 };
-const PAPER_SX = { ...PAGE_SX, borderRadius: "4px", borderTop: "3px solid #f05a28" };
+const PAPER_SX = { ...PAGE_SX, borderRadius: "4px", borderTop: "3px solid #2563eb" };
 
 export default function Purchase() {
   const dispatch = useDispatch();
@@ -371,19 +374,7 @@ export default function Purchase() {
   const items = purchaseOptions?.items || [];
 
   return (
-    <Box sx={{ p: { xs: 2, md: 3 }, backgroundColor: "#eef1f8", minHeight: "calc(100vh - 64px)", ...PAGE_SX }}>
-      {/* Breadcrumb */}
-      <Breadcrumbs separator="/" aria-label="breadcrumb" sx={{ mb: 2, fontSize: 12, color: "text.secondary" }}>
-        <MuiLink component={RouterLink} underline="hover" color="inherit" to="/school/dashboard">
-          Home
-        </MuiLink>
-        <Typography color="text.secondary" fontSize={12}>
-          Inventory
-        </Typography>
-        <Typography color="text.primary" fontWeight={600} fontSize={12}>
-          Purchase
-        </Typography>
-      </Breadcrumbs>
+    <Box sx={{ p: { xs: 2, md: 3 }, background: "linear-gradient(135deg, #eff6ff 0%, #eef2ff 55%, #f5f3ff 100%)", minHeight: "calc(100vh - 64px)", ...PAGE_SX }}>
 
       {viewMode === "form" ? (
         /* ADD ITEM RECEIVE FORM */
@@ -445,6 +436,12 @@ export default function Purchase() {
                     type="date"
                     value={form.date}
                     onChange={(e) => setForm((prev) => ({ ...prev, date: e.target.value }))}
+                    inputProps={{
+                      onClick: (e) => {
+                        try { e.currentTarget.showPicker?.(); } catch {}
+                      },
+                      style: { cursor: "pointer" },
+                    }}
                   />
                 </Box>
 
@@ -747,28 +744,37 @@ export default function Purchase() {
               <Stack direction="row" flexWrap="wrap" gap={1.5} alignItems="center">
                 <TextField
                   size="small"
-                  type={startFocused || startDate ? "date" : "text"}
-                  placeholder="Start date"
+                  type="date"
+                  label="Start Date"
                   value={startDate}
-                  onFocus={() => setStartFocused(true)}
-                  onBlur={() => setStartFocused(false)}
                   onChange={(e) => setStartDate(e.target.value)}
                   InputLabelProps={{ shrink: true }}
-                  sx={{ width: 150, "& .MuiOutlinedInput-root": { height: 34, fontSize: 12 } }}
+                  inputProps={{
+                    onClick: (e) => {
+                      try { e.currentTarget.showPicker?.(); } catch {}
+                    },
+                    style: { cursor: "pointer" },
+                  }}
+                  sx={{ width: 165, "& .MuiOutlinedInput-root": { height: 36, fontSize: 12, cursor: "pointer" } }}
                 />
                 <Typography color="#9ca3af" fontSize={12}>
                   ~
                 </Typography>
                 <TextField
                   size="small"
-                  type={endFocused || endDate ? "date" : "text"}
-                  placeholder="End date"
+                  type="date"
+                  label="End Date"
                   value={endDate}
-                  onFocus={() => setEndFocused(true)}
-                  onBlur={() => setEndFocused(false)}
                   onChange={(e) => setEndDate(e.target.value)}
                   InputLabelProps={{ shrink: true }}
-                  sx={{ width: 150, "& .MuiOutlinedInput-root": { height: 34, fontSize: 12 } }}
+                  inputProps={{
+                    min: startDate || undefined,
+                    onClick: (e) => {
+                      try { e.currentTarget.showPicker?.(); } catch {}
+                    },
+                    style: { cursor: "pointer" },
+                  }}
+                  sx={{ width: 165, "& .MuiOutlinedInput-root": { height: 36, fontSize: 12, cursor: "pointer" } }}
                 />
                 <Button
                   type="submit"

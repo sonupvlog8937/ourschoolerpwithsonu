@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
-  Alert, Box, Breadcrumbs, Button, Card, Chip, CircularProgress, InputAdornment,
+  Alert, Box, Button, Card, Chip, CircularProgress, InputAdornment,
   Link as MuiLink, MenuItem, Snackbar, Stack, Table, TableBody, TableCell, TableContainer,
   TableHead, TableRow, TextField, Typography,
 } from "@mui/material";
@@ -149,12 +149,6 @@ export default function Transactions() {
   return (
     <ThemeProvider theme={ui}>
       <Box sx={{ p: { xs: 1.5, md: 2.5 }, minHeight: "calc(100vh - 64px)", background: "linear-gradient(135deg, #eef2ff, #fdf2f8 55%, #ecfeff)" }}>
-        <Breadcrumbs separator="/" sx={{ mb: 1.5, "&, & .MuiTypography-root": { fontSize: 12 } }}>
-          <MuiLink component={RouterLink} underline="hover" color="inherit" to="/school/dashboard">Home</MuiLink>
-          <MuiLink component={RouterLink} underline="hover" color="inherit" to="/school/fees/overview">Finance</MuiLink>
-          <Typography>Student Bank</Typography>
-          <Typography color="primary" fontWeight={600}>Transaction Report</Typography>
-        </Breadcrumbs>
 
         {/* Header */}
         <Stack direction="row" spacing={1.25} alignItems="center" sx={{ mb: 1.5 }}>

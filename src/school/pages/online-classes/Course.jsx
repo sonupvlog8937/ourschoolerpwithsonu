@@ -53,8 +53,8 @@ import {
   updateOnlineClass,
 } from "../../../state/onlineClassSlice";
 
-const BRAND = "#ef5a29";
-const BRAND_DARK = "#d9481a";
+const BRAND = "#7c3aed";
+const BRAND_DARK = "#6d28d9";
 const INK = "#1e293b";
 const MUTED = "#64748b";
 const RADIUS = "3px";
@@ -348,8 +348,8 @@ export default function Course() {
   };
 
   const primaryBtnSx = {
-    backgroundColor: BRAND,
-    "&:hover": { backgroundColor: BRAND_DARK },
+    backgroundImage: "linear-gradient(135deg, #7c3aed 0%, #db2777 100%)",
+    "&:hover": { backgroundImage: "linear-gradient(135deg, #6d28d9 0%, #be185d 100%)", transform: "translateY(-1px)", boxShadow: "0 4px 12px rgba(124,58,237,0.3)" },
     textTransform: "none",
     fontWeight: 600,
     fontSize: "12.5px",

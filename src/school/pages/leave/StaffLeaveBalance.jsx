@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import {
-  Alert, Box, Breadcrumbs, Button, Card, CardContent, Chip, CircularProgress, InputAdornment,
+  Alert, Box, Button, Card, CardContent, Chip, CircularProgress, InputAdornment,
   LinearProgress, Link as MuiLink, Popover, Snackbar, Stack, Table, TableBody, TableCell,
   TableContainer, TableHead, TableRow, TextField, Typography,
 } from "@mui/material";
@@ -10,7 +10,7 @@ import { Link as RouterLink } from "react-router-dom";
 import { clearLeaveNotice, fetchLeave, initializeStaffBalances } from "../../../state/leaveSlice";
 
 const HEADER = "linear-gradient(90deg, #4f46e5, #7c3aed, #db2777)";
-const ACTION = "linear-gradient(90deg, #f05a28, #db2777)";
+const ACTION = "linear-gradient(135deg, #059669 0%, #0284c7 100%)";
 
 const actionSx = {
   backgroundImage: ACTION,
@@ -62,10 +62,6 @@ export default function StaffLeaveBalance() {
 
   return (
     <Box sx={{ p: { xs: 1.5, md: 2.5 }, minHeight: "100%", background: "linear-gradient(135deg, #eef2ff, #fdf2f8 55%, #ecfeff)" }}>
-      <Breadcrumbs sx={{ mb: 1.5, fontSize: 12 }}>
-        <MuiLink component={RouterLink} underline="hover" color="inherit" to="/school">Home</MuiLink>
-        <Typography color="#4f46e5" fontWeight={600} fontSize={12}>Staff Leave Balance</Typography>
-      </Breadcrumbs>
 
       {/* Summary */}
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", md: "repeat(4, 1fr)" }, gap: 1.25, mb: 1.5 }}>
@@ -165,7 +161,7 @@ export default function StaffLeaveBalance() {
         onClose={() => setConfirmAnchor(null)}
         anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
         transformOrigin={{ vertical: "top", horizontal: "right" }}
-        PaperProps={{ sx: { borderRadius: "4px", borderTop: "3px solid #f59e0b" } }}
+        PaperProps={{ sx: { borderRadius: "4px", borderTop: "3px solid #7c3aed" } }}
       >
         <Box sx={{ p: 2, maxWidth: 300 }}>
           <Stack direction="row" spacing={1} alignItems="flex-start" mb={1.5}>

@@ -39,6 +39,7 @@ import InboxIcon from "@mui/icons-material/Inbox";
 import CloseIcon from "@mui/icons-material/Close";
 import RestartAltIcon from "@mui/icons-material/RestartAlt";
 import SmsIcon from "@mui/icons-material/Sms";
+import { Link } from "react-router-dom";
 import {
   clearStudentInfoNotice,
   fetchAttendanceMessage,
@@ -135,6 +136,10 @@ export default function AttendanceMessagePage() {
 
   const handleSearch = (e) => {
     if (e) e.preventDefault();
+    if (!classId) {
+      setToast({ open: true, severity: "warning", text: "Please select class first." });
+      return;
+    }
     setSelectedIds([]);
     setQuickStatus("");
     setNameQuery("");
@@ -344,7 +349,7 @@ export default function AttendanceMessagePage() {
               <Select value={classId} label="Select Class" onChange={(e) => setClassId(e.target.value)} MenuProps={menuProps}>
                 <MenuItem value="">All Classes</MenuItem>
                 {classes.map((c) => (
-                  <MenuItem key={c._id} value={c._id}>{c.class_text}</MenuItem>
+                <MenuItem key={c.id} value={c.id}>{c.name}</MenuItem>
                 ))}
               </Select>
             </FormControl>
@@ -630,7 +635,17 @@ export default function AttendanceMessagePage() {
                             >
                               {(row.name || "S").charAt(0).toUpperCase()}
                             </Avatar>
-                            <Box component="span" sx={{ fontWeight: 700, color: "#0f172a" }}>{row.name || "-"}</Box>
+                            <Box
+                              component={Link}
+                              to={`/school/students/admission/view/${row.id}`}
+                              onClick={(event) => event.stopPropagation()}
+                              sx={{
+                                fontWeight: 700, color: "#0f172a", textDecoration: "none",
+                                "&:hover": { color: "#4f46e5", textDecoration: "underline" },
+                              }}
+                            >
+                              {row.name || "-"}
+                            </Box>
                           </Stack>
                         </TableCell>
                         <TableCell>{row.rollNumber || "-"}</TableCell>

@@ -10,6 +10,7 @@ import {
   CircularProgress,
   IconButton,
   InputAdornment,
+  MenuItem,
   Paper,
   Stack,
   Table,
@@ -31,7 +32,7 @@ import {
   fetchExamOptions,
   updateExam,
 } from "../../../state/examSlice";
-import { DeleteConfirmDialog, ExamNotices } from "./examShared";
+import { DeleteConfirmDialog, ExamNotices, getCurrentAcademicSession } from "./examShared";
 
 const RESOURCE = "grading-system";
 const ACCENTS = ["#6366f1", "#14b8a6", "#f59e0b", "#ec4899", "#06b6d4", "#8b5cf6"];
@@ -42,14 +43,16 @@ export default function GradingSystem() {
   const records = useSelector((s) => s.exam?.byResource?.[RESOURCE] || []);
   const loading = useSelector((s) => Boolean(s.exam?.loading?.[RESOURCE]));
   const options = useSelector((s) => s.exam?.options || {});
+  const allMasterSettings = useSelector((s) => s.masterConfiguration?.allSettings);
   const saving = useSelector((s) => s.exam?.saving);
   const error = useSelector((s) => s.exam?.error);
   const success = useSelector((s) => s.exam?.success);
 
   // Top Grading System form
   const [editingSystem, setEditingSystem] = useState(null);
-  const [systemForm, setSystemForm] = useState({ name: "", description: "" });
+  const [systemForm, setSystemForm] = useState({ name: "", description: "", session: "" });
   const [systemError, setSystemError] = useState("");
+  const currentSession = getCurrentAcademicSession(options, allMasterSettings);
 
   // Per-system Grading Pattern form & search state keyed by system _id
   const [bandForms, setBandForms] = useState({});
@@ -66,13 +69,21 @@ export default function GradingSystem() {
     dispatch(fetchExamOptions());
   }, [dispatch]);
 
-  const defaultSession = () => options?.sessions?.[0]?.value || "";
+  useEffect(() => {
+    if (!editingSystem && currentSession) {
+      setSystemForm((previous) => ({
+        ...previous,
+        session: previous.session || currentSession,
+      }));
+    }
+  }, [currentSession, editingSystem]);
 
   const handleSystemEdit = (rec) => {
     setEditingSystem(rec);
     setSystemForm({
       name: rec.name || "",
       description: rec.description || "",
+      session: rec.session || currentSession,
     });
     setSystemError("");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -80,7 +91,7 @@ export default function GradingSystem() {
 
   const handleSystemCancel = () => {
     setEditingSystem(null);
-    setSystemForm({ name: "", description: "" });
+    setSystemForm({ name: "", description: "", session: currentSession });
     setSystemError("");
   };
 
@@ -95,7 +106,7 @@ export default function GradingSystem() {
     const payload = {
       name,
       description: String(systemForm.description || "").trim(),
-      session: editingSystem?.session || defaultSession(),
+      session: systemForm.session || editingSystem?.session || currentSession,
       grades: editingSystem?.grades || [],
       status: editingSystem?.status || "Active",
     };
@@ -179,7 +190,7 @@ export default function GradingSystem() {
         data: {
           name: record.name,
           description: record.description || "",
-          session: record.session || defaultSession(),
+          session: record.session || currentSession,
           grades,
           status: record.status || "Active",
         },
@@ -199,7 +210,7 @@ export default function GradingSystem() {
         data: {
           name: record.name,
           description: record.description || "",
-          session: record.session || defaultSession(),
+          session: record.session || currentSession,
           grades,
           status: record.status || "Active",
         },
@@ -257,7 +268,7 @@ export default function GradingSystem() {
             onSubmit={handleSystemSubmit}
             sx={{
               display: "grid",
-              gridTemplateColumns: { xs: "1fr", md: "1fr 1fr auto" },
+              gridTemplateColumns: { xs: "1fr", md: "1fr 1fr 1fr auto" },
               gap: 2,
               alignItems: "end",
             }}
@@ -305,6 +316,37 @@ export default function GradingSystem() {
                   },
                 }}
               />
+            </Box>
+
+            <Box>
+              <Typography sx={{ fontSize: 12, fontWeight: 600, color: "#334155", mb: 0.75 }}>
+                Academic Session
+              </Typography>
+              <TextField
+                select
+                fullWidth
+                size="small"
+                value={systemForm.session || ""}
+                onChange={(e) => setSystemForm((p) => ({ ...p, session: e.target.value }))}
+                SelectProps={{ displayEmpty: true }}
+                sx={{
+                  "& .MuiOutlinedInput-root": {
+                    borderRadius: "4px",
+                    fontSize: 13,
+                    bgcolor: "#fff",
+                    "&.Mui-focused fieldset": { borderColor: "#6366f1" },
+                  },
+                }}
+              >
+                <MenuItem value="" sx={{ fontSize: 12.5, color: "#94a3b8" }}>
+                  Select Academic Session
+                </MenuItem>
+                {(options?.sessions || []).map((session) => (
+                  <MenuItem key={session.value} value={session.value} sx={{ fontSize: 12.5 }}>
+                    {session.label}
+                  </MenuItem>
+                ))}
+              </TextField>
             </Box>
 
             <Stack direction="row" spacing={1}>

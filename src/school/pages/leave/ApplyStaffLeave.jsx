@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   Alert,
   Box,
-  Breadcrumbs,
   Button,
   Card,
   CardContent,
@@ -37,7 +36,7 @@ import {
 
 /* ---------- Theme (small fonts, small radius, multi colour) ---------- */
 const C = {
-  orange: "#f05a28", orangeDark: "#d94b1c", orangeSoft: "#fff1ec",
+  orange: "#7c3aed", orangeDark: "#6d28d9", orangeSoft: "#f5f3ff",
   indigo: "#4f46e5", indigoSoft: "#eef2ff",
   teal: "#0d9488", tealSoft: "#f0fdfa",
   pink: "#db2777", pinkSoft: "#fdf2f8",
@@ -59,10 +58,10 @@ const fieldSx = {
 };
 const menuProps = { PaperProps: { sx: { borderRadius: R, mt: 0.5, "& .MuiMenuItem-root": { fontSize: 12 } } } };
 const primaryBtn = {
-  bgcolor: C.orange, color: "#fff", textTransform: "none", fontWeight: 600, fontSize: 12,
-  borderRadius: R, boxShadow: "none", px: 2.5, py: 0.8, transition: "all .2s",
-  "&:hover": { bgcolor: C.orangeDark, boxShadow: "0 4px 10px rgba(240,90,40,.3)", transform: "translateY(-1px)" },
-  "&.Mui-disabled": { bgcolor: "#fbd5c8", color: "#fff" },
+  backgroundImage: "linear-gradient(135deg, #7c3aed 0%, #db2777 100%)", color: "#fff", textTransform: "none", fontWeight: 600, fontSize: 12,
+  borderRadius: R, boxShadow: "0 2px 8px rgba(15,23,42,.15)", px: 2, py: 0.7, transition: "all .2s",
+  "&:hover": { backgroundImage: "linear-gradient(135deg, #6d28d9 0%, #be185d 100%)", boxShadow: "0 4px 12px rgba(15,23,42,.24)", transform: "translateY(-1px)" },
+  "&.Mui-disabled": { backgroundImage: "none", bgcolor: "#ddd6fe", color: "#fff" },
 };
 const ghostBtn = {
   textTransform: "none", fontSize: 12, fontWeight: 600, borderRadius: R, color: C.muted,
@@ -165,18 +164,7 @@ export default function ApplyStaffLeave() {
   };
 
   return (
-    <Box sx={{ p: { xs: 1.5, md: 2.5 }, bgcolor: C.bg, minHeight: "100%" }}>
-      <Breadcrumbs sx={{ mb: 1.75, "& .MuiBreadcrumbs-li, & a": { fontSize: 12 } }}>
-        <MuiLink
-          component={RouterLink}
-          underline="hover"
-          to="/school"
-          sx={{ display: "flex", alignItems: "center", gap: 0.5, color: C.muted }}
-        >
-          <HomeOutlined sx={{ fontSize: 15 }} /> Home
-        </MuiLink>
-        <Typography sx={{ fontSize: 12, fontWeight: 600, color: C.orange }}>Apply Staff Leave</Typography>
-      </Breadcrumbs>
+    <Box sx={{ p: { xs: 1.5, md: 2.5 }, background: "linear-gradient(135deg, #f5f3ff 0%, #fdf2f8 55%, #eef2ff 100%)", minHeight: "100%" }}>
 
       <Fade in timeout={400}>
         <Card

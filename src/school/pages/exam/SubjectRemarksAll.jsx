@@ -30,7 +30,7 @@ import {
   fetchExamStudents,
   importExamRemarks,
 } from "../../../state/examSlice";
-import { ExamNotices } from "./examShared";
+import { ExamNotices, getCurrentAcademicSession, getSessionTermOptions } from "./examShared";
 
 const RESOURCE = "subject-remarks-all";
 const ACCENTS = ["#6366f1", "#14b8a6", "#f59e0b", "#ec4899", "#06b6d4", "#8b5cf6"];
@@ -186,6 +186,7 @@ const outlineBtnSx = (color, bg) => ({
 export default function SubjectRemarksAll() {
   const dispatch = useDispatch();
   const options = useSelector((s) => s.exam?.options || {});
+  const allMasterSettings = useSelector((s) => s.masterConfiguration?.allSettings);
   const schedules = useSelector((s) => s.exam?.byResource?.schedule || []);
   const examSystems = useSelector((s) => s.exam?.byResource?.system || []);
   const allRemarkDocs = useSelector((s) => s.exam?.byResource?.[RESOURCE] || []);
@@ -211,9 +212,13 @@ export default function SubjectRemarksAll() {
     dispatch(fetchExam("subject-remarks"));
   }, [dispatch]);
 
+  const currentSession = getCurrentAcademicSession(options, allMasterSettings);
   const classOptions = useMemo(() => options?.classes || [], [options]);
   const sectionOptions = useMemo(() => options?.sections || [], [options]);
-  const termOptions = useMemo(() => options?.terms || [], [options]);
+  const termOptions = useMemo(
+    () => getSessionTermOptions(options?.terms || [], currentSession),
+    [options, currentSession]
+  );
   const examTypeOptions = useMemo(() => options?.examTypes || [], [options]);
   const allSubjects = useMemo(() => options?.subjects || [], [options]);
 
@@ -359,6 +364,7 @@ export default function SubjectRemarksAll() {
           term: filters.term,
           examType: filters.examType || "",
           examName: effectiveExamName,
+          session: currentSession,
           rows,
         })
       ).unwrap();
@@ -423,6 +429,7 @@ export default function SubjectRemarksAll() {
           term: filters.term,
           examType: filters.examType || "",
           examName: effectiveExamName,
+          session: currentSession,
           rows: mapped,
         })
       ).unwrap();

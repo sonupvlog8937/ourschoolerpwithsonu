@@ -13,6 +13,7 @@ import { useNavigate } from "react-router-dom";
 import { fetchSchoolData, updateSchoolData } from "../../../state/schoolSlice";
 import { fetchAllMasterSettings } from "../../../state/masterConfigurationSlice";
 import { AuthContext } from "../../../context/AuthContext";
+import { removeSignatureBackground } from "../../../utils/removeSignatureBackground";
 
 /* ---------- Animations ---------- */
 const fadeUp = keyframes`
@@ -96,6 +97,7 @@ export default function SchoolInfo() {
   const [form, setForm] = useState({});
   const [saving, setSaving] = useState(false);
   const [savedPulse, setSavedPulse] = useState(false);
+  const [imageError, setImageError] = useState("");
 
   useEffect(() => {
     dispatch(fetchSchoolData());
@@ -110,11 +112,35 @@ export default function SchoolInfo() {
 
   const setValue = (key, value) => setForm((current) => ({ ...current, [key]: value }));
 
-  const uploadImage = (key, file) => {
+  const uploadImage = async (key, file) => {
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => setForm((current) => ({ ...current, [key]: reader.result, [`${key}File`]: file }));
-    reader.readAsDataURL(file);
+    setImageError("");
+    try {
+      if (key === "principalSignature") {
+        const signature = await removeSignatureBackground(file);
+        setForm((current) => ({
+          ...current,
+          [key]: signature.preview,
+          [`${key}File`]: signature.file,
+        }));
+        return;
+      }
+
+      const reader = await new Promise((resolve, reject) => {
+        const fileReader = new FileReader();
+        fileReader.onload = () => resolve(fileReader);
+        fileReader.onerror = () => reject(new Error("Could not read the selected image."));
+        fileReader.readAsDataURL(file);
+      });
+      setForm((current) => ({
+        ...current,
+        [key]: reader.result,
+        [`${key}File`]: file,
+      }));
+    } catch (error) {
+      console.error("Unable to process the selected school image:", error);
+      setImageError(error instanceof Error ? error.message : "Unable to process the selected image.");
+    }
   };
 
   const submit = async (event) => {
@@ -373,6 +399,23 @@ export default function SchoolInfo() {
 
               {/* Assets */}
               <SectionLabel icon={<ImageOutlinedIcon sx={{ fontSize: 15 }} />} text="Branding assets" from="#0ea5e9" to="#10b981" delay={640} />
+              {imageError && (
+                <Box
+                  role="alert"
+                  sx={{
+                    mt: 1.5,
+                    px: 1.5,
+                    py: 1,
+                    borderRadius: "6px",
+                    bgcolor: "#fff1f2",
+                    color: "#be123c",
+                    border: "1px solid #fecdd3",
+                    fontSize: 12,
+                  }}
+                >
+                  {imageError}
+                </Box>
+              )}
               <Grid container spacing={2.5} sx={{ mt: 0.25 }}>
                 {assets.map(([key, title, label, from, to], i) => (
                   <Grid item xs={12} md={6} key={key}>
@@ -406,6 +449,11 @@ export default function SchoolInfo() {
                         <Typography sx={{ color: from, fontWeight: 700, fontSize: 12.5 }}>{title}</Typography>
                       </Stack>
                       <Typography sx={{ color: "#64748b", fontSize: 11, mb: 1.25 }}>{label}</Typography>
+                      {key === "principalSignature" && (
+                        <Typography sx={{ color: "#64748b", fontSize: 10.5, mb: 1 }}>
+                          Background is removed automatically when you choose a signature image.
+                        </Typography>
+                      )}
                       <Button
                         component="label"
                         startIcon={<CloudUploadOutlinedIcon sx={{ fontSize: 15 }} />}
@@ -439,7 +487,12 @@ export default function SchoolInfo() {
                             objectFit: "contain",
                             borderRadius: "6px",
                             border: "1px solid #e2e8f0",
-                            bgcolor: "#f8fafc",
+                            bgcolor: "#fff",
+                            backgroundImage: key === "principalSignature"
+                              ? "linear-gradient(45deg, #e2e8f0 25%, transparent 25%), linear-gradient(-45deg, #e2e8f0 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #e2e8f0 75%), linear-gradient(-45deg, transparent 75%, #e2e8f0 75%)"
+                              : "none",
+                            backgroundSize: key === "principalSignature" ? "16px 16px" : "auto",
+                            backgroundPosition: key === "principalSignature" ? "0 0, 0 8px, 8px -8px, -8px 0" : "0 0",
                             animation: `${popIn} .4s ${EASE}`,
                             ...NO_MOTION,
                           }}

@@ -68,7 +68,7 @@ export default function LeaveResource({ fixedResource }) {
   };
 
   return (
-    <Box sx={{ p: { xs: 2, md: 4 }, background: "#f3f5f9", minHeight: "calc(100vh - 64px)" }}>
+    <Box sx={{ p: { xs: 2, md: 4 }, background: "linear-gradient(135deg, #eef2ff 0%, #fdf2f8 55%, #ecfeff 100%)", minHeight: "calc(100vh - 64px)" }}>
       <Card sx={{ maxWidth: 1260, mx: "auto" }}>
         <CardContent>
           <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" alignItems={{ sm: "center" }} gap={1}>

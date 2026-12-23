@@ -66,10 +66,17 @@ const esc = (v) => String(v ?? '')
   .replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;');
 
+const removeMovedFooterFields = (text = '') => String(text)
+  .replace(/Date\s+of\s+Issue\s*:?\s*(?:_{2,}|\.{2,}|\b\d{1,2}[-/]\d{1,2}[-/]\d{2,4}\b)?/gi, '')
+  .replace(/School\s+Seal/gi, '')
+  .replace(/<([a-z][\w-]*)(?:\s[^>]*)?>\s*<\/\1>/gi, '')
+  .replace(/(?:<br\s*\/?>\s*){2,}/gi, '<br/>')
+  .replace(/^(?:<br\s*\/?>\s*)+|(?:<br\s*\/?>\s*)+$/gi, '');
+
 export const printLeavingCertificate = (cert, school = {}, template = null) => {
   if (!cert) return;
   const schoolName = school.name || 'SCHOOL';
-  const schoolAddr = school.address || '';
+  const schoolAddr = school.schoolInfoAddress ?? school.address ?? '';
   const schoolEmail = school.email || '';
   const schoolPhone = school.phone || '';
   const logoHtml = school.logo
@@ -79,6 +86,9 @@ export const printLeavingCertificate = (cert, school = {}, template = null) => {
   const visibleLogoHtml = showLogo ? logoHtml : '';
   const signatoryName = template?.signatoryName || 'Signature of Principal';
   const signatoryDesignation = template?.signatoryDesignation || '(with date & school seal)';
+  const distinctSignatoryDesignation = String(signatoryName).trim().toLowerCase() === String(signatoryDesignation).trim().toLowerCase()
+    ? ''
+    : signatoryDesignation;
   const replacePlaceholders = (text = '') => {
     const values = {
       studentName: cert.studentName,
@@ -96,8 +106,8 @@ export const printLeavingCertificate = (cert, school = {}, template = null) => {
     return String(text).replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_, key) => esc(values[key] ?? ''));
   };
   const templateHeader = replacePlaceholders(template?.headerText || '');
-  const templateBody = replacePlaceholders(template?.bodyTemplate || '');
-  const templateFooter = replacePlaceholders(template?.footerText || '');
+  const templateBody = replacePlaceholders(removeMovedFooterFields(template?.bodyTemplate || ''));
+  const templateFooter = replacePlaceholders(removeMovedFooterFields(template?.footerText || ''));
   const paperSize = template?.paperSize === 'Letter' ? 'letter' : 'A4';
   const orientation = template?.orientation === 'Landscape' ? 'landscape' : 'portrait';
 
@@ -160,7 +170,9 @@ export const printLeavingCertificate = (cert, school = {}, template = null) => {
     .pair-col .colon { width: 8px; flex-shrink: 0; font-weight: 700; }
     .pair-col .val { flex: 1; font-weight: 500; word-break: break-word; }
 
-    .sign-wrap { margin-top: 48px; display: flex; justify-content: flex-end; }
+    .certificate-footer { display: grid; grid-template-columns: 1fr 1fr 1fr; align-items: end; gap: 12px; margin-top: 38px; break-inside: avoid; }
+    .issue-date { font-size: 11.2px; font-weight: 700; }
+    .seal-box { min-height: 58px; display: flex; align-items: flex-end; justify-content: center; font-size: 11.2px; font-weight: 700; }
     .sign-box { text-align: center; min-width: 195px; }
     .sign-img { max-height: 44px; max-width: 160px; object-fit: contain; display: block; margin: 0 auto 4px; }
     .sign-lbl { font-weight: 700; font-size: 11.2px; line-height: 1.35; }
@@ -220,10 +232,12 @@ export const printLeavingCertificate = (cert, school = {}, template = null) => {
   ${templateBody ? `<div style="margin-top:12px;text-align:justify">${templateBody}</div>` : ''}
   ${templateFooter ? `<div style="margin-top:10px;text-align:center">${templateFooter}</div>` : ''}
 
-  <div class="sign-wrap">
+  <div class="certificate-footer">
+    <div class="issue-date">Date of Issue: ${esc(fmtDateDash(cert.dateOfIssue))}</div>
+    <div class="seal-box">School Seal</div>
     <div class="sign-box">
       ${school.principalSignature ? `<img src="${esc(school.principalSignature)}" class="sign-img" alt="Principal Signature" />` : ''}
-      <div class="sign-lbl">${esc(signatoryName)}<br/>${esc(signatoryDesignation)}</div>
+      <div class="sign-lbl">${esc(signatoryName)}${distinctSignatoryDesignation ? `<br/>${esc(distinctSignatoryDesignation)}` : ''}</div>
     </div>
   </div>
 </body>

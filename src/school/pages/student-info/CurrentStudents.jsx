@@ -436,7 +436,7 @@ export default function CurrentStudents() {
     try {
       const list = singleStudent ? [singleStudent] : await resolveTargetStudents();
       if (!list.length) { notify('Select at least one student to print profile', 'warning'); return; }
-      if (!printStudentProfiles(list, dropdownOptions.school)) notify('Allow pop-ups to print student profiles', 'warning');
+      if (!printStudentProfiles(list, dropdownOptions.school, { showAffiliation: false })) notify('Allow pop-ups to print student profiles', 'warning');
     } catch {
       notify('Unable to prepare student profile print', 'error');
     } finally {

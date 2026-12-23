@@ -2,7 +2,6 @@ import React, { useState } from "react";
 import {
   Alert,
   Box,
-  Breadcrumbs,
   Button,
   Card,
   CardContent,
@@ -23,8 +22,8 @@ import { useDispatch, useSelector } from "react-redux";
 import { Link as RouterLink } from "react-router-dom";
 import { clearInventoryNotice, fetchInventory } from "../../../state/inventorySlice";
 
-const PRIMARY_ORANGE = "#f05a28";
-const PRIMARY_ORANGE_HOVER = "#d94b1c";
+const PRIMARY_ORANGE = "#dc2626";
+const PRIMARY_ORANGE_HOVER = "#b91c1c";
 
 const formatIsoDate = (value) => {
   if (!value) return "-";
@@ -50,22 +49,26 @@ const PAGE_SX = {
   "& .MuiSelect-select": { fontSize: 12 },
   "& .MuiFormHelperText-root": { fontSize: 11, marginLeft: "2px" },
   "& .MuiButton-root": { borderRadius: "3px", transition: "all .16s ease" },
-  "& .MuiButton-contained:not(.Mui-disabled):hover": { boxShadow: "0 3px 8px rgba(0,0,0,.18)", transform: "translateY(-1px)" },
+  "& .MuiButton-contained:not(.Mui-disabled)": { backgroundImage: "linear-gradient(135deg, #dc2626 0%, #7c3aed 100%)", color: "#fff", boxShadow: "0 2px 6px rgba(15,23,42,.14)" },
+  "& .MuiButton-contained:not(.Mui-disabled):hover": { backgroundImage: "linear-gradient(135deg, #b91c1c 0%, #6d28d9 100%)", boxShadow: "0 4px 12px rgba(15,23,42,.22)", transform: "translateY(-1px)" },
   "& .MuiButton-outlined:hover": { boxShadow: "0 1px 4px rgba(0,0,0,.08)" },
   "& .MuiIconButton-root": { transition: "all .16s ease" },
   "& .MuiTableContainer-root": { borderRadius: "3px", borderColor: "#dbe0f0", boxShadow: "0 1px 2px rgba(15,23,42,.04)" },
-  "& .MuiTableHead-root .MuiTableRow-root": { background: "linear-gradient(90deg, #eef2ff 0%, #ecfeff 100%)" },
+  "& .MuiTableHead-root .MuiTableRow-root": { background: "linear-gradient(90deg, #dc2626 0%, #7c3aed 100%) !important" },
   "& .MuiTableHead-root .MuiTableCell-root": {
-    backgroundColor: "transparent",
-    color: "#312e81",
+    backgroundColor: "transparent !important",
+    color: "#ffffff !important",
     fontSize: 11.5,
-    fontWeight: 600,
-    borderBottom: "2px solid #c7d2fe",
+    fontWeight: 700,
+    borderBottom: "none",
     whiteSpace: "nowrap",
   },
+  "& .MuiTableHead-root .MuiTableCell-root svg": { color: "#ffffff !important" },
+  "& .MuiTableHead-root .MuiCheckbox-root": { color: "#ffffff !important" },
   "& .MuiTableBody-root .MuiTableCell-root": { fontSize: 12, borderBottom: "1px solid #eef0f6" },
   "& .MuiTableBody-root .MuiTableRow-root": { transition: "background-color .15s ease" },
-  "& .MuiTableBody-root .MuiTableRow-hover:hover": { backgroundColor: "#f1f5ff" },
+  "& .MuiTableBody-root .MuiTableRow-root:nth-of-type(even)": { backgroundColor: "#fef2f2" },
+  "& .MuiTableBody-root .MuiTableRow-hover:hover": { backgroundColor: "#fef2f2", filter: "brightness(0.98)" },
   "& .MuiDivider-root": { borderColor: "#e2e8f0" },
   "& .MuiChip-root": { borderRadius: "3px", fontSize: 11 },
   "& .MuiPaginationItem-root": { borderRadius: "3px", fontSize: 11.5, transition: "all .15s ease" },
@@ -77,7 +80,7 @@ const PAGE_SX = {
   "& .MuiDialogTitle-root": { fontSize: 14, fontWeight: 600, color: "#1e1b4b" },
   "& .MuiDialogActions-root": { backgroundColor: "#f8fafc", borderTop: "1px solid #e2e8f0" },
 };
-const PAPER_SX = { ...PAGE_SX, borderRadius: "4px", borderTop: "3px solid #f05a28" };
+const PAPER_SX = { ...PAGE_SX, borderRadius: "4px", borderTop: "3px solid #dc2626" };
 
 export default function CancelledInvoice() {
   const dispatch = useDispatch();
@@ -104,15 +107,7 @@ export default function CancelledInvoice() {
   };
 
   return (
-    <Box sx={{ p: { xs: 1.5, md: 2.5 }, bgcolor: "#eef1f8", minHeight: "100%", ...PAGE_SX }}>
-      <Breadcrumbs sx={{ mb: 2, fontSize: 12 }}>
-        <MuiLink component={RouterLink} underline="hover" color="inherit" to="/school">
-          Home
-        </MuiLink>
-        <Typography color="text.primary" fontSize={12}>
-          Cancelled Invoice
-        </Typography>
-      </Breadcrumbs>
+    <Box sx={{ p: { xs: 1.5, md: 2.5 }, background: "linear-gradient(135deg, #fef2f2 0%, #fdf2f8 55%, #f5f3ff 100%)", minHeight: "100%", ...PAGE_SX }}>
 
       <Card sx={{ borderTop: "3px solid #4f46e5", borderRadius: 0.5, boxShadow: "0 1px 3px rgba(15,23,42,.08)" }}>
         <CardContent sx={{ p: { xs: 2, md: 3 } }}>
@@ -131,41 +126,40 @@ export default function CancelledInvoice() {
               alignItems: "center",
             }}
           >
-            <Box
-              sx={{
-                display: "flex",
-                alignItems: "center",
-                border: "1px solid #d9d9d9",
-                borderRadius: 0.5,
-                px: 1.25,
-                bgcolor: "#fff",
-                height: 36,
-              }}
-            >
+            <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
               <TextField
-                type={startDate || startDateFocused ? "date" : "text"}
-                placeholder="Start date"
-                variant="standard"
+                size="small"
+                type="date"
+                label="Start Date"
                 value={startDate}
-                onFocus={() => setStartDateFocused(true)}
-                onBlur={() => setStartDateFocused(false)}
                 onChange={(e) => setStartDate(e.target.value)}
-                InputProps={{ disableUnderline: true }}
-                inputProps={{ "aria-label": "Start date", style: { fontSize: 12 } }}
-                sx={{ flex: 1 }}
+                InputLabelProps={{ shrink: true }}
+                inputProps={{
+                  "aria-label": "Start Date",
+                  onClick: (e) => {
+                    try { e.currentTarget.showPicker?.(); } catch {}
+                  },
+                  style: { fontSize: 12, cursor: "pointer" },
+                }}
+                sx={{ flex: 1, "& .MuiOutlinedInput-root": { height: 36, fontSize: 12, cursor: "pointer" } }}
               />
-              <Typography sx={{ mx: 0.75, color: "#999", fontSize: 11.5 }}>~</Typography>
+              <Typography sx={{ color: "#999", fontSize: 11.5 }}>~</Typography>
               <TextField
-                type={endDate || endDateFocused ? "date" : "text"}
-                placeholder="End date"
-                variant="standard"
+                size="small"
+                type="date"
+                label="End Date"
                 value={endDate}
-                onFocus={() => setEndDateFocused(true)}
-                onBlur={() => setEndDateFocused(false)}
                 onChange={(e) => setEndDate(e.target.value)}
-                InputProps={{ disableUnderline: true }}
-                inputProps={{ "aria-label": "End date", style: { fontSize: 12 } }}
-                sx={{ flex: 1 }}
+                InputLabelProps={{ shrink: true }}
+                inputProps={{
+                  "aria-label": "End Date",
+                  min: startDate || undefined,
+                  onClick: (e) => {
+                    try { e.currentTarget.showPicker?.(); } catch {}
+                  },
+                  style: { fontSize: 12, cursor: "pointer" },
+                }}
+                sx={{ flex: 1, "& .MuiOutlinedInput-root": { height: 36, fontSize: 12, cursor: "pointer" } }}
               />
             </Box>
 

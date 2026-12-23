@@ -24,6 +24,7 @@ import {
 } from "@mui/material";
 import { InboxOutlined as InboxIcon } from "@mui/icons-material";
 import { useDispatch, useSelector } from "react-redux";
+import { useNavigate } from "react-router-dom";
 import {
   assignStudentHostelFee,
   clearHostelNotice,
@@ -33,7 +34,7 @@ import {
 
 const ACCENT = "#db2777";
 const ACCENT_HOVER = "#be185d";
-const STUDENT_TYPES = ["None", "New", "Old", "Hosteller", "Day Scholar"];
+const STUDENT_TYPES = ["General", "Staff's Kid", "RTE"];
 const GENDERS = ["Male", "Female", "Other"];
 
 const fieldSx = {
@@ -69,6 +70,7 @@ const pageSx = {
 
 export default function AssignFee() {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const {
     recordsByResource = {},
     assignFeeOptions = { classes: [], sections: [] },
@@ -450,8 +452,25 @@ export default function AssignFee() {
                       <TableCell>{student.className}</TableCell>
                       <TableCell>{student.section}</TableCell>
                       <TableCell>{student.rollNo}</TableCell>
-                      <TableCell sx={{ color: "#2563eb", fontWeight: 500 }}>
-                        {student.name}
+                      <TableCell>
+                        <Typography
+                          component="button"
+                          type="button"
+                          onClick={() => navigate(`/school/students/admission/view/${student._id}`)}
+                          sx={{
+                            border: 0,
+                            p: 0,
+                            background: "transparent",
+                            textAlign: "left",
+                            color: "#2563eb",
+                            fontSize: "12px",
+                            fontWeight: 500,
+                            cursor: "pointer",
+                            "&:hover": { textDecoration: "underline" },
+                          }}
+                        >
+                          {student.name}
+                        </Typography>
                       </TableCell>
                       <TableCell>
                         <FormControl fullWidth size="small" sx={fieldSx}>

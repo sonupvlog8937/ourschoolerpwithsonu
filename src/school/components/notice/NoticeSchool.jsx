@@ -1,13 +1,36 @@
 import { useEffect, useState } from "react";
-import { Box, Button, MenuItem, Paper, Select, TextField, Typography, IconButton } from "@mui/material";
+import {
+  Box,
+  Button,
+  Chip,
+  MenuItem,
+  OutlinedInput,
+  Paper,
+  Select,
+  TextField,
+  Typography,
+  IconButton,
+  FormControl,
+  InputLabel,
+} from "@mui/material";
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import axios from "axios";
 import { baseUrl } from "../../../environment";
 
 const NoticeSchool = () => {
-  const [formData, setFormData] = useState({ title: "", message: "", audience: "" });
+  const [formData, setFormData] = useState({
+    title: "",
+    message: "",
+    audience: "",
+    classIds: [],
+    classNames: [],
+    sectionIds: [],
+    sectionNames: [],
+  });
   const [notices, setNotices] = useState([]);
+  const [classes, setClasses] = useState([]);
+  const [sections, setSections] = useState([]);
   const [audience, setAudience] = useState("all");
   const [isEditing, setIsEditing] = useState(false); // Track if we are in edit mode
   const [editNoticeId, setEditNoticeId] = useState(null); // Store the ID of the notice being edited
@@ -29,6 +52,28 @@ const NoticeSchool = () => {
   useEffect(() => {
     fetchNotices();
   }, [audience]);
+
+  useEffect(() => {
+    Promise.all([
+      axios.get(`${baseUrl}/class/fetch-all`),
+      axios.get(`${baseUrl}/sections`),
+    ]).then(([classResponse, sectionResponse]) => {
+      setClasses(classResponse.data?.data || []);
+      setSections(sectionResponse.data?.data || []);
+    }).catch((error) => console.error("Error fetching notice targets", error));
+  }, []);
+
+  const handleClassSelection = (event) => {
+    const classIds = typeof event.target.value === "string" ? event.target.value.split(",") : event.target.value;
+    const classNames = classes.filter((item) => classIds.includes(item._id)).map((item) => item.class_text);
+    setFormData((prev) => ({ ...prev, classIds, classNames }));
+  };
+
+  const handleSectionSelection = (event) => {
+    const sectionIds = typeof event.target.value === "string" ? event.target.value.split(",") : event.target.value;
+    const sectionNames = sections.filter((item) => sectionIds.includes(item._id)).map((item) => item.name);
+    setFormData((prev) => ({ ...prev, sectionIds, sectionNames }));
+  };
 
   // Add or Edit Notice
   const handleSubmit = async (e) => {
@@ -54,13 +99,21 @@ const NoticeSchool = () => {
       }
     }
 
-    setFormData({ title: "", message: "", audience: "" }); // Clear form
+    setFormData({ title: "", message: "", audience: "", classIds: [], classNames: [], sectionIds: [], sectionNames: [] }); // Clear form
     fetchNotices(); // Refresh notices list
   };
 
   // Set form data for editing
   const handleEdit = (notice) => {
-    setFormData({ title: notice.title, message: notice.message, audience: notice.audience });
+    setFormData({
+      title: notice.title,
+      message: notice.message,
+      audience: notice.audience,
+      classIds: notice.classIds || [],
+      classNames: notice.classNames || [],
+      sectionIds: notice.sectionIds || [],
+      sectionNames: notice.sectionNames || [],
+    });
     setIsEditing(true);
     setEditNoticeId(notice._id);
   };
@@ -119,6 +172,56 @@ const NoticeSchool = () => {
           <MenuItem value="teacher">Teacher</MenuItem>
         </Select>
 
+        {formData.audience === "student" && (
+          <>
+            <FormControl fullWidth sx={{ my: 1 }}>
+              <InputLabel id="notice-class-label">Classes</InputLabel>
+              <Select
+                labelId="notice-class-label"
+                multiple
+                value={formData.classIds}
+                onChange={handleClassSelection}
+                input={<OutlinedInput label="Classes" />}
+                renderValue={(selected) => (
+                  <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5 }}>
+                    {selected.map((id) => {
+                      const item = classes.find((cls) => cls._id === id);
+                      return <Chip key={id} label={item?.class_text || id} size="small" />;
+                    })}
+                  </Box>
+                )}
+              >
+                {classes.map((item) => (
+                  <MenuItem key={item._id} value={item._id}>{item.class_text}</MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+
+            <FormControl fullWidth sx={{ my: 1 }}>
+              <InputLabel id="notice-section-label">Sections</InputLabel>
+              <Select
+                labelId="notice-section-label"
+                multiple
+                value={formData.sectionIds}
+                onChange={handleSectionSelection}
+                input={<OutlinedInput label="Sections" />}
+                renderValue={(selected) => (
+                  <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.5 }}>
+                    {selected.map((id) => {
+                      const item = sections.find((section) => section._id === id);
+                      return <Chip key={id} label={item?.name || id} size="small" />;
+                    })}
+                  </Box>
+                )}
+              >
+                {sections.map((item) => (
+                  <MenuItem key={item._id} value={item._id}>{item.name}</MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+          </>
+        )}
+
         <Button type="submit" variant="contained" color="primary">
           {isEditing ? "Save Changes" : "Add Notice"}
         </Button>
@@ -126,7 +229,7 @@ const NoticeSchool = () => {
           <Button
             onClick={() => {
               setIsEditing(false);
-              setFormData({ title: "", message: "", audience: "" });
+              setFormData({ title: "", message: "", audience: "", classIds: [], classNames: [], sectionIds: [], sectionNames: [] });
               setEditNoticeId(null);
             }}
             color="secondary"
@@ -151,6 +254,8 @@ const NoticeSchool = () => {
                 <Typography variant="p">{notice.message}</Typography>
                 <Typography variant="body2" sx={{ mt: 1, display: "block" }}>
                   Audience: {notice.audience} <br/>
+                  {notice.classNames?.length > 0 && <>Classes: {notice.classNames.join(", ")} <br/></>}
+                  {notice.sectionNames?.length > 0 && <>Sections: {notice.sectionNames.join(", ")} <br/></>}
                   Posted On: {new Date(notice.date).toLocaleDateString()}
                 </Typography>
               </Box>

@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import PropTypes from "prop-types";
+import { useSelector } from "react-redux";
 import {
   Alert, Autocomplete, Box, Button, Checkbox, Chip, CircularProgress, Dialog, DialogActions,
   DialogContent, DialogTitle, FormControlLabel, Grid, IconButton, InputAdornment, MenuItem,
@@ -13,6 +14,7 @@ import api from "./api";
 import {
   C, R, FONT, TONE, btnSx, cardSx, fieldSx, fmtDate, headCellSx, termsForSession, toInputDate,
 } from "./shared";
+import { getCurrentAcademicSession } from "../examShared";
 
 const emptyForm = (session = "") => ({
   name: "",
@@ -43,6 +45,8 @@ export default function WorkingDaysTemplates({ theme, optionList, templates, loa
   const [deleting, setDeleting] = useState(false);
 
   const sessions = optionList("sessions");
+  const allMasterSettings = useSelector((state) => state.masterConfiguration?.allSettings);
+  const currentSession = getCurrentAcademicSession({ sessions }, allMasterSettings);
   const classes = optionList("classes");
   const allTerms = optionList("terms");
   const classLabels = useMemo(() => classes.map((c) => c.label), [classes]);
@@ -61,7 +65,7 @@ export default function WorkingDaysTemplates({ theme, optionList, templates, loa
 
   const openCreate = () => {
     setEditingId(null);
-    setForm(emptyForm(sessions[0]?.value || ""));
+    setForm(emptyForm(currentSession));
     setFormError("");
     setCalcResult(null);
     setDialogOpen(true);
@@ -71,7 +75,7 @@ export default function WorkingDaysTemplates({ theme, optionList, templates, loa
     setEditingId(duplicate ? null : tpl._id);
     setForm({
       name: duplicate ? `${tpl.name || `${tpl.term} ${tpl.session}`} (Copy)` : (tpl.name || ""),
-      session: tpl.session || sessions[0]?.value || "",
+      session: tpl.session || currentSession,
       term: tpl.term || "",
       classNames: Array.isArray(tpl.classNames) ? [...tpl.classNames] : [],
       workingDays: tpl.workingDays ?? "",

@@ -1,305 +1,98 @@
 import React, { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import {
-  Alert,
-  Avatar,
-  Box,
-  Button,
-  Chip,
-  CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  FormControl,
-  Grid,
-  LinearProgress,
-  MenuItem,
-  Pagination,
-  Paper,
-  Select,
-  Snackbar,
-  Tab,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  TableSortLabel,
-  Tabs,
-  TextField,
-  Typography,
+  Alert, Avatar, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent,
+  DialogTitle, LinearProgress, MenuItem, Pagination, Snackbar, Tab, Table, TableBody,
+  TableCell, TableContainer, TableHead, TableRow, TableSortLabel, Tabs, TextField, Typography,
 } from "@mui/material";
-import StarBorderIcon from "@mui/icons-material/StarBorder";
-import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
-import DashboardOutlinedIcon from "@mui/icons-material/DashboardOutlined";
-import WarningAmberOutlinedIcon from "@mui/icons-material/WarningAmberOutlined";
-import PeopleOutlineIcon from "@mui/icons-material/PeopleOutline";
-import BarChartOutlinedIcon from "@mui/icons-material/BarChartOutlined";
-import ShowChartOutlinedIcon from "@mui/icons-material/ShowChartOutlined";
-import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
-import ThumbUpOutlinedIcon from "@mui/icons-material/ThumbUpOutlined";
-import ThumbDownOutlinedIcon from "@mui/icons-material/ThumbDownOutlined";
-import NotificationsActiveOutlinedIcon from "@mui/icons-material/NotificationsActiveOutlined";
-import PieChartOutlineIcon from "@mui/icons-material/PieChartOutline";
-import EmojiEventsOutlinedIcon from "@mui/icons-material/EmojiEventsOutlined";
-import GridViewOutlinedIcon from "@mui/icons-material/GridViewOutlined";
-import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
-import ArrowUpwardIcon from "@mui/icons-material/ArrowUpward";
-import ArrowDownwardIcon from "@mui/icons-material/ArrowDownward";
-import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
-import LocalOfferOutlinedIcon from "@mui/icons-material/LocalOfferOutlined";
-import CalendarTodayOutlinedIcon from "@mui/icons-material/CalendarTodayOutlined";
-import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import {
   clearBehaviourNotice,
   fetchBehaviourDashboard,
   fetchBehaviourDashboardStudents,
 } from "../../../state/behaviourSlice";
 
-const PERIOD_OPTIONS = [
-  { key: "week", label: "This Week", caption: "this week", upper: "THIS WEEK" },
-  { key: "month", label: "This Month", caption: "this month", upper: "THIS MONTH" },
-  { key: "term", label: "This Term", caption: "this term", upper: "THIS TERM" },
+const PERIODS = [
+  { key: "week", label: "This Week" },
+  { key: "month", label: "This Month" },
+  { key: "term", label: "This Term" },
+];
+const STATUSES = ["Needs Attention", "Escalated", "Top Performers"];
+const TABS = [
+  ["School Overview", "#7c3aed"], ["Escalations", "#d97706"], ["Student Profiles", "#2563eb"],
+  ["Category Analysis", "#db2777"], ["Trends & Patterns", "#0891b2"],
+];
+const C = { purple: "#7c3aed", green: "#16a34a", red: "#dc2626", amber: "#d97706", blue: "#2563eb", pink: "#db2777", teal: "#0891b2" };
+const EMPTY_FILTERS = { classId: "", section: "", rollNo: "", admissionNo: "", search: "", behaviourStatus: "" };
+const COLUMNS = [
+  ["S.No"], ["Photo"], ["Name", "name"], ["Class", "class"], ["Section"], ["Roll No"],
+  ["Admission No."], ["Entries", "entries"], ["Positive"], ["Negative"],
+  ["Net Score", "netScore"], ["Escalation", "escalation"],
 ];
 
-const BEHAVIOUR_STATUS_OPTIONS = [
-  "Needs Attention",
-  "Escalated",
-  "Top Performers",
-];
+const signed = (n) => (n > 0 ? `+${n}` : n);
+const grid = (min) => ({ display: "grid", gap: 1.5, gridTemplateColumns: `repeat(auto-fit, minmax(min(${min}px, 100%), 1fr))` });
+const panel = { bgcolor: "#fff", border: "1px solid #e5e7eb", borderRadius: "4px" };
+const btn = { borderRadius: "3px", textTransform: "none", fontSize: 11.5, fontWeight: 600, boxShadow: "none" };
 
-const SectionCard = ({ title, icon, rightText, children, sx = {} }) => (
-  <Paper
-    elevation={0}
-    sx={{
-      p: 2.5,
-      borderRadius: 2.5,
-      border: "1px solid #eef0f4",
-      bgcolor: "#ffffff",
-      boxShadow: "0 2px 10px rgba(15, 23, 42, 0.03)",
-      height: "100%",
-      ...sx,
-    }}
-  >
-    <Box
-      sx={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        mb: 2,
-      }}
-    >
-      <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-        {icon}
-        <Typography sx={{ fontSize: 14.5, fontWeight: 700, color: "#1f2937" }}>
-          {title}
-        </Typography>
-      </Box>
-      {rightText && (
-        <Typography sx={{ fontSize: 11.5, color: "#9ca3af" }}>{rightText}</Typography>
-      )}
+const Card = ({ title, color, note, children }) => (
+  <Box sx={{ ...panel, borderTop: `3px solid ${color}`, minWidth: 0 }}>
+    <Box sx={{ display: "flex", justifyContent: "space-between", px: 1.5, py: 0.8, bgcolor: `${color}0f` }}>
+      <Typography sx={{ fontSize: 12.5, fontWeight: 700, color }}>{title}</Typography>
+      <Typography sx={{ fontSize: 11, color: "#6b7280" }}>{note}</Typography>
     </Box>
-    {children}
-  </Paper>
-);
-
-const EmptyPeriod = ({ text = "No data for this period" }) => (
-  <Box
-    sx={{
-      py: 3.5,
-      display: "flex",
-      justifyContent: "center",
-      alignItems: "center",
-    }}
-  >
-    <Typography sx={{ fontSize: 12.5, color: "#9ca3af" }}>{text}</Typography>
+    <Box sx={{ p: 1.5 }}>{children}</Box>
   </Box>
 );
 
-const KpiCard = ({ topColor, iconBg, icon, value, valueColor, label, subtitle }) => (
-  <Paper
-    elevation={0}
-    sx={{
-      p: 2.5,
-      borderRadius: 2.5,
-      border: "1px solid #eef0f4",
-      borderTop: `3px solid ${topColor}`,
-      bgcolor: "#ffffff",
-      boxShadow: "0 2px 10px rgba(15, 23, 42, 0.03)",
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "center",
-      textAlign: "center",
-      height: "100%",
-    }}
-  >
-    <Box
-      sx={{
-        width: 38,
-        height: 38,
-        borderRadius: 2,
-        bgcolor: iconBg,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        mb: 1.5,
-      }}
-    >
-      {icon}
-    </Box>
-    <Typography sx={{ fontSize: 26, fontWeight: 700, color: valueColor, lineHeight: 1.2 }}>
-      {value}
-    </Typography>
-    <Typography
-      sx={{
-        fontSize: 11,
-        fontWeight: 600,
-        letterSpacing: 0.6,
-        color: "#6b7280",
-        mt: 0.75,
-        textTransform: "uppercase",
-      }}
-    >
-      {label}
-    </Typography>
-    {subtitle && (
-      <Typography sx={{ fontSize: 11, color: "#9ca3af", mt: 0.35 }}>{subtitle}</Typography>
-    )}
-  </Paper>
+const Empty = ({ text = "No data for this period" }) => (
+  <Typography sx={{ py: 3, textAlign: "center", fontSize: 11.5, color: "#9ca3af" }}>{text}</Typography>
 );
 
-const VolumeLineChart = ({ series = [] }) => {
-  const labels = series.length ? series : [
-    { label: "Mon", positive: 0, negative: 0 },
-    { label: "Tue", positive: 0, negative: 0 },
-    { label: "Wed", positive: 0, negative: 0 },
-    { label: "Thu", positive: 0, negative: 0 },
-    { label: "Fri", positive: 0, negative: 0 },
-  ];
-  const maxVal = Math.max(1, ...labels.flatMap((d) => [d.positive || 0, d.negative || 0]));
-  const width = 560;
-  const height = 110;
-  const padX = 28;
-  const baseY = 76;
-  const chartHeight = 52;
-  const stepX = labels.length > 1 ? (width - padX * 2) / (labels.length - 1) : 0;
+const Tag = ({ color, label }) => (
+  <Chip size="small" label={label}
+    sx={{ borderRadius: "3px", height: 21, fontSize: 11, fontWeight: 600, color, bgcolor: `${color}17` }} />
+);
 
-  const getPoints = (key) =>
-    labels
-      .map((d, idx) => {
-        const x = padX + idx * stepX;
-        const y = baseY - ((d[key] || 0) / maxVal) * chartHeight;
-        return `${x},${y}`;
-      })
-      .join(" ");
-
-  return (
-    <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", pt: 1 }}>
-      <Box sx={{ width: "100%", maxWidth: 560 }}>
-        <svg viewBox={`0 0 ${width} ${height}`} style={{ width: "100%", height: "auto", overflow: "visible" }}>
-          {labels.map((d, idx) => {
-            const x = padX + idx * stepX;
-            return (
-              <text
-                key={`label-${d.label}`}
-                x={x}
-                y={14}
-                textAnchor="middle"
-                fontSize="10"
-                fill="#9ca3af"
-              >
-                {d.label}
-              </text>
-            );
-          })}
-          <polyline
-            fill="none"
-            stroke="#16a34a"
-            strokeWidth="2"
-            points={getPoints("positive")}
-          />
-          <polyline
-            fill="none"
-            stroke="#ef4444"
-            strokeWidth="2"
-            points={getPoints("negative")}
-          />
-          {labels.map((d, idx) => {
-            const x = padX + idx * stepX;
-            const yPos = baseY - ((d.positive || 0) / maxVal) * chartHeight;
-            const yNeg = baseY - ((d.negative || 0) / maxVal) * chartHeight;
-            return (
-              <g key={`dots-${d.label}`}>
-                <circle cx={x} cy={yPos} r="3" fill="#16a34a" />
-                <circle cx={x} cy={yNeg} r="3" fill="#ef4444" />
-              </g>
-            );
-          })}
-          <text x={padX} y={100} fontSize="10" fill="#16a34a">
-            Positive
-          </text>
-          <text x={padX + 55} y={100} fontSize="10" fill="#ef4444">
-            Negative
-          </text>
-        </svg>
-      </Box>
+const Row = ({ title, sub, right }) => (
+  <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1, py: 0.7,
+    borderBottom: "1px solid #f3f4f6" }}>
+    <Box>
+      <Typography sx={{ fontSize: 12, fontWeight: 600, color: "#1f2937" }}>{title}</Typography>
+      {sub && <Typography sx={{ fontSize: 10.5, color: "#6b7280" }}>{sub}</Typography>}
     </Box>
-  );
-};
+    {right}
+  </Box>
+);
 
-const EscalationTermChart = ({ series = [] }) => {
-  const labels = series.length
-    ? series
-    : ["Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].map((label) => ({
-        label,
-        count: 0,
-      }));
-  const maxVal = Math.max(1, ...labels.map((d) => d.count || 0));
-  const width = 560;
-  const height = 85;
-  const padX = 24;
-  const baseY = 52;
-  const chartHeight = 36;
-  const stepX = labels.length > 1 ? (width - padX * 2) / (labels.length - 1) : 0;
+const List = ({ items, render }) => (items.length ? items.map(render) : <Empty />);
 
-  const points = labels
-    .map((d, idx) => {
-      const x = padX + idx * stepX;
-      const y = baseY - ((d.count || 0) / maxVal) * chartHeight;
-      return `${x},${y}`;
-    })
-    .join(" ");
-
+const LineChart = ({ data, lines }) => {
+  const max = Math.max(1, ...data.flatMap((d) => lines.map(([k]) => d[k] || 0)));
+  const x = (i) => 24 + (data.length > 1 ? (i * 512) / (data.length - 1) : 0);
+  const y = (v) => 78 - ((v || 0) / max) * 60;
   return (
-    <Box sx={{ display: "flex", justifyContent: "center", pt: 2 }}>
-      <Box sx={{ width: "100%", maxWidth: 560 }}>
-        <svg viewBox={`0 0 ${width} ${height}`} style={{ width: "100%", height: "auto", overflow: "visible" }}>
-          <polyline
-            fill="none"
-            stroke="#f59e0b"
-            strokeWidth="2"
-            strokeDasharray="4 3"
-            points={points}
-          />
-          {labels.map((d, idx) => {
-            const x = padX + idx * stepX;
-            const y = baseY - ((d.count || 0) / maxVal) * chartHeight;
-            return (
-              <g key={`term-${d.label}`}>
-                <circle cx={x} cy={y} r="3" fill="#f59e0b" />
-                <text x={x + 6} y={y - 5} fontSize="9.5" fill="#6b7280">
-                  {d.count || 0}
-                </text>
-                <text x={x} y={72} textAnchor="middle" fontSize="10" fill="#9ca3af">
-                  {d.label}
-                </text>
+    <Box sx={{ maxWidth: 560, mx: "auto" }}>
+      <svg viewBox="0 0 560 100" style={{ width: "100%", height: "auto" }}>
+        {lines.map(([key, color]) => (
+          <g key={key}>
+            <polyline fill="none" stroke={color} strokeWidth="2"
+              points={data.map((d, i) => `${x(i)},${y(d[key])}`).join(" ")} />
+            {data.map((d, i) => (
+              <g key={d.label}>
+                <circle cx={x(i)} cy={y(d[key])} r="3" fill={color}>
+                  <title>{`${d.label}: ${d[key] || 0}`}</title>
+                </circle>
+                {lines.length === 1 && (
+                  <text x={x(i)} y={y(d[key]) - 6} textAnchor="middle" fontSize="9.5" fill="#4b5563">{d[key] || 0}</text>
+                )}
               </g>
-            );
-          })}
-        </svg>
-      </Box>
+            ))}
+          </g>
+        ))}
+        {data.map((d, i) => (
+          <text key={d.label} x={x(i)} y={96} textAnchor="middle" fontSize="10" fill="#6b7280">{d.label}</text>
+        ))}
+      </svg>
     </Box>
   );
 };
@@ -310,1182 +103,376 @@ export default function Dashboard() {
     useSelector((state) => state.behaviour);
 
   const [period, setPeriod] = useState("week");
-  const [activeTab, setActiveTab] = useState(0);
-
-  // Student Profiles filters
-  const [classId, setClassId] = useState("");
-  const [section, setSection] = useState("");
-  const [rollNo, setRollNo] = useState("");
-  const [admissionNo, setAdmissionNo] = useState("");
-  const [search, setSearch] = useState("");
-  const [behaviourStatus, setBehaviourStatus] = useState("");
+  const [tab, setTab] = useState(0);
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [sortBy, setSortBy] = useState("name");
   const [sortDir, setSortDir] = useState("asc");
   const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState(null);
 
-  const [selectedStudent, setSelectedStudent] = useState(null);
-
-  const periodMeta = PERIOD_OPTIONS.find((p) => p.key === period) || PERIOD_OPTIONS[0];
+  const periodLabel = PERIODS.find((p) => p.key === period).label;
+  const caption = periodLabel.toLowerCase();
+  const color = TABS[tab][1];
 
   useEffect(() => {
     dispatch(fetchBehaviourDashboard(period));
   }, [dispatch, period]);
 
-  const loadStudents = (overrides = {}) => {
-    const params = {
-      period,
-      classId,
-      section,
-      rollNo,
-      admissionNo,
-      search,
-      behaviourStatus,
-      sortBy,
-      sortDir,
-      page,
-      limit: 20,
-      ...overrides,
-    };
-    dispatch(fetchBehaviourDashboardStudents(params));
-  };
+  const loadStudents = (overrides = {}) =>
+    dispatch(fetchBehaviourDashboardStudents({
+      period, ...filters, sortBy, sortDir, page, limit: 20, ...overrides,
+    }));
 
   useEffect(() => {
-    if (activeTab === 2) {
-      loadStudents();
-    }
+    if (tab === 2) loadStudents();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab, period, sortBy, sortDir, page]);
+  }, [tab, period, sortBy, sortDir, page]);
 
-  const handleSearchStudents = () => {
+  const search = () => {
     setPage(1);
     loadStudents({ page: 1 });
   };
-
-  const handleResetFilters = () => {
-    setClassId("");
-    setSection("");
-    setRollNo("");
-    setAdmissionNo("");
-    setSearch("");
-    setBehaviourStatus("");
+  const reset = () => {
+    setFilters(EMPTY_FILTERS);
     setPage(1);
-    loadStudents({
-      classId: "",
-      section: "",
-      rollNo: "",
-      admissionNo: "",
-      search: "",
-      behaviourStatus: "",
-      page: 1,
-    });
+    loadStudents({ ...EMPTY_FILTERS, page: 1 });
   };
-
-  const handleSort = (column) => {
-    if (sortBy === column) {
-      setSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
-    } else {
-      setSortBy(column);
+  const sort = (key) => {
+    if (sortBy === key) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    else {
+      setSortBy(key);
       setSortDir("asc");
     }
   };
 
   const overview = dashboard?.overview || {
-    totalEntries: 0,
-    positiveFlags: 0,
-    positivePct: 0,
-    negativeFlags: 0,
-    negativePct: 0,
-    escalationsActive: 0,
-    studentsLogged: 0,
-    totalEnrolled: 0,
-    categoryBreakdown: [],
-    topPerformingStudents: [],
-    needsAttention: [],
-    classHeatmap: [],
+    totalEntries: 0, positiveFlags: 0, positivePct: 0, negativeFlags: 0, negativePct: 0,
+    escalationsActive: 0, studentsLogged: 0, totalEnrolled: 0,
+    categoryBreakdown: [], topPerformingStudents: [], needsAttention: [], classHeatmap: [],
   };
-
-  const escalations = dashboard?.escalations || {
-    resolvedCount: 0,
-    activeCount: 0,
-    levels: [],
+  const esc = dashboard?.escalations || { resolvedCount: 0, activeCount: 0, levels: [] };
+  const cats = dashboard?.categoryAnalysis || {
+    positiveTags: [], negativeTags: [], teacherLoggingPatterns: [], tagFrequency: [],
   };
-
-  const categoryAnalysis = dashboard?.categoryAnalysis || {
-    positiveTags: [],
-    negativeTags: [],
-    teacherLoggingPatterns: [],
-    tagFrequency: [],
-  };
-
   const trends = dashboard?.trends || {
-    volumeSeries: [],
-    teacherLoggingActivity: [],
-    peakLoggingDays: [],
-    escalationTrendTerm: [],
+    volumeSeries: [], teacherLoggingActivity: [], peakLoggingDays: [], escalationTrendTerm: [],
   };
 
-  const classesList = dashboard?.filters?.classes || [];
-  const sectionsList = dashboard?.filters?.sections || [];
+  const zeros = (names, extra) => names.split(" ").map((label) => ({ label, ...extra }));
+  const volume = trends.volumeSeries.length ? trends.volumeSeries
+    : zeros("Mon Tue Wed Thu Fri", { positive: 0, negative: 0 });
+  const termData = trends.escalationTrendTerm.length ? trends.escalationTrendTerm
+    : zeros("Apr May Jun Jul Aug Sep Oct Nov Dec", { count: 0 });
+  const days = trends.peakLoggingDays.length ? trends.peakLoggingDays
+    : "Mon Tue Wed Thu Fri Sat Sun".split(" ").map((day) => ({ day, count: 0 }));
+  const maxDay = Math.max(1, ...days.map((d) => d.count || 0));
+  const maxTeacher = Math.max(1, ...trends.teacherLoggingActivity.map((t) => t.total));
+
+  const kpis = [
+    ["Total entries", overview.totalEntries, C.purple],
+    ["Positive flags", overview.positiveFlags, C.green, `${overview.positivePct}% of entries`],
+    ["Negative flags", overview.negativeFlags, C.red, `${overview.negativePct}% of entries`],
+    ["Active escalations", overview.escalationsActive, C.amber, "View details", 1],
+    ["Students logged", overview.studentsLogged, C.blue, `of ${overview.totalEnrolled} enrolled`, 2],
+  ];
+
+  const filterField = (key, label, options) => (
+    <TextField key={key} size="small" select={Boolean(options)} value={filters[key]}
+      placeholder={label}
+      SelectProps={{ displayEmpty: true }}
+      inputProps={{ "aria-label": label }}
+      onChange={(e) => setFilters((f) => ({ ...f, [key]: e.target.value }))}
+      onKeyDown={options ? undefined : (e) => e.key === "Enter" && search()}
+      sx={{ "& .MuiOutlinedInput-root": { borderRadius: "3px", fontSize: 12 } }}>
+      {options && [["", label], ...options].map(([value, text]) => (
+        <MenuItem key={value} value={value} sx={{ fontSize: 12 }}>{text}</MenuItem>
+      ))}
+    </TextField>
+  );
+
+  const studentList = (items, tagColor, tagText) => (
+    <List items={items} render={(s) => (
+      <Row key={s._id} title={s.name} sub={`${s.className} ${s.section}, ${s.admissionNo}`}
+        right={<Tag color={tagColor} label={tagText(s)} />} />
+    )} />
+  );
 
   return (
-    <Box sx={{ p: { xs: 1.5, sm: 2.5 }, bgcolor: "#f3f5f9", minHeight: "100%" }}>
-      {/* Top Header Card */}
-      <Paper
-        elevation={0}
-        sx={{
-          p: { xs: 2, sm: 2.5 },
-          mb: 2,
-          borderRadius: 2.5,
-          border: "1px solid #eef0f4",
-          bgcolor: "#ffffff",
-          boxShadow: "0 2px 10px rgba(15, 23, 42, 0.03)",
-          display: "flex",
-          alignItems: { xs: "flex-start", md: "center" },
-          justifyContent: "space-between",
-          flexDirection: { xs: "column", md: "row" },
-          gap: 2,
-        }}
-      >
+    <Box sx={{ p: { xs: 1.25, md: 2 }, bgcolor: "#f6f5fb", minHeight: "100%",
+      "@media print": { "& .no-print": { display: "none" } } }}>
+      <Box sx={{ p: 2, mb: 1.5, borderRadius: "4px", color: "#fff", display: "flex", flexWrap: "wrap",
+        justifyContent: "space-between", alignItems: "center", gap: 1.5,
+        background: "linear-gradient(100deg, #6d28d9, #2563eb 60%, #0891b2)",
+        printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}>
         <Box>
-          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-            <StarBorderIcon sx={{ color: "#ef5a29", fontSize: 22 }} />
-            <Typography sx={{ fontSize: 20, fontWeight: 700, color: "#111827" }}>
-              Behaviour Dashboard
-            </Typography>
-          </Box>
-          <Typography sx={{ fontSize: 12.5, color: "#6b7280", mt: 0.25 }}>
-            School-wide behaviour, escalations and trends for leadership
-          </Typography>
+          <Typography component="h1" sx={{ fontSize: 16, fontWeight: 700 }}>Behaviour Dashboard</Typography>
+          <Typography sx={{ fontSize: 11.5 }}>School-wide behaviour, escalations and trends for leadership</Typography>
         </Box>
-
-        <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
-          {PERIOD_OPTIONS.map((opt) => {
-            const active = period === opt.key;
-            return (
-              <Button
-                key={opt.key}
-                size="small"
-                onClick={() => {
-                  setPeriod(opt.key);
-                  setPage(1);
-                }}
-                sx={{
-                  textTransform: "none",
-                  borderRadius: "999px",
-                  px: 2,
-                  py: 0.65,
-                  fontSize: 12.5,
-                  fontWeight: 600,
-                  bgcolor: active ? "#ef5a29" : "#f3f4f6",
-                  color: active ? "#ffffff" : "#4b5563",
-                  "&:hover": {
-                    bgcolor: active ? "#d9481a" : "#e5e7eb",
-                  },
-                }}
-              >
-                {opt.label}
-              </Button>
-            );
-          })}
-
-          <Button
-            size="small"
-            variant="outlined"
-            startIcon={<FileDownloadOutlinedIcon fontSize="small" />}
-            onClick={() => window.print()}
-            sx={{
-              textTransform: "none",
-              borderRadius: "999px",
-              px: 2,
-              py: 0.6,
-              fontSize: 12.5,
-              fontWeight: 600,
-              color: "#ef5a29",
-              borderColor: "#ef5a29",
-              "&:hover": {
-                borderColor: "#d9481a",
-                bgcolor: "#fff5f2",
-              },
-            }}
-          >
+        <Box className="no-print" sx={{ display: "flex", gap: 0.75, flexWrap: "wrap" }}>
+          {PERIODS.map((p) => (
+            <Button key={p.key} size="small" aria-pressed={period === p.key}
+              onClick={() => { setPeriod(p.key); setPage(1); }}
+              sx={{ ...btn, color: period === p.key ? "#4c1d95" : "#fff",
+                bgcolor: period === p.key ? "#fde047" : "rgba(255,255,255,0.16)",
+                "&:hover": { bgcolor: period === p.key ? "#facc15" : "rgba(255,255,255,0.28)" } }}>
+              {p.label}
+            </Button>
+          ))}
+          <Button size="small" onClick={() => window.print()}
+            sx={{ ...btn, bgcolor: "#fff", color: C.purple, "&:hover": { bgcolor: "#f5f3ff" } }}>
             Export PDF
           </Button>
         </Box>
-      </Paper>
+      </Box>
 
-      {/* Navigation Tabs */}
-      <Paper
-        elevation={0}
-        sx={{
-          mb: 2.5,
-          px: 2,
-          borderRadius: 2.5,
-          border: "1px solid #eef0f4",
-          bgcolor: "#ffffff",
-          boxShadow: "0 2px 10px rgba(15, 23, 42, 0.03)",
-        }}
-      >
-        <Tabs
-          value={activeTab}
-          onChange={(_, val) => setActiveTab(val)}
-          variant="scrollable"
-          scrollButtons="auto"
-          sx={{
-            minHeight: 46,
-            "& .MuiTabs-indicator": {
-              backgroundColor: "#ef5a29",
-              height: 2,
-            },
-            "& .MuiTab-root": {
-              textTransform: "none",
-              fontSize: 13,
-              fontWeight: 500,
-              color: "#6b7280",
-              minHeight: 46,
-              px: 2,
-              "&.Mui-selected": {
-                color: "#ef5a29",
-                fontWeight: 600,
-              },
-            },
-          }}
-        >
-          <Tab
-            icon={<DashboardOutlinedIcon sx={{ fontSize: 17 }} />}
-            iconPosition="start"
-            label="School Overview"
-          />
-          <Tab
-            icon={<WarningAmberOutlinedIcon sx={{ fontSize: 17 }} />}
-            iconPosition="start"
-            label="Escalations"
-          />
-          <Tab
-            icon={<PeopleOutlineIcon sx={{ fontSize: 17 }} />}
-            iconPosition="start"
-            label="Student Profiles"
-          />
-          <Tab
-            icon={<BarChartOutlinedIcon sx={{ fontSize: 17 }} />}
-            iconPosition="start"
-            label="Category Analysis"
-          />
-          <Tab
-            icon={<ShowChartOutlinedIcon sx={{ fontSize: 17 }} />}
-            iconPosition="start"
-            label="Trends & Patterns"
-          />
+      <Box className="no-print" sx={{ ...panel, mb: 1.5 }}>
+        <Tabs value={tab} onChange={(_, v) => setTab(v)} variant="scrollable" scrollButtons="auto"
+          TabIndicatorProps={{ style: { backgroundColor: color, height: 3 } }} sx={{ minHeight: 38 }}>
+          {TABS.map(([label, c]) => (
+            <Tab key={label} label={label} sx={{ minHeight: 38, textTransform: "none", fontSize: 12,
+              fontWeight: 600, color: c, "&.Mui-selected": { color: c, bgcolor: `${c}14` } }} />
+          ))}
         </Tabs>
-      </Paper>
+      </Box>
 
-      {dashboardLoading && activeTab !== 2 ? (
-        <Box sx={{ display: "flex", justifyContent: "center", py: 8 }}>
-          <CircularProgress sx={{ color: "#ef5a29" }} />
-        </Box>
+      {dashboardLoading && tab !== 2 ? (
+        <Box sx={{ textAlign: "center", py: 8 }}><CircularProgress size={28} sx={{ color }} /></Box>
       ) : (
-        <>
-          {/* TAB 0: School Overview */}
-          {activeTab === 0 && (
-            <Box>
-              <Grid container spacing={2} sx={{ mb: 2.5 }}>
-                <Grid item xs={12} sm={6} md={2.4}>
-                  <KpiCard
-                    topColor="#ef5a29"
-                    iconBg="#fff1eb"
-                    icon={<DescriptionOutlinedIcon sx={{ color: "#ef5a29", fontSize: 20 }} />}
-                    value={overview.totalEntries}
-                    valueColor="#111827"
-                    label="TOTAL ENTRIES"
-                  />
-                </Grid>
-                <Grid item xs={12} sm={6} md={2.4}>
-                  <KpiCard
-                    topColor="#16a34a"
-                    iconBg="#dcfce7"
-                    icon={<ThumbUpOutlinedIcon sx={{ color: "#16a34a", fontSize: 20 }} />}
-                    value={overview.positiveFlags}
-                    valueColor="#16a34a"
-                    label="POSITIVE FLAGS"
-                    subtitle={`${overview.positivePct}% of entries`}
-                  />
-                </Grid>
-                <Grid item xs={12} sm={6} md={2.4}>
-                  <KpiCard
-                    topColor="#dc2626"
-                    iconBg="#fee2e2"
-                    icon={<ThumbDownOutlinedIcon sx={{ color: "#dc2626", fontSize: 20 }} />}
-                    value={overview.negativeFlags}
-                    valueColor="#dc2626"
-                    label="NEGATIVE FLAGS"
-                    subtitle={`${overview.negativePct}% of entries`}
-                  />
-                </Grid>
-                <Grid item xs={12} sm={6} md={2.4}>
-                  <KpiCard
-                    topColor="#f59e0b"
-                    iconBg="#fef3c7"
-                    icon={
-                      <NotificationsActiveOutlinedIcon
-                        sx={{ color: "#d97706", fontSize: 20 }}
-                      />
-                    }
-                    value={overview.escalationsActive}
-                    valueColor="#d97706"
-                    label="ESCALATIONS ACTIVE"
-                  />
-                </Grid>
-                <Grid item xs={12} sm={6} md={2.4}>
-                  <KpiCard
-                    topColor="#2563eb"
-                    iconBg="#dbeafe"
-                    icon={<PeopleOutlineIcon sx={{ color: "#2563eb", fontSize: 20 }} />}
-                    value={overview.studentsLogged}
-                    valueColor="#2563eb"
-                    label="STUDENTS LOGGED"
-                    subtitle={`of ${overview.totalEnrolled} enrolled`}
-                  />
-                </Grid>
-              </Grid>
-
-              <Grid container spacing={2}>
-                <Grid item xs={12} md={6}>
-                  <SectionCard
-                    title="Category Breakdown"
-                    icon={<PieChartOutlineIcon sx={{ color: "#ef5a29", fontSize: 18 }} />}
-                    rightText="net score"
-                  >
-                    {overview.categoryBreakdown.length === 0 ? (
-                      <EmptyPeriod />
-                    ) : (
-                      <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
-                        {overview.categoryBreakdown.map((cat) => (
-                          <Box
-                            key={cat.name}
-                            sx={{
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "space-between",
-                              py: 0.75,
-                              borderBottom: "1px solid #f3f4f6",
-                            }}
-                          >
-                            <Typography sx={{ fontSize: 13.5, fontWeight: 500, color: "#374151" }}>
-                              {cat.name} ({cat.count})
-                            </Typography>
-                            <Chip
-                              size="small"
-                              label={cat.netScore > 0 ? `+${cat.netScore}` : cat.netScore}
-                              sx={{
-                                bgcolor: cat.netScore >= 0 ? "#dcfce7" : "#fee2e2",
-                                color: cat.netScore >= 0 ? "#166534" : "#991b1b",
-                                fontWeight: 600,
-                              }}
-                            />
-                          </Box>
-                        ))}
-                      </Box>
-                    )}
-                  </SectionCard>
-                </Grid>
-
-                <Grid item xs={12} md={6}>
-                  <SectionCard
-                    title="Top Performing Students"
-                    icon={<EmojiEventsOutlinedIcon sx={{ color: "#ef5a29", fontSize: 18 }} />}
-                    rightText="net score"
-                  >
-                    {overview.topPerformingStudents.length === 0 ? (
-                      <EmptyPeriod />
-                    ) : (
-                      <Box sx={{ display: "flex", flexDirection: "column", gap: 1.25 }}>
-                        {overview.topPerformingStudents.map((stu) => (
-                          <Box
-                            key={stu._id}
-                            sx={{
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "space-between",
-                              py: 0.75,
-                              borderBottom: "1px solid #f3f4f6",
-                            }}
-                          >
-                            <Box>
-                              <Typography sx={{ fontSize: 13.5, fontWeight: 600, color: "#1f2937" }}>
-                                {stu.name}
-                              </Typography>
-                              <Typography sx={{ fontSize: 11.5, color: "#6b7280" }}>
-                                {stu.className} {stu.section} · {stu.admissionNo}
-                              </Typography>
-                            </Box>
-                            <Chip
-                              size="small"
-                              label={`+${stu.netScore}`}
-                              sx={{ bgcolor: "#dcfce7", color: "#166534", fontWeight: 600 }}
-                            />
-                          </Box>
-                        ))}
-                      </Box>
-                    )}
-                  </SectionCard>
-                </Grid>
-
-                <Grid item xs={12} md={6}>
-                  <SectionCard
-                    title="Needs Attention"
-                    icon={<WarningAmberOutlinedIcon sx={{ color: "#ef5a29", fontSize: 18 }} />}
-                    rightText="most negative flags"
-                  >
-                    {overview.needsAttention.length === 0 ? (
-                      <EmptyPeriod />
-                    ) : (
-                      <Box sx={{ display: "flex", flexDirection: "column", gap: 1.25 }}>
-                        {overview.needsAttention.map((stu) => (
-                          <Box
-                            key={stu._id}
-                            sx={{
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "space-between",
-                              py: 0.75,
-                              borderBottom: "1px solid #f3f4f6",
-                            }}
-                          >
-                            <Box>
-                              <Typography sx={{ fontSize: 13.5, fontWeight: 600, color: "#1f2937" }}>
-                                {stu.name}
-                              </Typography>
-                              <Typography sx={{ fontSize: 11.5, color: "#6b7280" }}>
-                                {stu.className} {stu.section} · {stu.admissionNo}
-                              </Typography>
-                            </Box>
-                            <Chip
-                              size="small"
-                              label={`${stu.negative} flags`}
-                              sx={{ bgcolor: "#fee2e2", color: "#991b1b", fontWeight: 600 }}
-                            />
-                          </Box>
-                        ))}
-                      </Box>
-                    )}
-                  </SectionCard>
-                </Grid>
-
-                <Grid item xs={12} md={6}>
-                  <SectionCard
-                    title="Class Heatmap"
-                    icon={<GridViewOutlinedIcon sx={{ color: "#ef5a29", fontSize: 18 }} />}
-                    rightText="net score by section"
-                  >
-                    {overview.classHeatmap.length === 0 ? (
-                      <EmptyPeriod />
-                    ) : (
-                      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
-                        {overview.classHeatmap.map((cell) => (
-                          <Box
-                            key={cell.label}
-                            sx={{
-                              px: 1.5,
-                              py: 1,
-                              borderRadius: 1.5,
-                              bgcolor: cell.netScore >= 0 ? "#f0fdf4" : "#fef2f2",
-                              border: `1px solid ${cell.netScore >= 0 ? "#bbf7d0" : "#fecaca"}`,
-                              minWidth: 110,
-                            }}
-                          >
-                            <Typography sx={{ fontSize: 12, fontWeight: 600, color: "#1f2937" }}>
-                              {cell.label}
-                            </Typography>
-                            <Typography
-                              sx={{
-                                fontSize: 13,
-                                fontWeight: 700,
-                                color: cell.netScore >= 0 ? "#16a34a" : "#dc2626",
-                              }}
-                            >
-                              {cell.netScore > 0 ? `+${cell.netScore}` : cell.netScore}
-                            </Typography>
-                          </Box>
-                        ))}
-                      </Box>
-                    )}
-                  </SectionCard>
-                </Grid>
-              </Grid>
-            </Box>
-          )}
-
-          {/* TAB 1: Escalations */}
-          {activeTab === 1 && (
-            <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-              <KpiCard
-                topColor="#16a34a"
-                iconBg="#dcfce7"
-                icon={<CheckCircleOutlineIcon sx={{ color: "#16a34a", fontSize: 22 }} />}
-                value={escalations.resolvedCount}
-                valueColor="#16a34a"
-                label="RESOLVED"
-                subtitle={periodMeta.caption}
-              />
-
-              <Paper
-                elevation={0}
-                sx={{
-                  p: 2.5,
-                  borderRadius: 2.5,
-                  border: "1px solid #eef0f4",
-                  bgcolor: "#ffffff",
-                  boxShadow: "0 2px 10px rgba(15, 23, 42, 0.03)",
-                }}
-              >
-                {escalations.levels.length === 0 ? (
-                  <EmptyPeriod text="No escalation levels configured" />
-                ) : (
-                  <Grid container spacing={2}>
-                    {escalations.levels.map((lvl) => (
-                      <Grid item xs={12} sm={6} md={4} key={lvl._id}>
-                        <Box
-                          sx={{
-                            p: 2,
-                            borderRadius: 2,
-                            border: "1px solid #e5e7eb",
-                            bgcolor: "#fafafa",
-                          }}
-                        >
-                          <Typography sx={{ fontSize: 14, fontWeight: 700, color: "#1f2937" }}>
-                            {lvl.level}
-                          </Typography>
-                          {lvl.description && (
-                            <Typography sx={{ fontSize: 12, color: "#6b7280", mt: 0.5 }}>
-                              {lvl.description}
-                            </Typography>
-                          )}
-                          <Box sx={{ display: "flex", gap: 1, mt: 1.5 }}>
-                            <Chip
-                              size="small"
-                              label={`Active: ${lvl.activeCount}`}
-                              sx={{ bgcolor: "#fef3c7", color: "#92400e", fontWeight: 600 }}
-                            />
-                            <Chip
-                              size="small"
-                              label={`Resolved: ${lvl.resolvedCount}`}
-                              sx={{ bgcolor: "#dcfce7", color: "#166534", fontWeight: 600 }}
-                            />
-                          </Box>
+        <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+          {tab === 0 && (
+            <>
+              <Box sx={grid(160)}>
+                {kpis.map(([label, value, c, sub, goTo]) => (
+                  <Box key={label} component={goTo ? "button" : "div"}
+                    onClick={goTo ? () => setTab(goTo) : undefined}
+                    sx={{ ...panel, p: 1.5, textAlign: "left", font: "inherit", borderLeft: `4px solid ${c}`,
+                      bgcolor: `${c}0d`, cursor: goTo ? "pointer" : "default",
+                      "&:hover": goTo ? { bgcolor: `${c}1f` } : {} }}>
+                    <Typography sx={{ fontSize: 11, fontWeight: 600, color: "#4b5563" }}>{label}</Typography>
+                    <Typography sx={{ fontSize: 22, fontWeight: 700, color: c }}>{value}</Typography>
+                    <Typography sx={{ fontSize: 10.5, color: "#6b7280", minHeight: 16 }}>{sub}</Typography>
+                  </Box>
+                ))}
+              </Box>
+              <Box sx={grid(380)}>
+                <Card title="Category Breakdown" color={C.purple} note="net score">
+                  <List items={overview.categoryBreakdown} render={(c) => (
+                    <Row key={c.name} title={`${c.name} (${c.count})`}
+                      right={<Tag color={c.netScore >= 0 ? C.green : C.red} label={signed(c.netScore)} />} />
+                  )} />
+                </Card>
+                <Card title="Top Performing Students" color={C.green} note="net score">
+                  {studentList(overview.topPerformingStudents, C.green, (s) => signed(s.netScore))}
+                </Card>
+                <Card title="Needs Attention" color={C.red} note="most negative flags">
+                  {studentList(overview.needsAttention, C.red, (s) => `${s.negative} flags`)}
+                </Card>
+                <Card title="Class Heatmap" color={C.blue} note="net score by section">
+                  <Box sx={grid(90)}>
+                    <List items={overview.classHeatmap} render={(cell) => {
+                      const c = cell.netScore >= 0 ? C.green : C.red;
+                      return (
+                        <Box key={cell.label} sx={{ px: 1, py: 0.7, borderRadius: "3px", bgcolor: `${c}14`, border: `1px solid ${c}40` }}>
+                          <Typography sx={{ fontSize: 11, fontWeight: 600 }}>{cell.label}</Typography>
+                          <Typography sx={{ fontSize: 13, fontWeight: 700, color: c }}>{signed(cell.netScore)}</Typography>
                         </Box>
-                      </Grid>
-                    ))}
-                  </Grid>
-                )}
-              </Paper>
-            </Box>
+                      );
+                    }} />
+                  </Box>
+                </Card>
+              </Box>
+            </>
           )}
 
-          {/* TAB 2: Student Profiles */}
-          {activeTab === 2 && (
-            <Paper
-              elevation={0}
-              sx={{
-                p: { xs: 2, sm: 2.5 },
-                borderRadius: 2.5,
-                border: "1px solid #eef0f4",
-                bgcolor: "#ffffff",
-                boxShadow: "0 2px 10px rgba(15, 23, 42, 0.03)",
-              }}
-            >
-              <Typography sx={{ fontSize: 13.5, fontWeight: 700, mb: 2 }}>
-                <Box component="span" sx={{ color: "#ef5a29", mr: 0.75 }}>
-                  STUDENT LIST
-                </Box>
-                <Box component="span" sx={{ color: "#6b7280", fontWeight: 500 }}>
-                  BEHAVIOUR {periodMeta.upper}
-                </Box>
-              </Typography>
+          {tab === 1 && (
+            <>
+              <Card title="Resolved" color={C.green} note={caption}>
+                <Typography sx={{ fontSize: 24, fontWeight: 700, color: C.green }}>{esc.resolvedCount}</Typography>
+              </Card>
+              <Card title="Escalation levels" color={C.amber}>
+                {esc.levels.length === 0 ? <Empty text="No escalation levels configured" /> : (
+                  <Box sx={grid(240)}>
+                    {esc.levels.map((l) => (
+                      <Box key={l._id} sx={{ p: 1.5, borderRadius: "3px", bgcolor: "#fffbeb", border: "1px solid #fde68a" }}>
+                        <Typography sx={{ fontSize: 12.5, fontWeight: 700 }}>{l.level}</Typography>
+                        <Typography sx={{ fontSize: 11, color: "#6b7280", mb: 1 }}>{l.description}</Typography>
+                        <Box sx={{ display: "flex", gap: 0.75 }}>
+                          <Tag color={C.amber} label={`Active: ${l.activeCount}`} />
+                          <Tag color={C.green} label={`Resolved: ${l.resolvedCount}`} />
+                        </Box>
+                      </Box>
+                    ))}
+                  </Box>
+                )}
+              </Card>
+            </>
+          )}
 
-              {/* Filter Controls */}
-              <Grid container spacing={1.5} sx={{ mb: 1.5 }}>
-                <Grid item xs={12} sm={6} md={2}>
-                  <FormControl fullWidth size="small">
-                    <Select
-                      displayEmpty
-                      value={classId}
-                      onChange={(e) => setClassId(e.target.value)}
-                    >
-                      <MenuItem value="">Class</MenuItem>
-                      {classesList.map((c) => (
-                        <MenuItem key={c._id} value={c._id}>
-                          {c.class_text}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
-                </Grid>
-
-                <Grid item xs={12} sm={6} md={2}>
-                  <FormControl fullWidth size="small">
-                    <Select
-                      displayEmpty
-                      value={section}
-                      onChange={(e) => setSection(e.target.value)}
-                    >
-                      <MenuItem value="">Section</MenuItem>
-                      {sectionsList.map((s) => (
-                        <MenuItem key={s._id} value={s.name}>
-                          {s.name}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
-                </Grid>
-
-                <Grid item xs={12} sm={6} md={2}>
-                  <TextField
-                    fullWidth
-                    size="small"
-                    placeholder="Roll No."
-                    value={rollNo}
-                    onChange={(e) => setRollNo(e.target.value)}
-                  />
-                </Grid>
-
-                <Grid item xs={12} sm={6} md={2}>
-                  <TextField
-                    fullWidth
-                    size="small"
-                    placeholder="Admission No."
-                    value={admissionNo}
-                    onChange={(e) => setAdmissionNo(e.target.value)}
-                  />
-                </Grid>
-
-                <Grid item xs={12} sm={6} md={2}>
-                  <TextField
-                    fullWidth
-                    size="small"
-                    placeholder="Search"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") handleSearchStudents();
-                    }}
-                  />
-                </Grid>
-
-                <Grid item xs={12} sm={6} md={2}>
-                  <FormControl fullWidth size="small">
-                    <Select
-                      displayEmpty
-                      value={behaviourStatus}
-                      onChange={(e) => setBehaviourStatus(e.target.value)}
-                    >
-                      <MenuItem value="">Behaviour Status</MenuItem>
-                      {BEHAVIOUR_STATUS_OPTIONS.map((opt) => (
-                        <MenuItem key={opt} value={opt}>
-                          {opt}
-                        </MenuItem>
-                      ))}
-                    </Select>
-                  </FormControl>
-                </Grid>
-              </Grid>
-
-              <Box sx={{ display: "flex", gap: 1.5, mb: 2 }}>
-                <Button
-                  variant="contained"
-                  onClick={handleSearchStudents}
-                  sx={{
-                    bgcolor: "#ef5a29",
-                    "&:hover": { bgcolor: "#d9481a" },
-                    textTransform: "none",
-                    minWidth: 160,
-                    boxShadow: "none",
-                  }}
-                >
-                  Search
-                </Button>
-                <Button
-                  variant="outlined"
-                  onClick={handleResetFilters}
-                  sx={{
-                    textTransform: "none",
-                    minWidth: 160,
-                    color: "#4b5563",
-                    borderColor: "#d1d5db",
-                  }}
-                >
-                  Reset
-                </Button>
+          {tab === 2 && (
+            <Card title="Student list" color={C.blue} note={`Behaviour ${caption}`}>
+              <Box className="no-print" sx={{ ...grid(150), mb: 1 }}>
+                {filterField("classId", "Class", (dashboard?.filters?.classes || []).map((c) => [c._id, c.class_text]))}
+                {filterField("section", "Section", (dashboard?.filters?.sections || []).map((s) => [s.name, s.name]))}
+                {filterField("rollNo", "Roll No.")}
+                {filterField("admissionNo", "Admission No.")}
+                {filterField("search", "Search")}
+                {filterField("behaviourStatus", "Behaviour Status", STATUSES.map((s) => [s, s]))}
+              </Box>
+              <Box className="no-print" sx={{ display: "flex", gap: 1, mb: 1.5 }}>
+                <Button variant="contained" onClick={search} sx={{ ...btn, px: 3, bgcolor: C.blue }}>Search</Button>
+                <Button variant="outlined" onClick={reset} sx={{ ...btn, px: 3, color: C.pink, borderColor: C.pink }}>Reset</Button>
               </Box>
 
-              {/* Students Table */}
-              <TableContainer sx={{ border: "1px solid #f0f0f0", borderRadius: 1 }}>
-                <Table size="small">
+              <TableContainer sx={{ maxHeight: 520, border: "1px solid #e5e7eb", borderRadius: "3px",
+                "& .MuiTableCell-root": { fontSize: 11.5, whiteSpace: "nowrap" },
+                "@media print": { maxHeight: "none" } }}>
+                <Table size="small" stickyHeader>
                   <TableHead>
-                    <TableRow sx={{ bgcolor: "#fafafa" }}>
-                      <TableCell sx={{ fontWeight: 600, py: 1.4 }}>S.No</TableCell>
-                      <TableCell sx={{ fontWeight: 600, py: 1.4 }}>Photo</TableCell>
-                      <TableCell sx={{ fontWeight: 600, py: 1.4 }}>
-                        <TableSortLabel
-                          active={sortBy === "name"}
-                          direction={sortBy === "name" ? sortDir : "asc"}
-                          onClick={() => handleSort("name")}
-                        >
-                          Name
-                        </TableSortLabel>
-                      </TableCell>
-                      <TableCell sx={{ fontWeight: 600, py: 1.4 }}>
-                        <TableSortLabel
-                          active={sortBy === "class"}
-                          direction={sortBy === "class" ? sortDir : "asc"}
-                          onClick={() => handleSort("class")}
-                        >
-                          Class
-                        </TableSortLabel>
-                      </TableCell>
-                      <TableCell sx={{ fontWeight: 600, py: 1.4 }}>Section</TableCell>
-                      <TableCell sx={{ fontWeight: 600, py: 1.4 }}>Roll No</TableCell>
-                      <TableCell sx={{ fontWeight: 600, py: 1.4 }}>Admission No.</TableCell>
-                      <TableCell sx={{ fontWeight: 600, py: 1.4 }}>
-                        <TableSortLabel
-                          active={sortBy === "entries"}
-                          direction={sortBy === "entries" ? sortDir : "asc"}
-                          onClick={() => handleSort("entries")}
-                        >
-                          Entries
-                        </TableSortLabel>
-                      </TableCell>
-                      <TableCell sx={{ fontWeight: 600, py: 1.4 }}>Positive</TableCell>
-                      <TableCell sx={{ fontWeight: 600, py: 1.4 }}>Negative</TableCell>
-                      <TableCell sx={{ fontWeight: 600, py: 1.4 }}>
-                        <TableSortLabel
-                          active={sortBy === "netScore"}
-                          direction={sortBy === "netScore" ? sortDir : "asc"}
-                          onClick={() => handleSort("netScore")}
-                        >
-                          Net Score
-                        </TableSortLabel>
-                      </TableCell>
-                      <TableCell sx={{ fontWeight: 600, py: 1.4 }}>
-                        <TableSortLabel
-                          active={sortBy === "escalation"}
-                          direction={sortBy === "escalation" ? sortDir : "asc"}
-                          onClick={() => handleSort("escalation")}
-                        >
-                          Escalation
-                        </TableSortLabel>
-                      </TableCell>
+                    <TableRow>
+                      {COLUMNS.map(([label, key]) => (
+                        <TableCell key={label} sx={{ fontWeight: 700, color: "#fff", bgcolor: C.blue }}>
+                          {key ? (
+                            <TableSortLabel active={sortBy === key} direction={sortBy === key ? sortDir : "asc"}
+                              onClick={() => sort(key)}
+                              sx={{ "&, &:hover, &.Mui-active, & .MuiTableSortLabel-icon": { color: "#fff !important" } }}>
+                              {label}
+                            </TableSortLabel>
+                          ) : label}
+                        </TableCell>
+                      ))}
                     </TableRow>
                   </TableHead>
                   <TableBody>
-                    {studentsLoading ? (
+                    {studentsLoading || !dashboardStudents.students.length ? (
                       <TableRow>
-                        <TableCell colSpan={12} align="center" sx={{ py: 6 }}>
-                          <CircularProgress size={26} sx={{ color: "#ef5a29" }} />
+                        <TableCell colSpan={COLUMNS.length} align="center" sx={{ py: 5 }}>
+                          {studentsLoading ? <CircularProgress size={24} /> : "No students found"}
                         </TableCell>
                       </TableRow>
-                    ) : dashboardStudents.students.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={12} align="center" sx={{ py: 6, color: "#9ca3af" }}>
-                          No students found
+                    ) : dashboardStudents.students.map((s, i) => (
+                      <TableRow key={s._id} hover onClick={() => setSelected(s)}
+                        sx={{ cursor: "pointer", "&:nth-of-type(even)": { bgcolor: "#eff6ff" } }}>
+                        <TableCell>{(dashboardStudents.page - 1) * dashboardStudents.limit + i + 1}</TableCell>
+                        <TableCell>
+                          <Avatar src={s.photo || undefined} alt={s.name} variant="rounded"
+                            sx={{ width: 28, height: 28, borderRadius: "3px", fontSize: 12, bgcolor: "#c4b5fd" }} />
                         </TableCell>
+                        <TableCell>
+                          <Button onClick={() => setSelected(s)} sx={{ ...btn, p: 0, minWidth: 0, color: C.purple }}>{s.name}</Button>
+                        </TableCell>
+                        <TableCell>{s.className}</TableCell>
+                        <TableCell>{s.section}</TableCell>
+                        <TableCell>{s.rollNumber}</TableCell>
+                        <TableCell>{s.admissionNo}</TableCell>
+                        <TableCell>{s.entries}</TableCell>
+                        <TableCell><Tag color={C.green} label={s.positive} /></TableCell>
+                        <TableCell><Tag color={C.red} label={s.negative} /></TableCell>
+                        <TableCell><Tag color={s.netScore < 0 ? C.red : C.green} label={signed(s.netScore)} /></TableCell>
+                        <TableCell>{s.escalation}</TableCell>
                       </TableRow>
-                    ) : (
-                      dashboardStudents.students.map((stu, idx) => (
-                        <TableRow key={stu._id} hover>
-                          <TableCell>
-                            {(dashboardStudents.page - 1) * dashboardStudents.limit + idx + 1}
-                          </TableCell>
-                          <TableCell>
-                            <Avatar
-                              src={stu.photo || undefined}
-                              alt={stu.name}
-                              sx={{ width: 32, height: 32, bgcolor: "#f3f4f6", color: "#9ca3af" }}
-                            >
-                              {!stu.photo && <PersonOutlineIcon fontSize="small" />}
-                            </Avatar>
-                          </TableCell>
-                          <TableCell>
-                            <Typography
-                              onClick={() => setSelectedStudent(stu)}
-                              sx={{
-                                fontSize: 12.5,
-                                fontWeight: 500,
-                                color: "#ef5a29",
-                                cursor: "pointer",
-                                "&:hover": { textDecoration: "underline" },
-                              }}
-                            >
-                              {stu.name}
-                            </Typography>
-                          </TableCell>
-                          <TableCell>{stu.className}</TableCell>
-                          <TableCell>{stu.section}</TableCell>
-                          <TableCell>{stu.rollNumber}</TableCell>
-                          <TableCell>{stu.admissionNo}</TableCell>
-                          <TableCell>{stu.entries}</TableCell>
-                          <TableCell sx={{ color: "#16a34a", fontWeight: 600 }}>
-                            {stu.positive}
-                          </TableCell>
-                          <TableCell sx={{ color: "#dc2626", fontWeight: 600 }}>
-                            {stu.negative}
-                          </TableCell>
-                          <TableCell>
-                            <Box
-                              sx={{
-                                display: "inline-flex",
-                                alignItems: "center",
-                                justifyContent: "center",
-                                minWidth: 26,
-                                height: 26,
-                                borderRadius: "50%",
-                                bgcolor:
-                                  stu.netScore < 0
-                                    ? "#fee2e2"
-                                    : stu.netScore > 0
-                                      ? "#dcfce7"
-                                      : "#eef6ee",
-                                color:
-                                  stu.netScore < 0
-                                    ? "#dc2626"
-                                    : stu.netScore > 0
-                                      ? "#16a34a"
-                                      : "#15803d",
-                                fontSize: 12,
-                                fontWeight: 600,
-                                px: 0.75,
-                              }}
-                            >
-                              {stu.netScore}
-                            </Box>
-                          </TableCell>
-                          <TableCell sx={{ color: "#6b7280" }}>{stu.escalation}</TableCell>
-                        </TableRow>
-                      ))
-                    )}
+                    ))}
                   </TableBody>
                 </Table>
               </TableContainer>
 
-              {/* Pagination Footer */}
-              <Box
-                sx={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "flex-end",
-                  gap: 2,
-                  mt: 2,
-                  flexWrap: "wrap",
-                }}
-              >
-                <Typography sx={{ fontSize: 12.5, color: "#6b7280" }}>
-                  Total {dashboardStudents.total} students
-                </Typography>
-                <Pagination
-                  count={dashboardStudents.totalPages}
-                  page={dashboardStudents.page}
-                  onChange={(_, val) => setPage(val)}
-                  shape="rounded"
-                  size="small"
-                  sx={{
-                    "& .MuiPaginationItem-root.Mui-selected": {
-                      bgcolor: "#ef5a29",
-                      color: "#ffffff",
-                    },
-                  }}
-                />
+              <Box sx={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 1, mt: 1.5 }}>
+                <Typography sx={{ fontSize: 11.5, color: "#6b7280" }}>Total {dashboardStudents.total} students</Typography>
+                <Pagination className="no-print" size="small" shape="rounded" color="primary"
+                  count={dashboardStudents.totalPages} page={dashboardStudents.page}
+                  onChange={(_, v) => setPage(v)} />
               </Box>
-            </Paper>
+            </Card>
           )}
 
-          {/* TAB 3: Category Analysis */}
-          {activeTab === 3 && (
-            <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-              <Grid container spacing={2}>
-                <Grid item xs={12} md={6}>
-                  <SectionCard
-                    title="Most Logged Positive Tags"
-                    icon={<ArrowUpwardIcon sx={{ color: "#16a34a", fontSize: 18 }} />}
-                  >
-                    {categoryAnalysis.positiveTags.length === 0 ? (
-                      <EmptyPeriod />
-                    ) : (
-                      <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-                        {categoryAnalysis.positiveTags.map((item) => (
-                          <Box
-                            key={item.tag}
-                            sx={{ display: "flex", justifyContent: "space-between", py: 0.5 }}
-                          >
-                            <Typography sx={{ fontSize: 13 }}>{item.tag}</Typography>
-                            <Chip
-                              size="small"
-                              label={item.count}
-                              sx={{ bgcolor: "#dcfce7", color: "#166534", fontWeight: 600 }}
-                            />
-                          </Box>
-                        ))}
-                      </Box>
-                    )}
-                  </SectionCard>
-                </Grid>
-
-                <Grid item xs={12} md={6}>
-                  <SectionCard
-                    title="Most Logged Negative Tags"
-                    icon={<ArrowDownwardIcon sx={{ color: "#dc2626", fontSize: 18 }} />}
-                  >
-                    {categoryAnalysis.negativeTags.length === 0 ? (
-                      <EmptyPeriod />
-                    ) : (
-                      <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-                        {categoryAnalysis.negativeTags.map((item) => (
-                          <Box
-                            key={item.tag}
-                            sx={{ display: "flex", justifyContent: "space-between", py: 0.5 }}
-                          >
-                            <Typography sx={{ fontSize: 13 }}>{item.tag}</Typography>
-                            <Chip
-                              size="small"
-                              label={item.count}
-                              sx={{ bgcolor: "#fee2e2", color: "#991b1b", fontWeight: 600 }}
-                            />
-                          </Box>
-                        ))}
-                      </Box>
-                    )}
-                  </SectionCard>
-                </Grid>
-              </Grid>
-
-              <SectionCard
-                title="Teacher Logging Patterns"
-                icon={<PersonOutlineIcon sx={{ color: "#ef5a29", fontSize: 18 }} />}
-                rightText="% of their entries per category"
-              >
-                {categoryAnalysis.teacherLoggingPatterns.length === 0 ? (
-                  <EmptyPeriod />
-                ) : (
-                  <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
-                    {categoryAnalysis.teacherLoggingPatterns.map((teacher) => (
-                      <Box
-                        key={teacher.name}
-                        sx={{ p: 1.5, borderRadius: 1.5, bgcolor: "#fafafa", border: "1px solid #f0f0f0" }}
-                      >
-                        <Typography sx={{ fontSize: 13.5, fontWeight: 600, mb: 0.75 }}>
-                          {teacher.name} ({teacher.total} entries)
-                        </Typography>
-                        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
-                          {teacher.breakdown.map((b) => (
-                            <Chip
-                              key={b.category}
-                              size="small"
-                              label={`${b.category}: ${b.percentage}%`}
-                              variant="outlined"
-                            />
-                          ))}
-                        </Box>
-                      </Box>
-                    ))}
-                  </Box>
-                )}
-              </SectionCard>
-
-              <SectionCard
-                title="Tag Frequency"
-                icon={<LocalOfferOutlinedIcon sx={{ color: "#ef5a29", fontSize: 18 }} />}
-                rightText={periodMeta.caption}
-              >
-                {categoryAnalysis.tagFrequency.length === 0 ? (
-                  <EmptyPeriod />
-                ) : (
-                  <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
-                    {categoryAnalysis.tagFrequency.map((item) => (
-                      <Chip
-                        key={item.tag}
-                        label={`${item.tag} (${item.count})`}
-                        sx={{ bgcolor: "#fff5f2", color: "#ef5a29", fontWeight: 600 }}
-                      />
-                    ))}
-                  </Box>
-                )}
-              </SectionCard>
-            </Box>
-          )}
-
-          {/* TAB 4: Trends & Patterns */}
-          {activeTab === 4 && (
-            <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-              <SectionCard
-                title="Volume — Positive vs Negative"
-                icon={<BarChartOutlinedIcon sx={{ color: "#ef5a29", fontSize: 18 }} />}
-                rightText={periodMeta.caption}
-              >
-                <VolumeLineChart series={trends.volumeSeries} />
-              </SectionCard>
-
-              <Grid container spacing={2}>
-                <Grid item xs={12} md={6}>
-                  <SectionCard
-                    title="Teacher Logging Activity"
-                    icon={<PersonOutlineIcon sx={{ color: "#ef5a29", fontSize: 18 }} />}
-                    rightText={`entries · ${periodMeta.caption}`}
-                  >
-                    {trends.teacherLoggingActivity.length === 0 ? (
-                      <EmptyPeriod />
-                    ) : (
-                      <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
-                        {trends.teacherLoggingActivity.map((t) => (
-                          <Box key={t.name}>
-                            <Box sx={{ display: "flex", justifyContent: "space-between", mb: 0.5 }}>
-                              <Typography sx={{ fontSize: 13, fontWeight: 500 }}>{t.name}</Typography>
-                              <Typography sx={{ fontSize: 12.5, color: "#6b7280" }}>
-                                {t.total} entries
-                              </Typography>
-                            </Box>
-                            <LinearProgress
-                              variant="determinate"
-                              value={Math.min(100, t.total * 10)}
-                              sx={{
-                                height: 6,
-                                borderRadius: 3,
-                                bgcolor: "#f3f4f6",
-                                "& .MuiLinearProgress-bar": { bgcolor: "#ef5a29" },
-                              }}
-                            />
-                          </Box>
-                        ))}
-                      </Box>
-                    )}
-                  </SectionCard>
-                </Grid>
-
-                <Grid item xs={12} md={6}>
-                  <SectionCard
-                    title="Peak Logging Days"
-                    icon={<CalendarTodayOutlinedIcon sx={{ color: "#ef5a29", fontSize: 17 }} />}
-                  >
-                    <Box
-                      sx={{
-                        display: "flex",
-                        justifyContent: "space-around",
-                        alignItems: "flex-end",
-                        pt: 4,
-                        pb: 1,
-                      }}
-                    >
-                      {(trends.peakLoggingDays.length
-                        ? trends.peakLoggingDays
-                        : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => ({
-                            day,
-                            count: 0,
-                          }))
-                      ).map((item) => {
-                        const maxDay = Math.max(
-                          1,
-                          ...trends.peakLoggingDays.map((d) => d.count || 0)
-                        );
-                        const barHeight = Math.max(2, Math.round(((item.count || 0) / maxDay) * 42));
-                        return (
-                          <Box
-                            key={item.day}
-                            sx={{
-                              display: "flex",
-                              flexDirection: "column",
-                              alignItems: "center",
-                              gap: 0.5,
-                            }}
-                          >
-                            <Typography sx={{ fontSize: 11, color: "#6b7280" }}>
-                              {item.count || 0}
-                            </Typography>
-                            <Box
-                              sx={{
-                                width: 26,
-                                height: barHeight,
-                                bgcolor: item.count > 0 ? "#ef5a29" : "#fde8e1",
-                                borderRadius: 1,
-                              }}
-                            />
-                            <Typography sx={{ fontSize: 11, color: "#6b7280" }}>
-                              {item.day}
-                            </Typography>
-                          </Box>
-                        );
-                      })}
+          {tab === 3 && (
+            <>
+              <Box sx={grid(380)}>
+                {[["Most Logged Positive Tags", C.green, cats.positiveTags],
+                  ["Most Logged Negative Tags", C.red, cats.negativeTags]].map(([title, c, items]) => (
+                  <Card key={title} title={title} color={c}>
+                    <List items={items} render={(t) => <Row key={t.tag} title={t.tag} right={<Tag color={c} label={t.count} />} />} />
+                  </Card>
+                ))}
+              </Box>
+              <Card title="Teacher Logging Patterns" color={C.pink} note="% of their entries per category">
+                <List items={cats.teacherLoggingPatterns} render={(t) => (
+                  <Row key={t.name} title={`${t.name} (${t.total} entries)`} right={
+                    <Box sx={{ display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: 0.5 }}>
+                      {t.breakdown.map((b) => <Tag key={b.category} color={C.pink} label={`${b.category}: ${b.percentage}%`} />)}
                     </Box>
-                  </SectionCard>
-                </Grid>
-              </Grid>
-
-              <SectionCard
-                title="Escalation Trend This Term"
-                icon={<TrendingUpIcon sx={{ color: "#ef5a29", fontSize: 18 }} />}
-              >
-                <EscalationTermChart series={trends.escalationTrendTerm} />
-              </SectionCard>
-            </Box>
+                  } />
+                )} />
+              </Card>
+              <Card title="Tag Frequency" color={C.purple} note={caption}>
+                <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75 }}>
+                  <List items={cats.tagFrequency} render={(t) => <Tag key={t.tag} color={C.purple} label={`${t.tag} (${t.count})`} />} />
+                </Box>
+              </Card>
+            </>
           )}
-        </>
+
+          {tab === 4 && (
+            <>
+              <Card title="Volume: positive (green) and negative (red)" color={C.teal} note={caption}>
+                <LineChart data={volume} lines={[["positive", C.green], ["negative", C.red]]} />
+              </Card>
+              <Box sx={grid(380)}>
+                <Card title="Teacher Logging Activity" color={C.purple} note={caption}>
+                  <List items={trends.teacherLoggingActivity} render={(t) => (
+                    <Box key={t.name} sx={{ mb: 1 }}>
+                      <Box sx={{ display: "flex", justifyContent: "space-between", fontSize: 11.5, mb: 0.3 }}>
+                        <span>{t.name}</span><span>{t.total} entries</span>
+                      </Box>
+                      <LinearProgress variant="determinate" value={(t.total / maxTeacher) * 100}
+                        sx={{ height: 6, borderRadius: "2px", bgcolor: "#ede9fe", "& .MuiLinearProgress-bar": { bgcolor: C.purple } }} />
+                    </Box>
+                  )} />
+                </Card>
+                <Card title="Peak Logging Days" color={C.pink}>
+                  <Box sx={{ display: "flex", justifyContent: "space-around", alignItems: "flex-end", pt: 1 }}>
+                    {days.map((d, i) => (
+                      <Box key={d.day} sx={{ textAlign: "center", fontSize: 11, color: "#6b7280" }}>
+                        <div>{d.count || 0}</div>
+                        <Box sx={{ width: 22, mx: "auto", borderRadius: "2px", bgcolor: Object.values(C)[i % 7],
+                          height: Math.max(2, Math.round(((d.count || 0) / maxDay) * 60)) }} />
+                        <div>{d.day}</div>
+                      </Box>
+                    ))}
+                  </Box>
+                </Card>
+              </Box>
+              <Card title="Escalation Trend This Term" color={C.amber}>
+                <LineChart data={termData} lines={[["count", C.amber]]} />
+              </Card>
+            </>
+          )}
+        </Box>
       )}
 
-      {/* Quick Student Summary Dialog */}
-      <Dialog
-        open={Boolean(selectedStudent)}
-        onClose={() => setSelectedStudent(null)}
-        maxWidth="xs"
-        fullWidth
-      >
-        <DialogTitle sx={{ fontSize: 16, fontWeight: 700 }}>
-          {selectedStudent?.name}
-        </DialogTitle>
+      <Dialog open={Boolean(selected)} onClose={() => setSelected(null)} maxWidth="xs" fullWidth
+        PaperProps={{ sx: { borderRadius: "4px", borderTop: `4px solid ${C.purple}` } }}>
+        <DialogTitle sx={{ fontSize: 14, fontWeight: 700, color: C.purple }}>{selected?.name}</DialogTitle>
         <DialogContent dividers>
-          {selectedStudent && (
-            <Box sx={{ display: "flex", flexDirection: "column", gap: 1 }}>
-              <Typography sx={{ fontSize: 13 }}>
-                <strong>Class:</strong> {selectedStudent.className} ({selectedStudent.section})
-              </Typography>
-              <Typography sx={{ fontSize: 13 }}>
-                <strong>Admission No:</strong> {selectedStudent.admissionNo}
-              </Typography>
-              <Typography sx={{ fontSize: 13 }}>
-                <strong>Roll No:</strong> {selectedStudent.rollNumber}
-              </Typography>
-              <Typography sx={{ fontSize: 13 }}>
-                <strong>Entries ({periodMeta.label}):</strong> {selectedStudent.entries}
-              </Typography>
-              <Typography sx={{ fontSize: 13, color: "#16a34a" }}>
-                <strong>Positive:</strong> {selectedStudent.positive}
-              </Typography>
-              <Typography sx={{ fontSize: 13, color: "#dc2626" }}>
-                <strong>Negative:</strong> {selectedStudent.negative}
-              </Typography>
-              <Typography sx={{ fontSize: 13 }}>
-                <strong>Net Score:</strong> {selectedStudent.netScore}
-              </Typography>
-              <Typography sx={{ fontSize: 13 }}>
-                <strong>Escalation:</strong> {selectedStudent.escalation}
-              </Typography>
-            </Box>
-          )}
+          {selected && [
+            ["Class", `${selected.className} (${selected.section})`],
+            ["Admission No", selected.admissionNo],
+            ["Roll No", selected.rollNumber],
+            [`Entries (${periodLabel})`, selected.entries],
+            ["Positive", selected.positive],
+            ["Negative", selected.negative],
+            ["Net Score", signed(selected.netScore)],
+            ["Escalation", selected.escalation],
+          ].map(([k, v]) => <Row key={k} title={k} right={<Typography sx={{ fontSize: 12 }}>{v}</Typography>} />)}
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setSelectedStudent(null)} sx={{ textTransform: "none" }}>
-            Close
-          </Button>
+          <Button onClick={() => setSelected(null)} sx={btn}>Close</Button>
         </DialogActions>
       </Dialog>
 
-      <Snackbar
-        open={Boolean(error)}
-        autoHideDuration={4000}
+      <Snackbar open={Boolean(error)} autoHideDuration={4000}
         onClose={() => dispatch(clearBehaviourNotice())}
-        anchorOrigin={{ vertical: "top", horizontal: "right" }}
-      >
-        <Alert
-          severity="error"
-          onClose={() => dispatch(clearBehaviourNotice())}
-          variant="filled"
-        >
-          {error}
-        </Alert>
+        anchorOrigin={{ vertical: "top", horizontal: "right" }}>
+        <Alert severity="error" variant="filled" onClose={() => dispatch(clearBehaviourNotice())}>{error}</Alert>
       </Snackbar>
     </Box>
   );

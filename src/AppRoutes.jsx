@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import ProtectedRoute from "./guards/ProtectedRoute";
 import RedirectIfAuthenticated from "./guards/RedirectIfAuthenticated";
 import PageLoader from "./components/system/PageLoader";
@@ -23,6 +23,7 @@ const TakeTestPage = lazy(() => import("./client/pages/TakeTest"));
 const School = lazy(() => import("./school/School"));
 const SchoolDashboard = lazy(() => import("./school/pages/dashboard"));
 const StaffDashboard = lazy(() => import("./school/pages/dashboard/StaffDashboard"));
+const StudentPortalDashboard = lazy(() => import("./school/pages/dashboard/StudentDashboard"));
 const AccountsDashboard = lazy(() => import("./school/pages/dashboard/AccountsDashboard"));
 const FeeAssignmentDashboard = lazy(() => import("./school/pages/dashboard/FeeAssignmentDashboard"));
 const InventoryDashboard = lazy(() => import("./school/pages/dashboard/InventoryDashboard"));
@@ -236,6 +237,7 @@ const InventoryItemBundle = lazy(() => import("./school/pages/inventory/ItemBund
 const InventorySupplierList = lazy(() => import("./school/pages/inventory/SupplierList"));
 const InventoryPurchase = lazy(() => import("./school/pages/inventory/Purchase"));
 const InventorySell = lazy(() => import("./school/pages/inventory/Sell"));
+const InventorySellReceipt = lazy(() => import("./school/pages/inventory/SellReceiptPage"));
 const InventorySellCollection = lazy(() => import("./school/pages/inventory/SellCollection"));
 const InventoryCancelledInvoice = lazy(() => import("./school/pages/inventory/CancelledInvoice"));
 const InventoryReturnInvoice = lazy(() => import("./school/pages/inventory/ReturnInvoice"));
@@ -361,54 +363,18 @@ const StudentAdmissionPage = lazy(() => import("./school/pages/student-info/Admi
 const CurrentStudentsPage = lazy(() => import("./school/pages/student-info/CurrentStudents"));
 const AllStudentDetailsPage = lazy(() => import("./school/pages/student-info/AllStudentDetails"));
 
-const Student = lazy(() => import("./student/Student"));
-const StudentDetails = lazy(() => import("./student/components/student details/StudentDetails"));
-const StudentExaminations = lazy(() => import("./student/components/examination/StudentExaminations"));
-const ScheduleStudent = lazy(() => import("./student/components/schedule/ScheduleStudent"));
-const AttendanceStudent = lazy(() => import("./student/components/attendance/AttendanceStudent"));
-const NoticeStudent = lazy(() => import("./student/components/notice/NoticeStudent"));
 const SchoolMyProfilePage = lazy(() => import("./school/pages/MyProfile"));
-const MyProfile = lazy(() => import("./student/components/profile/MyProfile"));
-
-const Teacher = lazy(() => import("./teacher/Teacher"));
-const TeacherDetails = lazy(() => import("./teacher/components/teacher details/TeacherDetails"));
-const TeacherExaminations = lazy(() => import("./teacher/components/teacher examinations/TeacherExaminations"));
-const TeacherSchedule = lazy(() => import("./teacher/components/periods/TeacherSchedule"));
-const AttendanceTeacher = lazy(() => import("./teacher/components/attendance/AttendanceTeacher"));
-const NoticeTeacher = lazy(() => import("./teacher/components/notice/Notice"));
-
-// ── Accountant ────────────────────────────────────────────────────────────────
-const Accountant = lazy(() => import("./accountant/Accountant"));
-const AccountantDetails = lazy(() => import("./accountant/components/AccountantDetails"));
-
-// ── Librarian ─────────────────────────────────────────────────────────────────
-const Librarian = lazy(() => import("./librarian/Librarian"));
-const LibrarianDetails = lazy(() => import("./librarian/components/LibrarianDetails"));
-
-// ── Receptionist ──────────────────────────────────────────────────────────────
-const Receptionist = lazy(() => import("./receptionist/Receptionist"));
-const ReceptionistDetails = lazy(() => import("./receptionist/components/ReceptionistDetails"));
-
-// ── Parent ────────────────────────────────────────────────────────────────────
-const Parent = lazy(() => import("./parent/Parent"));
-const ParentDetails = lazy(() => import("./parent/components/ParentDetails"));
-const ChildrenList = lazy(() => import("./parent/components/ChildrenList"));
 
 // ── Super Admin ───────────────────────────────────────────────────────────────
 const SuperAdmin = lazy(() => import("./superAdmin/SuperAdmin"));
 const SuperAdminDashboard = lazy(() => import("./superAdmin/components/SuperAdminDashboard"));
 const PendingSchools = lazy(() => import("./superAdmin/components/PendingSchools"));
 
-// ── Vice Admin ────────────────────────────────────────────────────────────────
-const ViceAdmin = lazy(() => import("./viceAdmin/ViceAdmin"));
-const ViceAdminDashboard = lazy(() => import("./viceAdmin/components/ViceAdminDashboard"));
-const ViceAdminProfile   = lazy(() => import("./viceAdmin/components/ViceAdminProfile"));
-
 export default function AppRoutes() {
   return (
     <Suspense fallback={<PageLoader message="Loading application…" />}>
       <Routes>
-        <Route path="school" element={<ProtectedRoute allowedRoles={["SCHOOL", "TEACHER", "ACCOUNTANT", "LIBRARIAN", "RECEPTIONIST", "VICEADMIN"]}><School /></ProtectedRoute>}>
+        <Route path="school" element={<ProtectedRoute allowedRoles={["SCHOOL", "PRINCIPAL", "VICEPRINCIPAL", "VICE_PRINCIPAL", "VICEADMIN", "VICE_ADMIN", "TEACHER", "STUDENT", "PARENT", "ACCOUNTANT", "LIBRARIAN", "RECEPTIONIST"]}><School /></ProtectedRoute>}>
           <Route index element={<SchoolDashboard />} />
           <Route path="myprofile" element={<SchoolMyProfilePage />} />
           <Route path="profile" element={<SchoolMyProfilePage />} />
@@ -417,6 +383,7 @@ export default function AppRoutes() {
           <Route path="dashboard/analytics" element={<AnalyticsDashboard />} />
           <Route path="dashboard/hostel" element={<HostelDashboard />} />
           <Route path="dashboard/staff" element={<StaffDashboard />} />
+          <Route path="dashboard/student" element={<StudentPortalDashboard />} />
           <Route path="dashboard/accounts" element={<AccountsDashboard />} />
           <Route path="dashboard/fee-assignment" element={<FeeAssignmentDashboard />} />
           <Route path="dashboard/inventory" element={<InventoryDashboard />} />
@@ -603,6 +570,7 @@ export default function AppRoutes() {
           <Route path="inventory/supplier-list" element={<InventorySupplierList />} />
           <Route path="inventory/purchase" element={<InventoryPurchase />} />
           <Route path="inventory/sell" element={<InventorySell />} />
+          <Route path="inventory/sell/receipt/:id" element={<InventorySellReceipt />} />
           <Route path="inventory/sell-collection" element={<InventorySellCollection />} />
           <Route path="inventory/cancelled-invoice" element={<InventoryCancelledInvoice />} />
           <Route path="inventory/return-invoice" element={<InventoryReturnInvoice />} />
@@ -760,63 +728,22 @@ export default function AppRoutes() {
           <Route path="students/disable" element={<DisableReason />} />
         </Route>
 
-        <Route path="student" element={<ProtectedRoute allowedRoles={["STUDENT"]}><Student /></ProtectedRoute>}>
-          <Route index element={<StudentDetails />} />
-          <Route path="student-details" element={<StudentDetails />} />
-          <Route path="examinations" element={<StudentExaminations />} />
-          <Route path="profile" element={<SchoolMyProfilePage />} />
-          <Route path="myprofile" element={<SchoolMyProfilePage />} />
-          <Route path="periods" element={<ScheduleStudent />} />
-          <Route path="attendance" element={<AttendanceStudent />} />
-          <Route path="notice" element={<NoticeStudent />} />
-        </Route>
-
-        <Route path="teacher" element={<ProtectedRoute allowedRoles={["TEACHER"]}><Teacher /></ProtectedRoute>}>
-          <Route index element={<TeacherDetails />} />
-          <Route path="details" element={<TeacherDetails />} />
-          <Route path="examinations" element={<TeacherExaminations />} />
-          <Route path="periods" element={<TeacherSchedule />} />
-          <Route path="attendance" element={<AttendanceTeacher />} />
-          <Route path="notice" element={<NoticeTeacher />} />
-        </Route>
-
-        {/* ── Accountant ── */}
-        <Route path="accountant" element={<ProtectedRoute allowedRoles={["ACCOUNTANT"]}><Accountant /></ProtectedRoute>}>
-          <Route index element={<AccountantDetails />} />
-          <Route path="details" element={<AccountantDetails />} />
-        </Route>
-
-        {/* ── Librarian ── */}
-        <Route path="librarian" element={<ProtectedRoute allowedRoles={["LIBRARIAN"]}><Librarian /></ProtectedRoute>}>
-          <Route index element={<LibrarianDetails />} />
-          <Route path="details" element={<LibrarianDetails />} />
-        </Route>
-
-        {/* ── Receptionist ── */}
-        <Route path="receptionist" element={<ProtectedRoute allowedRoles={["RECEPTIONIST"]}><Receptionist /></ProtectedRoute>}>
-          <Route index element={<ReceptionistDetails />} />
-          <Route path="details" element={<ReceptionistDetails />} />
-        </Route>
-
-        {/* ── Parent ── */}
-        <Route path="parent" element={<ProtectedRoute allowedRoles={["PARENT"]}><Parent /></ProtectedRoute>}>
-          <Route index element={<ParentDetails />} />
-          <Route path="details" element={<ParentDetails />} />
-          <Route path="children" element={<ChildrenList />} />
-        </Route>
+        {/* Legacy student/parent routes use the same /school shell and RBAC modules. */}
+        <Route path="student/*" element={<Navigate to="/school" replace />} />
+        <Route path="parent/*" element={<Navigate to="/school" replace />} />
+        <Route path="teacher/*" element={<Navigate to="/school" replace />} />
+        <Route path="accountant/*" element={<Navigate to="/school" replace />} />
+        <Route path="librarian/*" element={<Navigate to="/school" replace />} />
+        <Route path="receptionist/*" element={<Navigate to="/school" replace />} />
+        <Route path="vice-admin/*" element={<Navigate to="/school" replace />} />
+        <Route path="vice-principal/*" element={<Navigate to="/school" replace />} />
+        <Route path="principal/*" element={<Navigate to="/school" replace />} />
 
         {/* ── Super Admin ── */}
         <Route path="super-admin" element={<ProtectedRoute allowedRoles={["SUPERADMIN"]}><SuperAdmin /></ProtectedRoute>}>
           <Route index element={<SuperAdminDashboard />} />
           <Route path="dashboard" element={<SuperAdminDashboard />} />
           <Route path="pending-schools" element={<PendingSchools />} />
-        </Route>
-
-        {/* ── Vice Admin ── */}
-        <Route path="vice-admin" element={<ProtectedRoute allowedRoles={["VICEADMIN"]}><ViceAdmin /></ProtectedRoute>}>
-          <Route index element={<ViceAdminDashboard />} />
-          <Route path="dashboard" element={<ViceAdminDashboard />} />
-          <Route path="profile"   element={<ViceAdminProfile />} />
         </Route>
 
         <Route path="/" element={<Client />}>

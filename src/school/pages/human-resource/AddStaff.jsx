@@ -1,27 +1,11 @@
 import React, { useEffect, useState } from "react";
 import {
-  Alert,
-  Box,
-  Breadcrumbs,
-  Button,
-  Card,
-  CardContent,
-  Divider,
-  FormControl,
-  IconButton,
-  InputAdornment,
-  Link as MuiLink,
-  MenuItem,
-  Select,
-  Snackbar,
-  Stack,
-  TextField,
-  Typography,
+  Alert, Box, Button, Checkbox, FormControlLabel, IconButton, InputAdornment,
+  LinearProgress, MenuItem, Snackbar, TextField, Typography,
 } from "@mui/material";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 import { useDispatch, useSelector } from "react-redux";
-import { Link as RouterLink } from "react-router-dom";
 import {
   clearHumanResourceNotice,
   createHumanResource,
@@ -29,690 +13,290 @@ import {
 } from "../../../state/humanResourceSlice";
 import { fetchAllMasterSettings } from "../../../state/masterConfigurationSlice";
 
-const PRIMARY = "#7c3aed";
-const PRIMARY_HOVER = "#6d28d9";
-
-const GENDER_OPTIONS = ["Male", "Female", "Others"];
-const BLOOD_GROUP_OPTIONS = [
-  "A Positive(A+)",
-  "B Positive(B+)",
-  "O Positive(O+)",
-  "AB Positive(AB+)",
-  "A Negative(A-)",
-  "B Negative(B-)",
-  "O Negative(O-)",
-  "AB Negative(AB-)",
+const GENDERS = ["Male", "Female", "Others"];
+const BLOOD_GROUPS = [
+  "A Positive(A+)", "B Positive(B+)", "O Positive(O+)", "AB Positive(AB+)",
+  "A Negative(A-)", "B Negative(B-)", "O Negative(O-)", "AB Negative(AB-)",
 ];
-const MARITAL_STATUS_OPTIONS = ["Un-married", "Married"];
+const MARITAL = ["Un-married", "Married"];
+const REQUIRED = ["username", "password", "name", "contactNumber", "gender", "staffRole", "designation"];
 
-const initialForm = (username = "") => ({
-  username,
-  password: "",
-  name: "",
-  whatsappNumber: "",
-  contactNumber: "",
-  email: "",
-  biometricId: "",
-  biometricShift: "",
-  gender: "",
-  dateOfBirth: "",
-  bloodGroup: "",
-  staffRole: "",
-  department: "",
-  designation: "",
-  dateOfJoining: "",
-  employeeNo: "",
-  aadhaarNo: "",
-  qualification: "",
-  workExperience: "",
-  permanentAddress: "",
-  currentAddress: "",
-  fatherName: "",
-  motherName: "",
-  maritalStatus: "",
-  spouseName: "",
-  emergencyContact: "",
-  epfNo: "",
-  basicSalary: "",
-  payrollType: "",
-});
+const KEYS = [
+  "username", "password", "name", "whatsappNumber", "contactNumber", "email",
+  "biometricId", "biometricShift", "gender", "dateOfBirth", "bloodGroup",
+  "staffRole", "department", "designation", "dateOfJoining", "employeeNo",
+  "aadhaarNo", "qualification", "workExperience", "permanentAddress",
+  "currentAddress", "fatherName", "motherName", "maritalStatus", "spouseName",
+  "emergencyContact", "epfNo", "basicSalary", "payrollType",
+];
+const emptyForm = () => Object.fromEntries(KEYS.map((k) => [k, ""]));
 
-const FieldLabel = ({ label, required = false }) => (
-  <Typography fontSize={12.5} fontWeight={500} color="#374151" mb={0.6}>
-    {required && (
-      <Box component="span" sx={{ color: "#e11d48", mr: 0.5 }}>
-        *
-      </Box>
-    )}
-    {label}
-  </Typography>
-);
-
-const PAGE_SX = {
-  "& .MuiCard-root": { borderRadius: "4px", borderTop: "3px solid #7c3aed", boxShadow: "0 2px 10px rgba(15,23,42,0.07)" },
-  "& .MuiButton-root": { borderRadius: "3px", textTransform: "none", fontSize: 11.5, fontWeight: 600, transition: "all .18s ease" },
-  "& .MuiButton-root:hover:not(:disabled)": { filter: "brightness(1.05)", boxShadow: "0 3px 8px rgba(15,23,42,0.16)" },
-  "& .MuiOutlinedInput-root": { borderRadius: "3px", fontSize: 12, backgroundColor: "#fff" },
-  "& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline": { borderColor: "#7c3aed" },
-  "& .MuiOutlinedInput-root.Mui-focused": { boxShadow: "0 0 0 3px #7c3aed22" },
-  "& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: "#7c3aed" },
-  "& .MuiTableContainer-root": { borderRadius: "3px" },
-  "& .MuiTableCell-root": { fontSize: 11.5 },
-  "& .MuiTableHead-root .MuiTableCell-root": { backgroundColor: "#7c3aed", color: "#fff", fontWeight: 600, whiteSpace: "nowrap" },
-  "& .MuiTableHead-root svg, & .MuiTableHead-root .MuiCheckbox-root": { color: "#fff" },
-  "& .MuiTableBody-root .MuiTableRow-root:nth-of-type(even)": { backgroundColor: "#f5f3ff" },
-  "& .MuiChip-root, & .MuiAvatar-root": { borderRadius: "4px" },
-  "& .MuiFormControlLabel-label, & .MuiFormControlLabel-label .MuiTypography-root": { fontSize: 11.5 },
-  "& .MuiBreadcrumbs-root, & .MuiBreadcrumbs-root .MuiTypography-root": { fontSize: 11.5 },
-  "@media (prefers-reduced-motion: reduce)": { "& *": { transition: "none !important" } },
-};
-
-const DIALOG_SX = {
-  "& .MuiDialog-paper": { borderRadius: "4px", borderTop: "4px solid #7c3aed" },
-  "& .MuiDialogTitle-root, & .MuiDialogTitle-root .MuiTypography-root": { fontSize: 14, fontWeight: 700, color: "#7c3aed" },
-  "& .MuiButton-root": { borderRadius: "3px", textTransform: "none", fontSize: 11.5 },
-  "& .MuiOutlinedInput-root": { borderRadius: "3px", fontSize: 12 },
+const getErrors = (f) => {
+  const e = {};
+  if (!f.username.trim()) e.username = "Username is required.";
+  if (!f.password.trim()) e.password = "Password is required.";
+  else if (f.password.trim().length < 4) e.password = "Password must be at least 4 characters.";
+  if (!f.name.trim()) e.name = "Name is required.";
+  if (!f.contactNumber.trim()) e.contactNumber = "Contact Number is required.";
+  if (!f.gender) e.gender = "Gender is required.";
+  if (!f.staffRole) e.staffRole = "Staff Role is required.";
+  if (!f.designation) e.designation = "Designation is required.";
+  if (f.aadhaarNo.trim() && !/^\d{12}$/.test(f.aadhaarNo.trim()))
+    e.aadhaarNo = "Aadhaar No. must be 12 digits.";
+  return e;
 };
 
 export default function AddStaff() {
   const dispatch = useDispatch();
-  const { addStaffOptions, saving, error, success } = useSelector(
-    (state) => state.humanResource
-  );
-  const allMasterSettings = useSelector(
-    (state) => state.masterConfiguration.allSettings
-  );
+  const { addStaffOptions, saving, error, success } = useSelector((s) => s.humanResource);
+  const master = useSelector((s) => s.masterConfiguration.allSettings);
 
-  const [form, setForm] = useState(() => initialForm(""));
+  const [form, setForm] = useState(emptyForm);
   const [showPassword, setShowPassword] = useState(false);
+  const [sameAddress, setSameAddress] = useState(false);
+  const [tried, setTried] = useState(false);
   const [localError, setLocalError] = useState("");
 
   useEffect(() => {
-    dispatch(fetchAddStaffOptions());
-    dispatch(fetchAllMasterSettings());
-
-    const refreshShiftOptions = () => {
+    const load = () => {
       dispatch(fetchAddStaffOptions());
       dispatch(fetchAllMasterSettings());
     };
-    window.addEventListener("focus", refreshShiftOptions);
-    return () => window.removeEventListener("focus", refreshShiftOptions);
+    load();
+    window.addEventListener("focus", load);
+    return () => window.removeEventListener("focus", load);
   }, [dispatch]);
 
-  const serverShiftOptions = Array.from(new Set([
-    ...(allMasterSettings?.dynamicOptions?.shifts || []),
-    ...(allMasterSettings?.modules?.["school-shifts"] || []).map(
-      (shift) => shift.data?.shiftName || shift.name || shift.data?.name
+  const shifts = Array.from(new Set([
+    ...(master?.dynamicOptions?.shifts || []),
+    ...(master?.modules?.["school-shifts"] || []).map(
+      (s) => s.data?.shiftName || s.name || s.data?.name
     ),
-  ].filter(Boolean)));
-
-  const biometricShiftOptions = Array.from(new Set([
-    ...(serverShiftOptions || []),
     ...(addStaffOptions?.biometricShifts || []),
   ].filter(Boolean)));
 
-  const setField = (key, value) => {
-    setForm((prev) => ({ ...prev, [key]: value }));
+  const errors = getErrors(form);
+  const filled = REQUIRED.filter((k) => !errors[k]).length;
+
+  const setField = (key, value) =>
+    setForm((prev) => {
+      const next = { ...prev, [key]: value };
+      if (key === "permanentAddress" && sameAddress) next.currentAddress = value;
+      if (key === "maritalStatus" && value !== "Married") next.spouseName = "";
+      return next;
+    });
+
+  const toggleSameAddress = (checked) => {
+    setSameAddress(checked);
+    if (checked) setForm((p) => ({ ...p, currentAddress: p.permanentAddress }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!form.username.trim()) {
-      setLocalError("Username is required.");
+    setTried(true);
+    const firstKey = Object.keys(errors)[0];
+    if (firstKey) {
+      setLocalError(errors[firstKey]);
+      const el = document.getElementById(`field-${firstKey}`);
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      el?.querySelector("input, [role='combobox'], [role='button']")?.focus({ preventScroll: true });
       return;
     }
-    if (!form.password.trim()) {
-      setLocalError("Password is required.");
-      return;
-    }
-    if (form.password.trim().length < 4) {
-      setLocalError("Password must be at least 4 characters.");
-      return;
-    }
-    if (!form.name.trim()) {
-      setLocalError("Name is required.");
-      return;
-    }
-    if (!form.contactNumber.trim()) {
-      setLocalError("Contact Number is required.");
-      return;
-    }
-    if (!form.gender) {
-      setLocalError("Gender is required.");
-      return;
-    }
-    if (!form.staffRole) {
-      setLocalError("Staff Role is required.");
-      return;
-    }
-    if (!form.designation) {
-      setLocalError("Designation is required.");
-      return;
-    }
-    if (form.aadhaarNo.trim() && !/^\d{12}$/.test(form.aadhaarNo.trim())) {
-      setLocalError("Aadhaar No. must be 12 digits.");
-      return;
-    }
-
-    const res = await dispatch(
-      createHumanResource({
-        resource: "add-staff",
-        data: {
-          ...form,
-          username: form.username.trim(),
-          name: form.name.trim(),
-          contactNumber: form.contactNumber.trim(),
-          aadhaarNo: form.aadhaarNo.trim(),
-          basicSalary: form.basicSalary ? Number(form.basicSalary) : "",
-        },
-      })
-    );
-
+    const res = await dispatch(createHumanResource({
+      resource: "add-staff",
+      data: {
+        ...form,
+        username: form.username.trim(),
+        name: form.name.trim(),
+        contactNumber: form.contactNumber.trim(),
+        aadhaarNo: form.aadhaarNo.trim(),
+        basicSalary: form.basicSalary ? Number(form.basicSalary) : "",
+      },
+    }));
     if (!res.error) {
       await dispatch(fetchAddStaffOptions());
-      setForm(initialForm(""));
+      setForm(emptyForm());
+      setSameAddress(false);
+      setTried(false);
     }
   };
 
-  const renderSelect = (value, onChange, options, placeholder = "") => (
-    <FormControl fullWidth size="small">
-      <Select
-        displayEmpty
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        sx={{
-          height: 36,
-          fontSize: 13,
-          color: value ? "inherit" : "#9ca3af",
-          bgcolor: "#fff",
-        }}
-      >
-        <MenuItem value="">{placeholder || "Select"}</MenuItem>
-        {(options || []).map((opt) => (
-          <MenuItem key={opt} value={opt}>
-            {opt}
-          </MenuItem>
-        ))}
-      </Select>
-    </FormControl>
-  );
+  const closeNotice = () => {
+    setLocalError("");
+    dispatch(clearHumanResourceNotice());
+  };
 
-  return (
-    <Box sx={{ p: { xs: 1.5, md: 2.5 }, bgcolor: "#f5f3ff", minHeight: "100%", ...PAGE_SX }}>
-      <Breadcrumbs sx={{ mb: 2, fontSize: 13 }}>
-        <MuiLink component={RouterLink} underline="hover" color="inherit" to="/school">
-          Home
-        </MuiLink>
-        <Typography color="inherit" fontSize={13}>
-          Human Resource
+  // field: [key, label, extra]
+  const sections = [
+    { id: "login", title: "Login and contact", color: "#7c3aed", fields: [
+      ["username", "Username", { placeholder: "Enter username", autoComplete: "new-password",
+        hint: addStaffOptions?.lastUsername && `Last username: ${addStaffOptions.lastUsername}` }],
+      ["password", "Password", { type: showPassword ? "text" : "password",
+        placeholder: "Min 4 characters", autoComplete: "new-password" }],
+      ["name", "Name", { placeholder: "Full name" }],
+      ["contactNumber", "Contact number", { type: "tel" }],
+      ["whatsappNumber", "WhatsApp number", { type: "tel" }],
+      ["email", "Email", { type: "email" }],
+      ["biometricId", "Biometric ID"],
+      ["biometricShift", "Biometric shift", { options: shifts }],
+    ]},
+    { id: "personal", title: "Personal and role", color: "#0891b2", fields: [
+      ["gender", "Gender", { options: GENDERS }],
+      ["dateOfBirth", "Date of birth", { type: "date" }],
+      ["bloodGroup", "Blood group", { options: BLOOD_GROUPS }],
+      ["staffRole", "Staff role", { options: addStaffOptions?.staffRoles }],
+    ]},
+    { id: "job", title: "Job details", color: "#2563eb", fields: [
+      ["department", "Department", { options: addStaffOptions?.departments }],
+      ["designation", "Designation", { options: addStaffOptions?.designations }],
+      ["dateOfJoining", "Date of joining", { type: "date" }],
+      ["employeeNo", "Employee no.", { placeholder: "Internal code (optional)" }],
+      ["qualification", "Qualification"],
+      ["workExperience", "Work experience"],
+    ]},
+    { id: "family", title: "Address and family", color: "#db2777", fields: [
+      ["aadhaarNo", "Aadhaar no.", { placeholder: "12 digits (optional)", digits: 12 }],
+      ["fatherName", "Father's name"],
+      ["motherName", "Mother's name"],
+      ["maritalStatus", "Marital status", { options: MARITAL }],
+      ...(form.maritalStatus === "Married" ? [["spouseName", "Spouse name"]] : []),
+      ["emergencyContact", "Emergency contact", { type: "tel" }],
+      ["permanentAddress", "Permanent address", { wide: true }],
+      ["currentAddress", "Current address", { wide: true, disabled: sameAddress }],
+    ]},
+    { id: "salary", title: "Salary", color: "#059669", fields: [
+      ["basicSalary", "Basic salary", { type: "number", prefix: "₹" }],
+      ["payrollType", "Payroll type", { options: addStaffOptions?.payrollTypes }],
+      ["epfNo", "EPF no."],
+    ]},
+  ];
+
+  const renderField = (color, [key, label, x = {}]) => {
+    const message = tried ? errors[key] : "";
+    let adornment = {};
+    if (x.prefix) adornment = { startAdornment: <InputAdornment position="start">{x.prefix}</InputAdornment> };
+    if (key === "password") adornment = { endAdornment: (
+      <InputAdornment position="end">
+        <IconButton size="small" edge="end" aria-label="toggle staff password visibility"
+          onClick={() => setShowPassword((v) => !v)}>
+          {showPassword ? <VisibilityOffIcon fontSize="small" /> : <VisibilityIcon fontSize="small" />}
+        </IconButton>
+      </InputAdornment>
+    ) };
+
+    return (
+      <Box key={key} id={`field-${key}`} sx={{ gridColumn: x.wide ? "1 / -1" : "auto", minWidth: 0 }}>
+        <Typography component="label" htmlFor={`input-${key}`}
+          sx={{ display: "block", fontSize: 11.5, fontWeight: 600, color: "#374151", mb: 0.5 }}>
+          {label}
+          {REQUIRED.includes(key) && <Box component="span" sx={{ color: "#e11d48", ml: 0.4 }}>*</Box>}
         </Typography>
-        <Typography color="text.primary" fontSize={13}>
-          Add Staff
-        </Typography>
-      </Breadcrumbs>
-
-      <Card sx={{ borderRadius: 0.5, boxShadow: "0 1px 4px rgba(0,0,0,0.08)", maxWidth: 1120, mx: "auto" }}>
-        <CardContent sx={{ p: { xs: 2, md: 3.5 } }}>
-          <Typography sx={{ color: PRIMARY, fontWeight: 600, fontSize: 13.5, mb: 2.5 }}>
-            Add staff
-          </Typography>
-
-          <Box component="form" onSubmit={handleSubmit} autoComplete="off">
-            <Stack spacing={2.2}>
-              <Box sx={{ px: 1.25, py: 0.6, fontSize: 12, fontWeight: 700, color: "#7c3aed", bgcolor: "#7c3aed14", borderLeft: "3px solid #7c3aed" }}>
-                Basic and contact
-              </Box>
-
-              {/* Row 1: Username | Password */}
-              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2.5 }}>
-                <Box>
-                  <FieldLabel label="Username" required />
-                  <TextField
-                    fullWidth
-                    size="small"
-                    name="staff_username_new"
-                    autoComplete="off"
-                    inputProps={{ autoComplete: "new-password" }}
-                    placeholder="Enter username"
-                    value={form.username}
-                    onChange={(e) => setField("username", e.target.value)}
-                    sx={{ "& .MuiInputBase-root": { height: 36, fontSize: 13 } }}
-                  />
-                  {addStaffOptions?.lastUsername ? (
-                    <Typography fontSize={12} color="#6b7280" mt={0.75}>
-                      Last Username {addStaffOptions.lastUsername}
-                    </Typography>
-                  ) : null}
-                </Box>
-                <Box>
-                  <FieldLabel label="Password" required />
-                  <TextField
-                    fullWidth
-                    size="small"
-                    name="staff_password_new"
-                    autoComplete="new-password"
-                    inputProps={{ autoComplete: "new-password" }}
-                    type={showPassword ? "text" : "password"}
-                    placeholder="Enter login password (min 4 chars)"
-                    value={form.password}
-                    onChange={(e) => setField("password", e.target.value)}
-                    sx={{ "& .MuiInputBase-root": { height: 36, fontSize: 13 } }}
-                    InputProps={{
-                      endAdornment: (
-                        <InputAdornment position="end">
-                          <IconButton
-                            size="small"
-                            onClick={() => setShowPassword((prev) => !prev)}
-                            edge="end"
-                            aria-label="toggle staff password visibility"
-                          >
-                            {showPassword ? <VisibilityOffIcon fontSize="small" /> : <VisibilityIcon fontSize="small" />}
-                          </IconButton>
-                        </InputAdornment>
-                      ),
-                    }}
-                  />
-                </Box>
-              </Box>
-
-              {/* Row 2: Name */}
-              <Box>
-                <FieldLabel label="Name" required />
-                <TextField
-                  fullWidth
-                  size="small"
-                  value={form.name}
-                  onChange={(e) => setField("name", e.target.value)}
-                  sx={{ "& .MuiInputBase-root": { height: 36, fontSize: 13 } }}
-                />
-              </Box>
-
-              {/* Row 3: Whatsapp Number | Contact Number */}
-              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2.5 }}>
-                <Box>
-                  <FieldLabel label="Whatsapp Number" />
-                  <TextField
-                    fullWidth
-                    size="small"
-                    value={form.whatsappNumber}
-                    onChange={(e) => setField("whatsappNumber", e.target.value)}
-                    sx={{ "& .MuiInputBase-root": { height: 36, fontSize: 13 } }}
-                  />
-                </Box>
-                <Box>
-                  <FieldLabel label="Contact Number" required />
-                  <TextField
-                    fullWidth
-                    size="small"
-                    value={form.contactNumber}
-                    onChange={(e) => setField("contactNumber", e.target.value)}
-                    sx={{ "& .MuiInputBase-root": { height: 36, fontSize: 13 } }}
-                  />
-                </Box>
-              </Box>
-
-              {/* Row 4: Email | Biometric Id | Biometric Shift */}
-              <Box
-                sx={{
-                  display: "grid",
-                  gridTemplateColumns: { xs: "1fr", md: "2fr 1fr 1fr" },
-                  gap: 2.5,
-                }}
-              >
-                <Box>
-                  <FieldLabel label="Email" />
-                  <TextField
-                    fullWidth
-                    size="small"
-                    type="email"
-                    value={form.email}
-                    onChange={(e) => setField("email", e.target.value)}
-                    sx={{ "& .MuiInputBase-root": { height: 36, fontSize: 13 } }}
-                  />
-                </Box>
-                <Box>
-                  <FieldLabel label="Biometric Id" />
-                  <TextField
-                    fullWidth
-                    size="small"
-                    value={form.biometricId}
-                    onChange={(e) => setField("biometricId", e.target.value)}
-                    sx={{ "& .MuiInputBase-root": { height: 36, fontSize: 13 } }}
-                  />
-                </Box>
-                <Box>
-                  <FieldLabel label="Biometric Shift" />
-                  {renderSelect(
-                    form.biometricShift,
-                    (v) => setField("biometricShift", v),
-                    biometricShiftOptions,
-                    "Biometric Shift"
-                  )}
-                </Box>
-              </Box>
-
-              <Box sx={{ px: 1.25, py: 0.6, fontSize: 12, fontWeight: 700, color: "#0891b2", bgcolor: "#0891b214", borderLeft: "3px solid #0891b2" }}>
-                Personal and role
-              </Box>
-
-              {/* Row 5: Gender | Date Of Birth */}
-              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2.5 }}>
-                <Box>
-                  <FieldLabel label="Gender" required />
-                  {renderSelect(
-                    form.gender,
-                    (v) => setField("gender", v),
-                    GENDER_OPTIONS,
-                    ""
-                  )}
-                </Box>
-                <Box>
-                  <FieldLabel label="Date Of Birth" />
-                  <TextField
-                    fullWidth
-                    size="small"
-                    type="date"
-                    value={form.dateOfBirth}
-                    onChange={(e) => setField("dateOfBirth", e.target.value)}
-                    sx={{ "& .MuiInputBase-root": { height: 36, fontSize: 13 } }}
-                  />
-                </Box>
-              </Box>
-
-              {/* Row 6: Blood Group | Staff Role */}
-              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2.5 }}>
-                <Box>
-                  <FieldLabel label="Blood Group" />
-                  {renderSelect(
-                    form.bloodGroup,
-                    (v) => setField("bloodGroup", v),
-                    BLOOD_GROUP_OPTIONS,
-                    ""
-                  )}
-                </Box>
-                <Box>
-                  <FieldLabel label="Staff Role" required />
-                  {renderSelect(
-                    form.staffRole,
-                    (v) => setField("staffRole", v),
-                    addStaffOptions?.staffRoles,
-                    ""
-                  )}
-                </Box>
-              </Box>
-
-              <Box sx={{ px: 1.25, py: 0.6, fontSize: 12, fontWeight: 700, color: "#2563eb", bgcolor: "#2563eb14", borderLeft: "3px solid #2563eb" }}>
-                Job details
-              </Box>
-
-              {/* Row 7: Department | Designation */}
-              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2.5 }}>
-                <Box>
-                  <FieldLabel label="Department" />
-                  {renderSelect(
-                    form.department,
-                    (v) => setField("department", v),
-                    addStaffOptions?.departments,
-                    ""
-                  )}
-                </Box>
-                <Box>
-                  <FieldLabel label="Designation" required />
-                  {renderSelect(
-                    form.designation,
-                    (v) => setField("designation", v),
-                    addStaffOptions?.designations,
-                    ""
-                  )}
-                </Box>
-              </Box>
-
-              {/* Row 8: Date Of Joining | Employee No. */}
-              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2.5 }}>
-                <Box>
-                  <FieldLabel label="Date Of Joining" />
-                  <TextField
-                    fullWidth
-                    size="small"
-                    type="date"
-                    value={form.dateOfJoining}
-                    onChange={(e) => setField("dateOfJoining", e.target.value)}
-                    sx={{ "& .MuiInputBase-root": { height: 36, fontSize: 13 } }}
-                  />
-                </Box>
-                <Box>
-                  <FieldLabel label="Employee No." />
-                  <TextField
-                    fullWidth
-                    size="small"
-                    placeholder="School's internal employee code (optional)"
-                    value={form.employeeNo}
-                    onChange={(e) => setField("employeeNo", e.target.value)}
-                    sx={{ "& .MuiInputBase-root": { height: 36, fontSize: 13 } }}
-                  />
-                </Box>
-              </Box>
-
-              <Box sx={{ px: 1.25, py: 0.6, fontSize: 12, fontWeight: 700, color: "#db2777", bgcolor: "#db277714", borderLeft: "3px solid #db2777" }}>
-                Education, address and family
-              </Box>
-
-              {/* Row 9: Aadhaar No. | Qualification */}
-              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2.5 }}>
-                <Box>
-                  <FieldLabel label="Aadhaar No." />
-                  <TextField
-                    fullWidth
-                    size="small"
-                    placeholder="12-digit Aadhaar number (optional)"
-                    value={form.aadhaarNo}
-                    onChange={(e) => setField("aadhaarNo", e.target.value)}
-                    inputProps={{ maxLength: 12 }}
-                    sx={{ "& .MuiInputBase-root": { height: 36, fontSize: 13 } }}
-                  />
-                </Box>
-                <Box>
-                  <FieldLabel label="Qualification" />
-                  <TextField
-                    fullWidth
-                    size="small"
-                    placeholder="Qualification"
-                    value={form.qualification}
-                    onChange={(e) => setField("qualification", e.target.value)}
-                    sx={{ "& .MuiInputBase-root": { height: 36, fontSize: 13 } }}
-                  />
-                </Box>
-              </Box>
-
-              {/* Row 10: Work Experience | Permanent Address */}
-              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2.5 }}>
-                <Box>
-                  <FieldLabel label="Work Experience" />
-                  <TextField
-                    fullWidth
-                    size="small"
-                    placeholder="Work Experience"
-                    value={form.workExperience}
-                    onChange={(e) => setField("workExperience", e.target.value)}
-                    sx={{ "& .MuiInputBase-root": { height: 36, fontSize: 13 } }}
-                  />
-                </Box>
-                <Box>
-                  <FieldLabel label="Permanent Address" />
-                  <TextField
-                    fullWidth
-                    size="small"
-                    placeholder="Permanent Address"
-                    value={form.permanentAddress}
-                    onChange={(e) => setField("permanentAddress", e.target.value)}
-                    sx={{ "& .MuiInputBase-root": { height: 36, fontSize: 13 } }}
-                  />
-                </Box>
-              </Box>
-
-              {/* Row 11: Current Address | Father Name */}
-              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2.5 }}>
-                <Box>
-                  <FieldLabel label="Current Address" />
-                  <TextField
-                    fullWidth
-                    size="small"
-                    placeholder="Current Address"
-                    value={form.currentAddress}
-                    onChange={(e) => setField("currentAddress", e.target.value)}
-                    sx={{ "& .MuiInputBase-root": { height: 36, fontSize: 13 } }}
-                  />
-                </Box>
-                <Box>
-                  <FieldLabel label="Father Name" />
-                  <TextField
-                    fullWidth
-                    size="small"
-                    placeholder="Father Name"
-                    value={form.fatherName}
-                    onChange={(e) => setField("fatherName", e.target.value)}
-                    sx={{ "& .MuiInputBase-root": { height: 36, fontSize: 13 } }}
-                  />
-                </Box>
-              </Box>
-
-              {/* Row 12: Mother Name | Marital Status */}
-              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2.5 }}>
-                <Box>
-                  <FieldLabel label="Mother Name" />
-                  <TextField
-                    fullWidth
-                    size="small"
-                    placeholder="Mother Name"
-                    value={form.motherName}
-                    onChange={(e) => setField("motherName", e.target.value)}
-                    sx={{ "& .MuiInputBase-root": { height: 36, fontSize: 13 } }}
-                  />
-                </Box>
-                <Box>
-                  <FieldLabel label="Marital Status" />
-                  {renderSelect(
-                    form.maritalStatus,
-                    (v) => setField("maritalStatus", v),
-                    MARITAL_STATUS_OPTIONS,
-                    ""
-                  )}
-                </Box>
-              </Box>
-
-              {/* Row 13: Spouse Name | Emergency Contact */}
-              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2.5 }}>
-                <Box>
-                  <FieldLabel label="Spouse Name" />
-                  <TextField
-                    fullWidth
-                    size="small"
-                    placeholder="Spouse Name"
-                    value={form.spouseName}
-                    onChange={(e) => setField("spouseName", e.target.value)}
-                    sx={{ "& .MuiInputBase-root": { height: 36, fontSize: 13 } }}
-                  />
-                </Box>
-                <Box>
-                  <FieldLabel label="Emergency Contact" />
-                  <TextField
-                    fullWidth
-                    size="small"
-                    placeholder="Emergency Contact"
-                    value={form.emergencyContact}
-                    onChange={(e) => setField("emergencyContact", e.target.value)}
-                    sx={{ "& .MuiInputBase-root": { height: 36, fontSize: 13 } }}
-                  />
-                </Box>
-              </Box>
-
-              <Box sx={{ px: 1.25, py: 0.6, fontSize: 12, fontWeight: 700, color: "#059669", bgcolor: "#05966914", borderLeft: "3px solid #059669" }}>
-                Salary
-              </Box>
-
-              {/* Row 14: EPF No. | Basic Salary */}
-              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2.5 }}>
-                <Box>
-                  <FieldLabel label="EPF No." />
-                  <TextField
-                    fullWidth
-                    size="small"
-                    placeholder="EPF No."
-                    value={form.epfNo}
-                    onChange={(e) => setField("epfNo", e.target.value)}
-                    sx={{ "& .MuiInputBase-root": { height: 36, fontSize: 13 } }}
-                  />
-                </Box>
-                <Box>
-                  <FieldLabel label="Basic Salary" />
-                  <TextField
-                    fullWidth
-                    size="small"
-                    type="number"
-                    placeholder="Basic Salary"
-                    value={form.basicSalary}
-                    onChange={(e) => setField("basicSalary", e.target.value)}
-                    inputProps={{ min: 0 }}
-                    sx={{ "& .MuiInputBase-root": { height: 36, fontSize: 13 } }}
-                  />
-                </Box>
-              </Box>
-
-              {/* Row 15: Pay Roll Type */}
-              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 2.5 }}>
-                <Box>
-                  <FieldLabel label="Pay Roll Type" />
-                  {renderSelect(
-                    form.payrollType,
-                    (v) => setField("payrollType", v),
-                    addStaffOptions?.payrollTypes,
-                    ""
-                  )}
-                </Box>
-                <Box />
-              </Box>
-
-              <Divider sx={{ my: 1 }} />
-
-              <Stack direction="row" justifyContent="flex-end" sx={{ position: "sticky", bottom: 0, bgcolor: "#fff", py: 1, zIndex: 2 }}>
-                <Button
-                  type="submit"
-                  variant="contained"
-                  disabled={saving}
-                  sx={{
-                    bgcolor: PRIMARY,
-                    "&:hover": { bgcolor: PRIMARY_HOVER },
-                    textTransform: "none",
-                    fontWeight: 600,
-                    fontSize: 13,
-                    px: 3,
-                    boxShadow: "none",
-                  }}
-                >
-                  {saving ? "Saving..." : "Save staff"}
-                </Button>
-              </Stack>
-            </Stack>
-          </Box>
-        </CardContent>
-      </Card>
-
-      <Snackbar
-        open={Boolean(error || localError || success)}
-        autoHideDuration={4000}
-        onClose={() => {
-          setLocalError("");
-          dispatch(clearHumanResourceNotice());
-        }}
-        anchorOrigin={{ vertical: "top", horizontal: "right" }}
-      >
-        <Alert
-          severity={error || localError ? "error" : "success"}
-          onClose={() => {
-            setLocalError("");
-            dispatch(clearHumanResourceNotice());
+        <TextField
+          id={`input-${key}`}
+          fullWidth
+          size="small"
+          select={"options" in x}
+          type={x.type || "text"}
+          value={form[key]}
+          disabled={x.disabled}
+          placeholder={x.placeholder}
+          autoComplete={x.autoComplete || "off"}
+          error={Boolean(message)}
+          helperText={message || x.hint || ""}
+          onChange={(e) => setField(key, x.digits
+            ? e.target.value.replace(/\D/g, "").slice(0, x.digits)
+            : e.target.value)}
+          SelectProps={{ displayEmpty: true }}
+          InputProps={adornment}
+          inputProps={{
+            autoComplete: x.autoComplete || "off",
+            ...(x.type === "number" && { min: 0 }),
+            ...(x.digits && { inputMode: "numeric" }),
+          }}
+          sx={{
+            "& .MuiOutlinedInput-root": { borderRadius: "3px", fontSize: 12.5, bgcolor: x.disabled ? "#f3f4f6" : "#fff", minHeight: 34 },
+            "& .MuiOutlinedInput-input": { py: "7px" },
+            "& .MuiOutlinedInput-root:hover:not(.Mui-error) fieldset": { borderColor: color },
+            "& .MuiOutlinedInput-root.Mui-focused": { boxShadow: `0 0 0 3px ${color}26` },
+            "& .MuiOutlinedInput-root.Mui-focused:not(.Mui-error) fieldset": { borderColor: color },
+            "& .MuiFormHelperText-root": { mx: 0, fontSize: 11 },
           }}
         >
+          {"options" in x
+            ? [<MenuItem key="" value="" sx={{ fontSize: 12.5, color: "#9ca3af" }}>Select</MenuItem>,
+               ...(x.options || []).map((o) => (
+                 <MenuItem key={o} value={o} sx={{ fontSize: 12.5 }}>{o}</MenuItem>
+               ))]
+            : null}
+        </TextField>
+      </Box>
+    );
+  };
+
+  return (
+    <Box sx={{ p: { xs: 1.25, md: 2 }, minHeight: "100%", bgcolor: "#f6f5fb",
+      "@media (prefers-reduced-motion: reduce)": { "& *": { transition: "none !important" } } }}>
+      <Box component="form" noValidate autoComplete="off" onSubmit={handleSubmit}
+        sx={{ maxWidth: 1120, mx: "auto" }}>
+
+        <Box sx={{ p: 2, mb: 1.5, borderRadius: "4px", color: "#fff",
+          background: "linear-gradient(100deg, #6d28d9, #2563eb 60%, #0891b2)" }}>
+          <Typography component="h1" sx={{ fontSize: 16, fontWeight: 700 }}>Add staff</Typography>
+          <Typography sx={{ fontSize: 11.5, mb: 1 }}>
+            {filled} of {REQUIRED.length} required fields filled
+          </Typography>
+          <LinearProgress variant="determinate" value={(filled / REQUIRED.length) * 100}
+            sx={{ height: 4, bgcolor: "rgba(255,255,255,0.25)", "& .MuiLinearProgress-bar": { bgcolor: "#fde047" } }} />
+        </Box>
+
+        <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75, mb: 1.5 }}>
+          {sections.map((s) => (
+            <Button key={s.id} size="small"
+              onClick={() => document.getElementById(s.id)?.scrollIntoView({ behavior: "smooth" })}
+              sx={{ borderRadius: "3px", textTransform: "none", fontSize: 11.5, fontWeight: 600,
+                color: s.color, bgcolor: `${s.color}14`, "&:hover": { bgcolor: `${s.color}2b` } }}>
+              {s.title}
+            </Button>
+          ))}
+        </Box>
+
+        {sections.map((s) => (
+          <Box key={s.id} id={s.id} sx={{ mb: 1.5, bgcolor: "#fff", borderRadius: "4px",
+            border: "1px solid #e5e7eb", borderTop: `3px solid ${s.color}`, scrollMarginTop: 12 }}>
+            <Typography component="h2" sx={{ px: 2, py: 0.9, fontSize: 12.5, fontWeight: 700,
+              color: s.color, bgcolor: `${s.color}0f` }}>
+              {s.title}
+            </Typography>
+            <Box sx={{ p: 2, display: "grid", gap: 1.75, alignItems: "start",
+              gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr", lg: "1fr 1fr 1fr" } }}>
+              {s.fields.map((f) => renderField(s.color, f))}
+              {s.id === "family" && (
+                <FormControlLabel sx={{ gridColumn: "1 / -1", mt: -1 }}
+                  control={<Checkbox size="small" checked={sameAddress}
+                    onChange={(e) => toggleSameAddress(e.target.checked)}
+                    sx={{ color: s.color, "&.Mui-checked": { color: s.color } }} />}
+                  label={<Typography sx={{ fontSize: 11.5 }}>Current address is same as permanent</Typography>} />
+              )}
+            </Box>
+          </Box>
+        ))}
+
+        <Box sx={{ position: "sticky", bottom: 0, zIndex: 2, display: "flex", justifyContent: "space-between",
+          alignItems: "center", gap: 1, px: 2, py: 1, bgcolor: "#fff", border: "1px solid #e5e7eb",
+          borderRadius: "4px", boxShadow: "0 -3px 10px rgba(15,23,42,0.08)" }}>
+          <Typography sx={{ fontSize: 11.5, color: "#6b7280" }}>* Required fields</Typography>
+          <Button type="submit" variant="contained" disabled={saving}
+            sx={{ px: 3, borderRadius: "3px", textTransform: "none", fontSize: 12.5, fontWeight: 600,
+              background: saving ? undefined : "linear-gradient(100deg, #7c3aed, #db2777)",
+              "&:hover": { filter: "brightness(1.08)" } }}>
+            {saving ? "Saving..." : "Save staff"}
+          </Button>
+        </Box>
+      </Box>
+
+      <Snackbar open={Boolean(error || localError || success)} autoHideDuration={4000}
+        onClose={closeNotice} anchorOrigin={{ vertical: "top", horizontal: "right" }}>
+        <Alert severity={error || localError ? "error" : "success"} onClose={closeNotice}>
           {error || localError || success}
         </Alert>
       </Snackbar>

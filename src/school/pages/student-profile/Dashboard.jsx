@@ -442,7 +442,7 @@ function StudentProfileDashboardInner() {
             <Button
               variant="outlined"
               startIcon={<DescriptionIcon />}
-              onClick={() => navigate("/school/leaving-certificate")}
+              onClick={() => navigate("/school/students/leaving-certificate")}
               sx={{
                 borderRadius: "4px",
                 textTransform: "none",

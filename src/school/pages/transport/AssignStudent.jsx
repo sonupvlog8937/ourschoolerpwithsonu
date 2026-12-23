@@ -31,6 +31,7 @@ import {
   Search as SearchIcon,
 } from "@mui/icons-material";
 import { useDispatch, useSelector } from "react-redux";
+import { useNavigate } from "react-router-dom";
 import {
   assignStudentStoppage,
   clearTransportNotice,
@@ -113,6 +114,7 @@ const placeholder = (text) => (
 
 export default function AssignStudent() {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const {
     recordsByResource = {},
     assignOptions = { classes: [], sections: [] },
@@ -576,7 +578,22 @@ export default function AssignStudent() {
                           >
                             {(student.name || "?").charAt(0).toUpperCase()}
                           </Avatar>
-                          <Typography sx={{ fontSize: "12px", fontWeight: 600, color: C.primary }}>
+                          <Typography
+                            component="button"
+                            type="button"
+                            onClick={() => navigate(`/school/students/admission/view/${student._id}`)}
+                            sx={{
+                              border: 0,
+                              p: 0,
+                              background: "transparent",
+                              textAlign: "left",
+                              fontSize: "12px",
+                              fontWeight: 600,
+                              color: C.primary,
+                              cursor: "pointer",
+                              "&:hover": { textDecoration: "underline" },
+                            }}
+                          >
                             {student.name}
                           </Typography>
                         </Stack>

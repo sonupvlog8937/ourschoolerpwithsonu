@@ -25,8 +25,8 @@ import {
 import { useDispatch, useSelector } from "react-redux";
 import { clearOnlineClassNotice, fetchOnlineClass } from "../../../state/onlineClassSlice";
 
-const BRAND = "#ef5a29";
-const BRAND_DARK = "#d9481a";
+const BRAND = "#059669";
+const BRAND_DARK = "#047857";
 const INK = "#1e293b";
 const MUTED = "#64748b";
 const RADIUS = "3px";
@@ -369,8 +369,8 @@ export default function LiveDashboard() {
                             target="_blank"
                             rel="noopener noreferrer"
                             sx={{
-                              backgroundColor: BRAND,
-                              "&:hover": { backgroundColor: BRAND_DARK },
+                              backgroundImage: "linear-gradient(135deg, #059669 0%, #0284c7 100%)",
+                              "&:hover": { backgroundImage: "linear-gradient(135deg, #047857 0%, #0369a1 100%)", transform: "translateY(-1px)", boxShadow: "0 4px 12px rgba(5,150,105,0.28)" },
                               textTransform: "none",
                               fontWeight: 600,
                               fontSize: "12.5px",

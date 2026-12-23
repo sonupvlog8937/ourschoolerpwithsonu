@@ -165,11 +165,11 @@ export const searchSellStudents = createAsyncThunk("inventory/searchSellStudents
 
 export const recordSellPayment = createAsyncThunk(
   "inventory/recordSellPayment",
-  async ({ id, amount, paymentMethod }, { rejectWithValue }) => {
+  async ({ id, amount, paymentMethod, transactionNo, date }, { rejectWithValue }) => {
     try {
       const response = await axios.patch(
         `${baseUrl}/inventory/sell/${id}/payment`,
-        { amount, paymentMethod },
+        { amount, paymentMethod, transactionNo, date },
         config()
       );
       return {
